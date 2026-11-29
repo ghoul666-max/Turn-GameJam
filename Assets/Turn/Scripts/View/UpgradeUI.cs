@@ -24,6 +24,9 @@ namespace Turn.View
         [SerializeField] private Text header;
         [SerializeField] private OptionView[] options = new OptionView[3];
 
+        /// <summary>11/28：为 true 时面板永远不显示（GameManager 换成了 PaperUpgradeUI，本组件只留着兼容场景引用）。</summary>
+        public bool Suppressed { get; set; }
+
         private ITurnContext _ctx;
         private Action<int> _onChoose;
         private bool _wired;
@@ -148,7 +151,7 @@ namespace Turn.View
 
         private void OnPhaseChanged(PhaseChangedEvent evt)
         {
-            bool open = evt.Phase == RunPhase.LevelUp || evt.Phase == RunPhase.Chest;
+            bool open = !Suppressed && (evt.Phase == RunPhase.LevelUp || evt.Phase == RunPhase.Chest);
             Show(open);
             if (open) Refresh();
         }

@@ -85,6 +85,7 @@ namespace Turn.View
         private FlowUI _flow;
         /// <summary>绘本纸片 HUD（11/28）：A / B / C 三种布局，在「界面设置（H）」里切换；选「原版白模」时用 hud（HudUI）的文字 HUD。</summary>
         private PaperHud _paperHud;
+        private PaperUpgradeUI _paperUpgrade;
         private TurnAudio _audio;
         private SubspaceView _subspaceView;
         private CombatFxView _combatFx;
@@ -154,7 +155,6 @@ namespace Turn.View
             _flow.Setup(OnTitleOpened, ResumeFromPause, RestartLevel, RestartFromFirstLevel, ReturnToTitle,
                 weaponSelect ? OpenWeaponSelect : (Action)null, OnSelectCard);
             if (hud != null) hud.UseBuiltInPanels = false;
-            _flow.SetSelectBack(OnSelectBack);
             MobilePlatform.EnsureEventSystem();
             _mobile = GetComponent<MobileControls>();
             if (_mobile == null) _mobile = gameObject.AddComponent<MobileControls>();
@@ -164,6 +164,10 @@ namespace Turn.View
             // 绘本纸片 HUD：没有手动挂就自动挂一个（运行时自己搭 UI）
             _paperHud = GetComponent<PaperHud>();
             if (_paperHud == null) _paperHud = gameObject.AddComponent<PaperHud>();
+
+            // 绘本纸片风格的升级 / 宝箱三选一（11/28）：没有手动挂就自动挂一个，旧的 UpgradeUI 面板只保留逻辑、不再显示
+            _paperUpgrade = GetComponent<PaperUpgradeUI>();
+            if (_paperUpgrade == null) _paperUpgrade = gameObject.AddComponent<PaperUpgradeUI>();
 
             // 音效：没有手动挂就自动挂一个（自动挂的没有音频，要配音效请在编辑器里给 GameManager 加上 TurnAudio 组件）
             _audio = GetComponent<TurnAudio>();
@@ -284,8 +288,6 @@ namespace Turn.View
         // 11/27：删除双主武器方案，出战固定为「1 把主武器 + 1 把副武器（可不带）」，选择页只剩两步。
         private enum SelectStep { Main, Sub }
 
-        private const string SelectHint = "点卡片或按数字键直接选 · ←→ 切换 · Space / Enter 确认 · Esc 返回上一步";
-
         // 选择页上的卡片顺序 = 解锁顺序（已下架的掌 / 订书机不在里面）；未解锁的显示成灰色
         private static readonly WeaponKind[] MainChoices = WeaponKinds.UnlockOrder;
         private static SubWeaponKind[] _subChoices;
@@ -333,6 +335,7 @@ namespace Turn.View
         private void ShowSelectStep()
         {
             string prefix = _selectFromTitle ? "" : "换装备重开 · ";
+            int steps = WeaponUnlocks.SubCount > 0 ? 2 : 1;
             if (_selectStep == SelectStep.Main)
             {
                 var cards = new FlowUI.SelectCard[MainChoices.Length];
@@ -342,16 +345,14 @@ namespace Turn.View
                     WeaponKind w = MainChoices[i];
                     bool ok = MainSelectable(w);
                     if (w == _mainWeapon) highlight = i;
-                    cards[i] = new FlowUI.SelectCard
-                    {
-                        Title = KeyLabel(i) + "  " + WeaponKinds.DisplayName(w),
-                        Body = ok ? WeaponCard(w) : LockedText(WeaponUnlocks.UnlockAfterRuns(w)) + WeaponCard(w),
-                        Color = ViewMath.WeaponColor(w),
-                        Enabled = ok,
-                    };
+                    FlowUI.SelectCard card = WeaponDetail(w);
+                    card.Enabled = ok;
+                    card.LockText = ok ? null : LockedText(WeaponUnlocks.UnlockAfterRuns(w));
+                    card.Badge = ok && w == _mainWeapon ? "当前装备" : null;
+                    cards[i] = card;
                 }
-                string header = "第 1 / 2 步 · 选择主武器（已解锁 " + WeaponUnlocks.MainCount + " / " + MainChoices.Length + "）";
-                _flow.ShowSelectPage(prefix + header, SelectHint, cards, highlight);
+                _flow.ShowSelectPage(prefix + (steps > 1 ? "第 1 / 2 步" : "出战准备"), "选择主武器",
+                    "已解锁 " + WeaponUnlocks.MainCount + " / " + MainChoices.Length, 0, steps, "选这把", cards, highlight);
             }
             else
             {
@@ -363,22 +364,192 @@ namespace Turn.View
                     SubWeaponKind k = subs[i];
                     bool ok = SubSelectable(k);
                     if (k == _subWeapon) highlight = i;
-                    cards[i] = new FlowUI.SelectCard
-                    {
-                        Title = KeyLabel(i) + "  " + (k == SubWeaponKind.None ? "不带副武器" : SubWeaponKinds.DisplayName(k)),
-                        Body = ok ? SubWeaponCard(k) : LockedText(WeaponUnlocks.UnlockAfterRuns(k)) + SubWeaponCard(k),
-                        Color = ViewMath.SubWeaponColor(k),
-                        Enabled = ok,
-                    };
+                    FlowUI.SelectCard card = SubWeaponDetail(k);
+                    card.Enabled = ok;
+                    card.LockText = ok ? null : LockedText(WeaponUnlocks.UnlockAfterRuns(k));
+                    card.Badge = ok && k == _subWeapon ? "当前装备" : null;
+                    cards[i] = card;
                 }
-                string header = "第 2 / 2 步 · 选择副武器（已解锁 " + WeaponUnlocks.SubCount + " / " + SubWeaponKinds.UnlockOrder.Length + "）";
-                _flow.ShowSelectPage(prefix + header, SelectHint, cards, highlight);
+                _flow.ShowSelectPage(prefix + "第 2 / 2 步", "选择副武器",
+                    "已解锁 " + WeaponUnlocks.SubCount + " / " + SubWeaponKinds.UnlockOrder.Length, 1, 2, "选这个", cards, highlight);
             }
         }
 
         private static string LockedText(int runs)
         {
-            return "<b>未解锁</b>：完成 " + runs + " 局后解锁（已完成 " + WeaponUnlocks.RunsFinished + " 局）\n\n";
+            return "完成 " + runs + " 局解锁";
+        }
+
+        private static FlowUI.SelectStat Stat(string value, string label) { return new FlowUI.SelectStat(value, label); }
+        private static FlowUI.SelectLine Line(string tag, string text, bool burst) { return new FlowUI.SelectLine(tag, text, burst); }
+        private static string Sec(float v) { return Num(v) + "s"; }
+        private static string Pct(float v) { return Mathf.RoundToInt(v * 100f) + "%"; }
+
+        /// <summary>选择页详情卡（主武器）：4 格数值 + 铺垫 / 爆发两行。数值读这一局的配置（Inspector / F1 面板改了这里跟着变）。</summary>
+        private FlowUI.SelectCard WeaponDetail(WeaponKind w)
+        {
+            ArsenalConfig a = _ctx.Config.Arsenal;
+            var card = new FlowUI.SelectCard
+            {
+                Title = WeaponKinds.DisplayName(w),
+                Color = ViewMath.WeaponColor(w),
+                Icon = PaperUI.UI("Weapons/" + w),
+            };
+            FlowUI.SelectStat roll = Stat(Sec(_ctx.Roll.CooldownFor(w)), "翻滚冷却");
+            switch (w)
+            {
+                case WeaponKind.WaterGun:
+                    card.Stats = new[] { Stat(a.WaterGun.Ammo.ToString(), "弹药"), Stat(Sec(a.WaterGun.FireInterval), "攻击间隔"), Stat(Num(a.WaterGun.Damage), "伤害"), roll };
+                    card.Lines = new[]
+                    {
+                        Line("铺垫", "水弹落地或命中处留下一滩水渍，永久存在", false),
+                        Line("爆发", "全图水渍同时喷发喷泉（每滩 " + Num(a.WaterGun.FountainDamage) + "），重叠处伤害叠加", true),
+                    };
+                    break;
+                case WeaponKind.Spear:
+                    card.Stats = new[] { Stat(a.Spear.Ammo.ToString(), "弹药"), Stat(Sec(a.Spear.FireInterval), "攻击间隔"), Stat(Num(a.Spear.Damage), "伤害"), roll };
+                    card.Lines = new[]
+                    {
+                        Line("铺垫", "长矛插在敌人身上叠矛印记；直接击杀则穿透下一个，印记一起带走", false),
+                        Line("爆发", "所有长矛向你回收，沿途穿刺（每根 " + Num(a.Spear.RecallDamage) + "）", true),
+                    };
+                    break;
+                case WeaponKind.Blade:
+                    card.Stats = new[] { Stat(a.Blade.Ammo.ToString(), "弹药"), Stat(Sec(a.Blade.FireInterval), "攻击间隔"), Stat(Num(a.Blade.Damage), "伤害"), roll };
+                    card.Lines = new[]
+                    {
+                        Line("铺垫", "朝最近的敌人发射月牙剑气弹，命中第一个敌人即消失，并叠 1 层剑气印记", false),
+                        Line("爆发", "横贯全图的一刀斩（" + Num(a.Blade.SlashDamage) + "），全场每层印记 +" + Pct(a.Blade.MarkBonus), true),
+                    };
+                    break;
+                case WeaponKind.Palm:
+                    card.Stats = new[] { Stat(a.Palm.Ammo.ToString(), "弹药"), Stat(Sec(a.Palm.FireInterval), "攻击间隔"), Stat(Num(a.Palm.Damage), "伤害"), roll };
+                    card.Lines = new[]
+                    {
+                        Line("铺垫", "朝面向方向 " + Num(a.Palm.Angle) + "° 扇形掌击，击退敌人（冲锋中的免疫），命中叠 1 层掌印", false),
+                        Line("爆发", "以自身为中心的天降掌（" + Num(a.Palm.SkyDamage) + "），每层掌印 +" + Pct(a.Palm.MarkBonus), true),
+                    };
+                    break;
+                case WeaponKind.Poker:
+                    card.Stats = new[] { Stat(a.Poker.HandSize.ToString(), "手牌上限"), Stat(Sec(a.Poker.DrawInterval), "抽牌间隔"), roll };
+                    card.Lines = new[]
+                    {
+                        Line("常态", "不攻击，自动抽牌到头顶（1–K、大小王）", false),
+                        Line("爆发", "打出全部手牌：红桃 追踪爱心弹（点数×" + a.Poker.HeartsPerPoint + " 发）· 黑桃 最密集处炸弹 · 方片 护盾 · 梅花 吸附裂隙；" +
+                                     "小王 / 大王永久 +" + Pct(a.Poker.SmallJokerBonus) + " / +" + Pct(a.Poker.BigJokerBonus) + "（切换主武器清零）", true),
+                    };
+                    break;
+                case WeaponKind.Shuriken:
+                    card.Stats = new[] { Stat(a.Shuriken.Ammo.ToString(), "弹药"), Stat(Sec(a.Shuriken.FireInterval), "攻击间隔"), Stat(Num(a.Shuriken.SpinDamage), "旋转伤害"), roll };
+                    card.Lines = new[]
+                    {
+                        Line("铺垫", "手里剑飞出后停在原地旋转，每 " + Num(a.Shuriken.SpinInterval) + " 秒伤害周围敌人，永久留存", false),
+                        Line("爆发", "全部高速回收，路径穿刺（每枚 " + Num(a.Shuriken.RecallDamage) + "）", true),
+                    };
+                    break;
+                case WeaponKind.Stapler:
+                    card.Stats = new[] { Stat(a.Stapler.Ammo.ToString(), "弹药"), Stat(Sec(a.Stapler.FireInterval), "攻击间隔"), Stat(Num(a.Stapler.Damage), "伤害"), roll };
+                    card.Lines = new[]
+                    {
+                        Line("铺垫", "订书钉击退敌人；撞到别的怪就把沿途的钉合成一组（叠钉痕 + 减速，最多 " + a.Stapler.GroupMax + " 只）", false),
+                        Line("爆发", "每只带钉痕的怪向四周散射 " + a.Stapler.SecondaryCount + " 枚次级钉，钉痕越多越痛", true),
+                    };
+                    break;
+                case WeaponKind.Sword:
+                    card.Stats = new[] { Stat(a.Sword.Ammo.ToString(), "突进次数"), Stat(Sec(a.Sword.FireInterval), "攻击间隔"), Stat(Num(a.Sword.Damage), "伤害"), roll };
+                    card.Lines = new[]
+                    {
+                        Line("铺垫", "朝面向方向突进刺击（突进中无敌），路径留下剑痕", false),
+                        Line("爆发", "影子沿所有剑痕复刻刺击（" + Num(a.Sword.ShadowDamage) + "，每条剑痕 +" + Pct(a.Sword.TrailBonus) + "）；影刺每击杀 1 名敌人永久 +1 突进次数", true),
+                    };
+                    break;
+                case WeaponKind.Lightning:
+                    card.Stats = new[] { Stat(a.Lightning.Ammo.ToString(), "弹药"), Stat(Sec(a.Lightning.FireInterval), "攻击间隔"), Stat(Num(a.Lightning.Damage), "伤害"), roll };
+                    card.Lines = new[]
+                    {
+                        Line("铺垫", "闪电在怪物之间连锁跳跃（一道最多 " + a.Lightning.ChainCount + " 只），命中的怪物叠 1 层雷痕", false),
+                        Line("爆发", "引爆全场雷痕（每层 " + Num(a.Lightning.DetonateDamage) + "）；被炸死的怪向最近的敌人再发一道闪电，连环传染", true),
+                    };
+                    break;
+                default:
+                    card.Stats = new[] { Stat(a.Crossbow.Ammo.ToString(), "弹药"), Stat(Num(a.Crossbow.Damage), "伤害"), Stat(a.Crossbow.Pierce.ToString(), "穿透"), roll };
+                    card.Lines = new[]
+                    {
+                        Line("常态", "重型弩箭强制击退；敌人撞墙眩晕，你获得 1 层杀气（每层弩伤害 +" + Pct(a.Crossbow.IntentBonus) + "，切换主武器清零）", false),
+                        Line("翻滚", "没有爆发，冷却特别短：高频翻滚补弹、驱动副武器", true),
+                    };
+                    break;
+            }
+            return card;
+        }
+
+        /// <summary>选择页详情卡（副武器）。</summary>
+        private FlowUI.SelectCard SubWeaponDetail(SubWeaponKind k)
+        {
+            ArsenalConfig a = _ctx.Config.Arsenal;
+            var card = new FlowUI.SelectCard
+            {
+                Title = k == SubWeaponKind.None ? "不带副武器" : SubWeaponKinds.DisplayName(k),
+                Color = ViewMath.SubWeaponColor(k),
+                Icon = PaperUI.UI("Subs/" + k),
+            };
+            switch (k)
+            {
+                case SubWeaponKind.None:
+                    card.Lines = new[] { Line("翻滚", "只带一把主武器，翻滚只触发主武器的爆发", true) };
+                    break;
+                case SubWeaponKind.Drones:
+                    card.Stats = new[] { Stat(Num(a.Drones.Damage), "每发伤害"), Stat(Sec(a.Drones.FireInterval), "攻击间隔"), Stat(Pct(a.Drones.SplitChance), "分裂概率") };
+                    card.Lines = new[]
+                    {
+                        Line("常态", "环绕你飞行、自动攻击的小炮台", false),
+                        Line("翻滚", "盲盒：" + Pct(a.Drones.SplitChance) + " 分裂（+" + a.Drones.SplitAdd + " 台），否则合体（−" + a.Drones.MergeRemove +
+                                     " 台，最少 " + Mathf.Max(1, a.Drones.MinCount) + " 台）", true),
+                    };
+                    break;
+                case SubWeaponKind.GravityWell:
+                case SubWeaponKind.Magnet:
+                    card.Stats = new[] { Stat(Num(a.Gravity.DamagePerSecond), "每秒伤害"), Stat(Num(a.Magnet.BlastDamage), "爆炸伤害") };
+                    card.Lines = new[]
+                    {
+                        Line("常态", "持久黑洞：持续牵引、造成伤害，并吸取附近经验球", false),
+                        Line("翻滚", "起点留下黑洞；新旧黑洞相向移动，在中点爆炸并留下一个黑洞（合并不叠加基础伤害或体积）", true),
+                    };
+                    break;
+                case SubWeaponKind.Hourglass:
+                    card.Stats = new[] { Stat(Pct(a.Hourglass.FloorSpeed), "敌人最低移速") };
+                    card.Lines = new[]
+                    {
+                        Line("常态", "全场敌人移速随时间渐进衰减", false),
+                        Line("翻滚", "敌人移速立即重置回基础值，之后重新开始减速——用翻滚时机把控节奏", true),
+                    };
+                    break;
+                case SubWeaponKind.Wasd:
+                    card.Stats = new[] { Stat(Num(a.Wasd.Damage), "伤害"), Stat(Num(a.Wasd.BurstDamage), "四向齐发") };
+                    card.Lines = new[]
+                    {
+                        Line("常态", "按住移动键时，对应方向生成按键判定区（最多同时 2 个方向）", false),
+                        Line("翻滚", "W / A / S / D 四向齐发", true),
+                    };
+                    break;
+                case SubWeaponKind.Cursor:
+                    card.Stats = new[] { Stat(Num(a.Cursor.Damage), "降维打击") };
+                    card.Lines = new[]
+                    {
+                        Line("常态", "没有常态效果", false),
+                        Line("翻滚", "第一次翻滚开始绘制，你走过的路线就是选区边界；之后每次翻滚：选区内敌人受到降维打击并被压扁定身，然后开始下一轮绘制", true),
+                    };
+                    break;
+                default:
+                    card.Stats = new[] { Stat(Num(a.Anchor.SlashDamage), "斩击伤害") };
+                    card.Lines = new[]
+                    {
+                        Line("常态", "每次翻滚记录一个锚点", false),
+                        Line("翻滚", "回溯到上一个锚点，连线斩击路径上所有敌人；连续翻滚会在两点之间来回折返", true),
+                    };
+                    break;
+            }
+            return card;
         }
 
         /// <summary>选择页点了第 index 张卡：翻到下一页，或者选完开局。</summary>
@@ -419,94 +590,6 @@ namespace Turn.View
             }
             _flow.HideWeaponSelect();
             _resultShown = false; // 从结算界面来的：重新显示结算
-        }
-
-        /// <summary>选择页卡片的数字键（第 10 张是 0）。</summary>
-        private static string KeyLabel(int index) { return index == 9 ? "0" : (index + 1).ToString(); }
-
-        /// <summary>主武器卡片。数值读这一局的配置。</summary>
-        private string WeaponCard(WeaponKind w)
-        {
-            ArsenalConfig a = _ctx.Config.Arsenal;
-            float cd = _ctx.Roll.CooldownFor(w);
-            string roll = "\n翻滚冷却 " + Num(cd) + " 秒";
-            switch (w)
-            {
-                case WeaponKind.WaterGun:
-                    return "弹药 " + a.WaterGun.Ammo + " · " + Num(a.WaterGun.FireInterval) + " 秒/发 · 伤害 " + Num(a.WaterGun.Damage) + roll +
-                           "\n\n<b>铺垫</b>：水弹落地或命中处留下一滩水渍，永久存在" +
-                           "\n\n<b>爆发</b>：全图水渍同时喷发喷泉（每滩 " + Num(a.WaterGun.FountainDamage) + "），重叠处伤害叠加";
-                case WeaponKind.Spear:
-                    return "弹药 " + a.Spear.Ammo + " · " + Num(a.Spear.FireInterval) + " 秒/发 · 伤害 " + Num(a.Spear.Damage) + roll +
-                           "\n\n<b>铺垫</b>：长矛插在敌人身上叠矛印记；直接击杀则穿透下一个，印记一起带走" +
-                           "\n\n<b>爆发</b>：所有长矛向你回收，沿途穿刺（每根 " + Num(a.Spear.RecallDamage) + "）";
-                case WeaponKind.Blade:
-                    return "弹药 " + a.Blade.Ammo + " · " + Num(a.Blade.FireInterval) + " 秒/发 · 伤害 " + Num(a.Blade.Damage) + roll +
-                           "\n\n<b>铺垫</b>：朝最近的敌人发射月牙剑气弹，命中第一个敌人即消失，并叠 1 层剑气印记" +
-                           "\n\n<b>爆发</b>：横贯全图的一刀斩（" + Num(a.Blade.SlashDamage) + "），全场每层印记 +" + Mathf.RoundToInt(a.Blade.MarkBonus * 100f) + "%";
-                case WeaponKind.Palm:
-                    return "弹药 " + a.Palm.Ammo + " · " + Num(a.Palm.FireInterval) + " 秒/发 · 伤害 " + Num(a.Palm.Damage) + roll +
-                           "\n\n<b>铺垫</b>：朝面向方向 " + Num(a.Palm.Angle) + "° 扇形掌击，击退敌人（冲锋中的免疫），命中叠 1 层掌印" +
-                           "\n\n<b>爆发</b>：以自身为中心的天降掌（" + Num(a.Palm.SkyDamage) + "），每层掌印 +" + Mathf.RoundToInt(a.Palm.MarkBonus * 100f) + "%";
-                case WeaponKind.Poker:
-                    return "手牌上限 " + a.Poker.HandSize + " · " + Num(a.Poker.DrawInterval) + " 秒抽 1 张" + roll +
-                           "\n\n<b>常态</b>：不攻击，自动抽牌到头顶（1–K、大小王）" +
-                           "\n\n<b>爆发</b>：打出全部手牌：♥追踪爱心弹（点数×" + a.Poker.HeartsPerPoint + " 发，命中小范围爆炸，会反弹）♠最密集处炸弹 ♦护盾（层数 = 点数）♣吸附裂隙；" +
-                           "小王 / 大王永久 +" + Mathf.RoundToInt(a.Poker.SmallJokerBonus * 100f) + "% / +" + Mathf.RoundToInt(a.Poker.BigJokerBonus * 100f) + "%（切换主武器清零）";
-                case WeaponKind.Shuriken:
-                    return "弹药 " + a.Shuriken.Ammo + " · " + Num(a.Shuriken.FireInterval) + " 秒/发 · 旋转 " + Num(a.Shuriken.SpinDamage) + "/" + Num(a.Shuriken.SpinInterval) + " 秒" + roll +
-                           "\n\n<b>铺垫</b>：手里剑飞出后停在原地旋转，持续伤害周围敌人，永久留存" +
-                           "\n\n<b>爆发</b>：全部高速回收，路径穿刺（每枚 " + Num(a.Shuriken.RecallDamage) + "）";
-                case WeaponKind.Stapler:
-                    return "弹药 " + a.Stapler.Ammo + " · " + Num(a.Stapler.FireInterval) + " 秒/发 · 伤害 " + Num(a.Stapler.Damage) + roll +
-                           "\n\n<b>铺垫</b>：订书钉击退敌人；被击退的撞到别的怪，就把沿途的钉合成一组（叠钉痕 + 减速，最多 " + a.Stapler.GroupMax + " 只）" +
-                           "\n\n<b>爆发</b>：每只带钉痕的怪向四周散射 " + a.Stapler.SecondaryCount + " 枚次级钉（可继续钉合），钉痕越多越痛";
-                case WeaponKind.Sword:
-                    return "弹药 " + a.Sword.Ammo + " · " + Num(a.Sword.FireInterval) + " 秒/次 · 伤害 " + Num(a.Sword.Damage) + roll +
-                           "\n\n<b>铺垫</b>：朝面向方向突进刺击（突进中无敌），路径留下剑痕" +
-                           "\n\n<b>爆发</b>：影子沿所有剑痕复刻刺击（" + Num(a.Sword.ShadowDamage) + "，每条剑痕 +" + Mathf.RoundToInt(a.Sword.TrailBonus * 100f) +
-                           "%）；影刺每击杀 1 名敌人永久 +1 突进次数（切换主武器清零）";
-                case WeaponKind.Lightning:
-                    return "弹药 " + a.Lightning.Ammo + " · " + Num(a.Lightning.FireInterval) + " 秒/发 · 伤害 " + Num(a.Lightning.Damage) + roll +
-                           "\n\n<b>铺垫</b>：闪电在怪物之间连锁跳跃（一道最多命中 " + a.Lightning.ChainCount + " 只），命中的怪物叠 1 层雷痕" +
-                           "\n\n<b>爆发</b>：引爆全场雷痕（每层 " + Num(a.Lightning.DetonateDamage) + "）；被炸死的怪会向最近的敌人再发一道同样的闪电，连环传染";
-                default:
-                    return "弹药 " + a.Crossbow.Ammo + " · 伤害 " + Num(a.Crossbow.Damage) + " · 穿透 " + a.Crossbow.Pierce + roll +
-                           "\n\n<b>常态</b>：重型弩箭强制击退；敌人撞墙眩晕，你获得 1 层杀气（每层弩伤害 +" + Mathf.RoundToInt(a.Crossbow.IntentBonus * 100f) +
-                           "%，无限叠加，切换主武器时清零）" +
-                           "\n\n<b>翻滚</b>：没有爆发，冷却特别短：高频翻滚补弹、驱动副武器";
-            }
-        }
-
-        private string SubWeaponCard(SubWeaponKind k)
-        {
-            ArsenalConfig a = _ctx.Config.Arsenal;
-            switch (k)
-            {
-                case SubWeaponKind.None:
-                    return "只带一把主武器。\n\n翻滚只触发主武器的爆发。";
-                case SubWeaponKind.Drones:
-                    return "环绕你飞行、自动攻击的小炮台（每台每发 " + Num(a.Drones.Damage) + "，" + Num(a.Drones.FireInterval) + " 秒/发）。" +
-                           "\n\n<b>翻滚</b>：盲盒：" + Mathf.RoundToInt(a.Drones.SplitChance * 100f) + "% 分裂（+" + a.Drones.SplitAdd + " 台），否则合体（−" +
-                           a.Drones.MergeRemove + " 台，最少 " + Mathf.Max(1, a.Drones.MinCount) + " 台）";
-                case SubWeaponKind.GravityWell:
-                case SubWeaponKind.Magnet:
-                    return "持久黑洞：持续牵引，造成每秒 " + Num(a.Gravity.DamagePerSecond) + " 伤害，并吸取附近经验球。" +
-                           "\n\n<b>翻滚</b>：起点留下黑洞；新旧黑洞相向移动，在中点爆炸（" + Num(a.Magnet.BlastDamage) + "）并留下一个黑洞。合并不叠加基础伤害或体积。";
-                case SubWeaponKind.Hourglass:
-                    return "全场敌人移速随时间渐进衰减，最低降到 " + Mathf.RoundToInt(a.Hourglass.FloorSpeed * 100f) + "%。" +
-                           "\n\n<b>翻滚</b>：敌人移速立即重置回基础值，回到常态后重新开始减速——用翻滚时机把控节奏";
-                case SubWeaponKind.Wasd:
-                    return "按住移动键时，对应方向生成按键判定区（" + Num(a.Wasd.Damage) + "，每只敌人 " + Num(a.Wasd.HitCooldown) + " 秒最多 1 次），最多同时 2 个方向。" +
-                           "\n\n<b>翻滚</b>：W / A / S / D 四向齐发（" + Num(a.Wasd.BurstDamage) + "）";
-                case SubWeaponKind.Cursor:
-                    return "没有常态效果。" +
-                           "\n\n<b>翻滚</b>：第一次翻滚开始绘制，你走过的路线就是选区边界；之后每次翻滚：选区内敌人受到降维打击（" +
-                           Num(a.Cursor.Damage) + "）并被压扁定身，然后自动开始下一轮绘制";
-                default:
-                    return "每次翻滚记录一个锚点。" +
-                           "\n\n<b>翻滚</b>：回溯到上一个锚点，连线斩击路径上所有敌人（" + Num(a.Anchor.SlashDamage) + "）；连续翻滚会在两点之间来回折返";
-            }
         }
 
         private static string Num(float v)
@@ -777,7 +860,12 @@ namespace Turn.View
                     cameraFollow != null ? cameraFollow.GetComponent<Camera>() : Camera.main,
                     worldBounds != null ? worldBounds.DebugLineMaterial : null);
             }
-            if (upgradeUI != null) upgradeUI.Bind(_ctx, OnChooseUpgrade);
+            if (upgradeUI != null)
+            {
+                upgradeUI.Suppressed = _paperUpgrade != null;
+                upgradeUI.Bind(_ctx, OnChooseUpgrade);
+            }
+            if (_paperUpgrade != null) _paperUpgrade.Bind(_ctx, OnChooseUpgrade);
             if (vfx != null) vfx.Bind(_ctx);
 
             _views = new EntityViewSync(_ctx, new EntityViewSync.Refs
@@ -924,14 +1012,15 @@ namespace Turn.View
                 return;
             }
 
-            // 武器选择页：1 / 2 / 3 直接选，← → 切换 + Space / Enter 确认，也可以点卡片
+            // 武器选择页：数字键直接选，↑↓ / ←→ 切换 + Space / Enter 确认，也可以点列表 / 「选这把」
             if (_flow != null && _flow.IsSelectOpen)
             {
                 _ctx.Player.SetMoveInput(Vec2.Zero);
                 _accumulator = 0f;
                 if (PanelOpen) return;
                 int pick = TurnInput.ChoicePressed;
-                int selectStep = TurnInput.SelectStepPressed;
+                int selectStep = TurnInput.VerticalStepPressed;
+                if (selectStep == 0) selectStep = TurnInput.SelectStepPressed;
                 if (pick >= 0) _flow.ChooseCard(pick);
                 else if (selectStep != 0) _flow.HighlightCard(_flow.SelectHighlight + selectStep, selectStep);
                 else if (TurnInput.RollPressed || TurnInput.RestartPressed) _flow.ChooseCard(_flow.SelectHighlight);
@@ -1032,6 +1121,17 @@ namespace Turn.View
             {
                 int choice = TurnInput.ChoicePressed;
                 if (choice >= 0) OnChooseUpgrade(choice);
+                else if (_paperUpgrade != null && _paperUpgrade.IsOpen && !PanelOpen)
+                {
+                    int move = TurnInput.SelectStepPressed;
+                    if (move != 0) _paperUpgrade.Move(move);
+                    else if (TurnInput.ConfirmPressed && _paperUpgrade.CanConfirm)
+                    {
+                        OnChooseUpgrade(_paperUpgrade.Highlight);
+                        _accumulator = 0f;
+                        return; // 这一下 Space 只用来确认，不再触发翻滚
+                    }
+                }
             }
 
             _ctx.Player.SetMoveInput(_paused || session.Phase != RunPhase.Playing ? Vec2.Zero : ViewMath.ToVec2(TurnInput.Move));
