@@ -231,6 +231,9 @@ namespace Turn.Weapons
             d[212] = B(3, 0.05f, 0f); // 刃甲：环绕时减伤
             d[213] = B(1, 1f, 0f); // 穿影：追加追踪穿障碍
             d[214] = B(2, 1f, 1.5f); // 绝杀：满额刺击（Value2 = 半径）
+            d[(int)BuildId.BladeLifesteal] = B(3, 0.03f, 0f);
+            d[(int)BuildId.BowLifesteal] = B(3, 0.03f, 0f);
+            d[(int)BuildId.ShurikenDrain] = B(3, 0.03f, 0f);
             // 保留旧 ID / 数组索引兼容存档，但这些追加免费伤害词条不再进入升级池。
             DisableRollDamageBuilds(d);
             return d;
@@ -269,6 +272,9 @@ namespace Turn.Weapons
         {
             switch (id)
             {
+                case BuildId.BladeLifesteal: return "饮刃";
+                case BuildId.BowLifesteal: return "血矢";
+                case BuildId.ShurikenDrain: return "汲血";
                 case BuildId.WaterAmmo: return "扩容水箱";
                 case BuildId.WaterRate: return "急射";
                 case BuildId.WaterSpread: return "散射";
@@ -493,6 +499,9 @@ namespace Turn.Weapons
         {
             switch (id)
             {
+                case BuildId.BladeLifesteal: return "剑气与翻滚斩击实际伤害的 {p} 转为生命";
+                case BuildId.BowLifesteal: return "弩箭实际伤害的 {p} 转为生命";
+                case BuildId.ShurikenDrain: return "手里剑环绕、追踪、刺击与回收实际伤害的 {p} 转为生命";
                 case BuildId.WaterAmmo: return "弹药上限 +{p}";
                 case BuildId.WaterRate: return "自动攻击攻速 +{p}";
                 case BuildId.WaterSpread: return "每次多发射 {n} 枚散射水弹";

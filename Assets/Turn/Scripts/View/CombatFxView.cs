@@ -58,6 +58,7 @@ namespace Turn.View
         private TextMesh _handLabel;
         private string _handText;
         private readonly Dictionary<int, SpriteRenderer> _chests = new Dictionary<int, SpriteRenderer>();
+        private readonly Dictionary<int, SpriteRenderer> _healthPacks = new Dictionary<int, SpriteRenderer>();
         private readonly HashSet<int> _seen = new HashSet<int>();
         private readonly List<int> _stale = new List<int>();
         private readonly List<Fx> _fx = new List<Fx>();
@@ -156,6 +157,8 @@ namespace Turn.View
             _blasts = 0;
             foreach (KeyValuePair<int, SpriteRenderer> pair in _chests) if (pair.Value != null) Destroy(pair.Value.gameObject);
             _chests.Clear();
+            foreach (KeyValuePair<int, SpriteRenderer> pair in _healthPacks) if (pair.Value != null) Destroy(pair.Value.gameObject);
+            _healthPacks.Clear();
             SetCount(_puddles, 0, null, 0);
             SetCount(_pools, 0, null, 0);
             SetCount(_drones, 0, null, 0);
@@ -188,6 +191,7 @@ namespace Turn.View
                 SyncPuddles();
                 SyncPools();
                 SyncChests();
+                SyncHealthPacks();
                 SyncSubWeapon();
                 SyncFields();
                 SyncHand();
@@ -257,6 +261,50 @@ namespace Turn.View
                     AddFx(r.gameObject, r, null, 0.35f, false, r.color, r.transform.localScale.x, r.transform.localScale.x * 2f);
                 }
                 _chests.Remove(_stale[i]);
+            }
+        }
+
+        /// <summary>血包：白色医药袋 + 红色十字，与金色宝箱和经验球明显区分。</summary>
+        private void SyncHealthPacks()
+        {
+            _seen.Clear();
+            IReadOnlyList<HealthPackEntity> list = _ctx.Experience.HealthPacks;
+            for (int i = 0; i < list.Count; i++)
+            {
+                HealthPackEntity pack = list[i];
+                if (!pack.Alive) continue;
+                _seen.Add(pack.Id);
+                SpriteRenderer body;
+                if (!_healthPacks.TryGetValue(pack.Id, out body) || body == null)
+                {
+                    body = NewSprite("HealthPack_" + pack.Id, Square(), ViewMath.OrbOrder + 2);
+                    body.color = new Color(1f, 0.98f, 0.93f, 1f);
+                    SpriteRenderer horizontal = NewSprite("MedicalCrossHorizontal", Square(), ViewMath.OrbOrder + 3);
+                    horizontal.transform.SetParent(body.transform, false);
+                    horizontal.transform.localPosition = new Vector3(0f, 0f, -0.01f);
+                    horizontal.transform.localScale = new Vector3(0.62f, 0.22f, 1f);
+                    horizontal.color = new Color(0.85f, 0.08f, 0.12f, 1f);
+                    SpriteRenderer vertical = NewSprite("MedicalCrossVertical", Square(), ViewMath.OrbOrder + 3);
+                    vertical.transform.SetParent(body.transform, false);
+                    vertical.transform.localPosition = new Vector3(0f, 0f, -0.01f);
+                    vertical.transform.localScale = new Vector3(0.22f, 0.62f, 1f);
+                    vertical.color = horizontal.color;
+                    SubspaceView.KeepColor(body.gameObject);
+                    _healthPacks[pack.Id] = body;
+                }
+                float bob = Mathf.Sin(Time.unscaledTime * 3f + pack.Id) * 0.05f;
+                body.transform.position = ViewMath.ToWorld(pack.Position) + new Vector3(0f, bob, 0f);
+                float size = pack.Rank >= 2 ? 0.8f : 0.62f;
+                body.transform.localScale = new Vector3(size, size, 1f);
+            }
+            _stale.Clear();
+            foreach (KeyValuePair<int, SpriteRenderer> pair in _healthPacks)
+                if (!_seen.Contains(pair.Key)) _stale.Add(pair.Key);
+            for (int i = 0; i < _stale.Count; i++)
+            {
+                SpriteRenderer body = _healthPacks[_stale[i]];
+                if (body != null) Destroy(body.gameObject);
+                _healthPacks.Remove(_stale[i]);
             }
         }
 

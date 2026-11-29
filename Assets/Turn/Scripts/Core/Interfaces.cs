@@ -418,6 +418,8 @@ namespace Turn.Core
     {
         IReadOnlyList<OrbEntity> Active { get; }
         IReadOnlyList<ChestEntity> Chests { get; }
+        IReadOnlyList<HealthPackEntity> HealthPacks { get; }
+        void SpawnHealthPack(Vec2 position, int rank);
         void SpawnOrb(Vec2 position, int value);
         void SpawnChest(Vec2 position, int rank);
         void Tick(float dt);

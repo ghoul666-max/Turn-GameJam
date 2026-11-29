@@ -960,7 +960,7 @@ namespace Turn.View
                 }
             }
 
-            if (Section("experience", "经验曲线"))
+            if (Section("experience", "经验 / 掉落"))
             {
                 ExperienceSettings e = d.experience;
                 if (e != null)
@@ -969,6 +969,9 @@ namespace Turn.View
                     e.xpGrowthRate = F("xp.rate", "每级递增比例（策划 0.2）", e.xpGrowthRate, 0f, 1f);
                     e.pickupRange = F("xp.pickup", "拾取范围（2.5 = 100 像素）", e.pickupRange, 0.1f, 20f);
                     e.chestOpenRadius = F("xp.chest", "靠近多近自动开宝箱", e.chestOpenRadius, 0.1f, 5f);
+                    e.eliteHealthPackHeal = F("xp.eliteHeal", "精英血包恢复生命（0不掉落）", e.eliteHealthPackHeal, 0f, 100f);
+                    e.bossHealthPackHeal = F("xp.bossHeal", "Boss血包恢复生命（0不掉落）", e.bossHealthPackHeal, 0f, 100f);
+                    e.healthPackPickupRadius = F("xp.healPickup", "血包拾取半径（满血不消耗）", e.healthPackPickupRadius, 0f, 5f);
                     e.maxHpPerLevel = F("xp.hpLv", "每级生命上限 +（1 级生命在「主角」里）", e.maxHpPerLevel, 0f, 50f);
                     e.maxHpCap = F("xp.hpCap", "生命上限封顶（0 = 不封顶）", e.maxHpCap, 0f, 1000f);
                 }

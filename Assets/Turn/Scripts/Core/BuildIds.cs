@@ -91,11 +91,14 @@ namespace Turn.Core
         ShurikenCount, ShurikenPathDamage, ShurikenTrackCap, ShurikenHuntSpeed, ShurikenGuardDamage, ShurikenGuardSlow,
         ShurikenThrowRate, ShurikenNoFalloff, ShurikenBurstMark, ShurikenFocusRamp, ShurikenRecallCut, ShurikenKillTrack,
         ShurikenGuardArmor, ShurikenPhase, ShurikenFullStab,
+
+        // 追加吸血词条；不复活重做前已退役的 ShurikenLifesteal。
+        BladeLifesteal, BowLifesteal, ShurikenDrain,
     }
 
     public static class BuildIds
     {
-        public const int Count = 215;
+        public const int Count = 218;
 
         /// <summary>第一批主武器词条的最后一条（之后是第一批副武器词条）。</summary>
         public const BuildId LastMain = BuildId.BowKillReload;
@@ -135,6 +138,9 @@ namespace Turn.Core
         /// <summary>主武器词条属于哪把主武器（副武器词条返回 WaterGun，先用 IsSub 判断）。</summary>
         public static WeaponKind WeaponOf(BuildId id)
         {
+            if (id == BuildId.BladeLifesteal) return WeaponKind.Blade;
+            if (id == BuildId.BowLifesteal) return WeaponKind.Crossbow;
+            if (id == BuildId.ShurikenDrain) return WeaponKind.Shuriken;
             int i = (int)id;
             if (i <= (int)BuildId.WaterKillRefund) return WeaponKind.WaterGun;
             if (i <= (int)BuildId.SpearHurtMarks) return WeaponKind.Spear;

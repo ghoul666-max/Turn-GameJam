@@ -125,6 +125,11 @@ namespace Turn.View
         [Min(0.1f)] public float pickupRange = 2.5f;
         [Tooltip("宝箱：玩家靠近到这个距离自动打开（单位）")]
         [Min(0.1f)] public float chestOpenRadius = 1f;
+        [Header("精英 / Boss 血包")]
+        [Tooltip("固定恢复生命，0表示不掉落")]
+        [Min(0f)] public float eliteHealthPackHeal = 5f;
+        [Min(0f)] public float bossHealthPackHeal = 10f;
+        [Min(0f)] public float healthPackPickupRadius = 0.8f;
         [Header("旧方案")]
         [Tooltip("升级经验阈值：1 级升 2 级所需经验")]
         [Min(1)] public int baseXpToLevel = 4;
@@ -161,6 +166,9 @@ namespace Turn.View
                 XpGrowthRate = xpGrowthRate >= 0f ? xpGrowthRate : 0.2f,
                 PickupRange = pickupRange > 0f ? pickupRange : 2.5f,
                 ChestOpenRadius = chestOpenRadius > 0f ? chestOpenRadius : 1f,
+                EliteHealthPackHeal = Mathf.Max(0f, eliteHealthPackHeal),
+                BossHealthPackHeal = Mathf.Max(0f, bossHealthPackHeal),
+                HealthPackPickupRadius = Mathf.Max(0f, healthPackPickupRadius),
             };
         }
     }

@@ -88,6 +88,8 @@ namespace Turn.Core
     public struct UpgradeAppliedEvent { public BuildId Build; public int Level; public ChestCurse Curse; }
 
     public struct ChestSpawnedEvent { public int ChestId; public Vec2 Position; public int Rank; }
+    public struct HealthPackSpawnedEvent { public int PackId; public Vec2 Position; public int Rank; public float HealAmount; }
+    public struct HealthPackCollectedEvent { public int PackId; public Vec2 Position; public float HealAmount; }
 
     /// <summary>玩家靠近，宝箱打开（三选一会在 Session 的下一步弹出）。</summary>
     public struct ChestOpenedEvent { public int ChestId; public Vec2 Position; public int Rank; }

@@ -825,6 +825,10 @@ namespace Turn.Core
         public float PickupRange = 2.5f;
         /// <summary>宝箱：玩家靠近到这个距离自动打开（单位）。</summary>
         public float ChestOpenRadius = 1f;
+        /// <summary>精英/Boss血包的固定回血量；0表示不掉落该血包。</summary>
+        public float EliteHealthPackHeal = 5f;
+        public float BossHealthPackHeal = 10f;
+        public float HealthPackPickupRadius = 0.8f;
         /// <summary>1 级升 2 级所需经验。</summary>
         public int BaseXpToLevel = 4;
         /// <summary>每升一级所需经验每级增长 4。</summary>
@@ -1067,6 +1071,16 @@ namespace Turn.Core
         public Vec2 Position;
         /// <summary>掉落者的等级（1 精英 / 2 Boss），表现层据此区分外观。</summary>
         public int Rank;
+        public bool Alive;
+    }
+
+    /// <summary>精英/Boss掉落的血包。全部字段仅由ExperienceSystem写，其他系统和表现层只读。</summary>
+    public sealed class HealthPackEntity
+    {
+        public int Id;
+        public Vec2 Position;
+        public int Rank;
+        public float HealAmount;
         public bool Alive;
     }
 

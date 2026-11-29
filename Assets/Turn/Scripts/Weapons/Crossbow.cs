@@ -59,7 +59,7 @@ namespace Turn.Weapons
             float mult = Kit.Crit(BuildId.BowCrit, out crit);
             float damage = p.Damage * MathF.Pow(1f - falloff, p.HitCount) * mult;
             p.HitCount++;
-            Kit.Hit(m, damage, DamageSource.Weapon, crit);
+            Kit.Lifesteal(Kit.Hit(m, damage, DamageSource.Weapon, crit), BuildId.BowLifesteal);
 
             if (!m.Alive)
             {

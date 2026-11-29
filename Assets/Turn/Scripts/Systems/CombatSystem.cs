@@ -6,7 +6,7 @@ namespace Turn.Systems
     /// <summary>
     /// 生命增减。玩家与怪物的生命只有这里能改。
     /// 玩家无敌（PlayerState.Invincible：亚空间 / 受伤无敌帧 / 调试无敌）时，所有伤害都在这一个入口被拒绝。
-    /// 怪物死亡顺序：标记死亡（MonsterSystem，毒腐体在这里留毒潭）→ 掉经验球 → 精英 / Boss 掉宝箱 → 计击杀 → 发事件。
+    /// 怪物死亡顺序：标记死亡（MonsterSystem，毒腐体在这里留毒潭）→ 掉经验球 → 精英 / Boss 掉宝箱与血包 → 计击杀 → 发事件。
     /// 吸血、暴击等武器词条在武器里结算，这里只管扣血与死亡。
     /// </summary>
     public sealed class CombatSystem : ICombatSystem
@@ -85,7 +85,11 @@ namespace Turn.Systems
             monster.Hp = 0f;
             _ctx.Monsters.Despawn(monster);
             _ctx.Experience.SpawnOrb(monster.Position, monster.XpValue);
-            if (monster.Rank > 0) _ctx.Experience.SpawnChest(monster.Position, monster.Rank);
+            if (monster.Rank > 0)
+            {
+                _ctx.Experience.SpawnChest(monster.Position, monster.Rank);
+                _ctx.Experience.SpawnHealthPack(monster.Position, monster.Rank);
+            }
             _ctx.Progression.AddKill();
             if (source == DamageSource.Weapon || source == DamageSource.Burst || source == DamageSource.SubWeapon)
                 _ctx.Events.Publish(new WeaponKillConfirmedEvent

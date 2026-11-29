@@ -45,7 +45,7 @@ namespace Turn.Weapons
         public override bool OnHit(ProjectileEntity p, MonsterEntity m)
         {
             p.HitCount++;
-            Kit.Hit(m, p.Damage, DamageSource.Weapon);
+            Kit.Lifesteal(Kit.Hit(m, p.Damage, DamageSource.Weapon), BuildId.BladeLifesteal);
             if (m.Alive) m.BladeMarks++;
             return true; // 11/29：无限穿透（同一道剑气对同一敌人只命中一次，由 ProjectileSystem.HitIds 保证）
         }
@@ -72,12 +72,12 @@ namespace Turn.Weapons
                 hits++;
                 if (execute > 0f && m.Hp <= m.MaxHp * execute)
                 {
-                    Kit.Hit(m, m.Hp + 1f, DamageSource.Burst, true); // 斩杀
+                    Kit.Lifesteal(Kit.Hit(m, m.Hp + 1f, DamageSource.Burst, true), BuildId.BladeLifesteal); // 斩杀只按实际扣血吸血
                     continue;
                 }
                 bool crit;
                 float mult = Kit.Crit(BuildId.BladeCrit, out crit);
-                Kit.Hit(m, damage * mult, DamageSource.Burst, crit);
+                Kit.Lifesteal(Kit.Hit(m, damage * mult, DamageSource.Burst, crit), BuildId.BladeLifesteal);
                 if (stun > 0f && m.Alive) Kit.Ctx.Monsters.ApplyStun(m, stun);
             }
             Kit.Ctx.Events.Publish(new BladeSlashedEvent { CenterY = centerY, HalfHeight = halfHeight, Marks = marks, Damage = damage, Hits = hits });

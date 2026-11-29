@@ -236,7 +236,10 @@
             "maxLevel": 12,
             "pickupRadius": 0.5,
             "magnetRadius": 2.0,
-            "magnetSpeed": 10.0
+            "magnetSpeed": 10.0,
+            "eliteHealthPackHeal": 5.0,
+            "bossHealthPackHeal": 10.0,
+            "healthPackPickupRadius": 0.8
         },
         "battleVersion": 2,
         "monster": {
@@ -1772,6 +1775,96 @@
                     "MaxLevel": 3,
                     "Value": 0.029999999329447746,
                     "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 2,
+                    "Value": 2.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 1.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 4,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.2,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.12,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 1,
+                    "Value": 1.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.15,
+                    "Value2": 2.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.08,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.5,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.05,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 1,
+                    "Value": 1.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 2,
+                    "Value": 1.0,
+                    "Value2": 1.5
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.03,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.03,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.03,
+                    "Value2": 0.0
                 }
             ],
             "ChestLevels": 1,
@@ -2059,7 +2152,10 @@
             "maxLevel": 12,
             "pickupRadius": 0.5,
             "magnetRadius": 2.0,
-            "magnetSpeed": 10.0
+            "magnetSpeed": 10.0,
+            "eliteHealthPackHeal": 5.0,
+            "bossHealthPackHeal": 10.0,
+            "healthPackPickupRadius": 0.8
         },
         "battleVersion": 2,
         "monster": {
@@ -2825,6 +2921,866 @@
                     "MaxLevel": 2,
                     "Value": 1.0,
                     "Value2": 3.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 1.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 2,
+                    "Value": 1.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 4,
+                    "Value": 0.02,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 2,
+                    "Value": 0.4,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 1,
+                    "Value": 0.5,
+                    "Value2": 0.3
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.08,
+                    "Value2": 3.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.25,
+                    "Value2": 2.5
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.03,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 1,
+                    "Value": 1.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 2,
+                    "Value": 0.3,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 4,
+                    "Value": 0.05,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.3,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 2,
+                    "Value": 1.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 4,
+                    "Value": 0.02,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 2,
+                    "Value": 0.3,
+                    "Value2": 10.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 1.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 1,
+                    "Value": 1.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 2,
+                    "Value": 0.2,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 1,
+                    "Value": 1.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 2,
+                    "Value": 0.5,
+                    "Value2": 2.5
+                },
+                {
+                    "MaxLevel": 1,
+                    "Value": 0.2,
+                    "Value2": 8.0
+                },
+                {
+                    "MaxLevel": 1,
+                    "Value": 1.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 2,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 15.0,
+                    "Value2": 3.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.2,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 1,
+                    "Value": 1.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.05,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 20.0,
+                    "Value2": 2.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 2,
+                    "Value": 1.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 1,
+                    "Value": 1.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 2,
+                    "Value": 0.3,
+                    "Value2": 2.0
+                },
+                {
+                    "MaxLevel": 2,
+                    "Value": 0.4,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 1,
+                    "Value": 1.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.05,
+                    "Value2": 1.0
+                },
+                {
+                    "MaxLevel": 6,
+                    "Value": 8.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 1.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 1,
+                    "Value": 1.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 2,
+                    "Value": 0.5,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 15.0,
+                    "Value2": 2.5
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.25,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.03,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 1,
+                    "Value": 1.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.08,
+                    "Value2": 3.0
+                },
+                {
+                    "MaxLevel": 2,
+                    "Value": 0.5,
+                    "Value2": 2.5
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.25,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.03,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 1,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.04,
+                    "Value2": 3.0
+                },
+                {
+                    "MaxLevel": 1,
+                    "Value": 0.3,
+                    "Value2": 3.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 1,
+                    "Value": 1.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 2,
+                    "Value": 0.5,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 1,
+                    "Value": 1.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.3,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.08,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.5,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.5,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 1,
+                    "Value": 1.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.5,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.03,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.15,
+                    "Value2": 3.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.08,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 1,
+                    "Value": 1.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 1.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 2.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.05,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 1.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 2,
+                    "Value": 0.4,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.08,
+                    "Value2": 3.0
+                },
+                {
+                    "MaxLevel": 2,
+                    "Value": 0.5,
+                    "Value2": 2.5
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.03,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.03,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 2,
+                    "Value": 0.4,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.2,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.08,
+                    "Value2": 3.0
+                },
+                {
+                    "MaxLevel": 2,
+                    "Value": 0.5,
+                    "Value2": 2.5
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.03,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 1,
+                    "Value": 1.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 1,
+                    "Value": 0.05,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 1.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 2,
+                    "Value": 0.4,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.25,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.25,
+                    "Value2": 2.5
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.03,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 2,
+                    "Value": 2.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 1.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 4,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.2,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.1,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 5,
+                    "Value": 0.12,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 1,
+                    "Value": 1.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.15,
+                    "Value2": 2.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.08,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.5,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.15,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.05,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 1,
+                    "Value": 1.0,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 2,
+                    "Value": 1.0,
+                    "Value2": 1.5
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.03,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.03,
+                    "Value2": 0.0
+                },
+                {
+                    "MaxLevel": 3,
+                    "Value": 0.03,
+                    "Value2": 0.0
                 }
             ],
             "ChestLevels": 1,

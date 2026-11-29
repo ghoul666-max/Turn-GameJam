@@ -305,7 +305,7 @@ namespace Turn.Weapons
                 s.NextHit[m.Id] = _clock + MathF.Max(0.05f, Cfg.RehitInterval);
                 float damage = baseDamage * Falloff(s.LegHits) * Ramp(s, m);
                 s.LegHits++;
-                Kit.Hit(m, damage, DamageSource.Weapon);
+                Kit.Lifesteal(Kit.Hit(m, damage, DamageSource.Weapon), BuildId.ShurikenDrain);
                 if (!m.Alive && Kit.Chance(killTrack)) s.Bonus++; // 「猎杀」
             }
             _query.Clear();
@@ -354,7 +354,7 @@ namespace Turn.Weapons
                 _query.Clear();
             }
             float damage = Cfg.GuardDamage * (1f + Kit.Value(BuildId.ShurikenGuardDamage));
-            foreach (MonsterEntity m in _guardHit) Kit.Hit(m, damage, DamageSource.Weapon);
+            foreach (MonsterEntity m in _guardHit) Kit.Lifesteal(Kit.Hit(m, damage, DamageSource.Weapon), BuildId.ShurikenDrain);
             _guardHit.Clear();
 
             float slow = Kit.Value(BuildId.ShurikenGuardSlow);
@@ -392,7 +392,7 @@ namespace Turn.Weapons
             for (int i = 0; i < _stabQuery.Count; i++)
             {
                 if (!_stabQuery[i].Alive) continue;
-                Kit.Hit(_stabQuery[i], damage, DamageSource.Weapon);
+                Kit.Lifesteal(Kit.Hit(_stabQuery[i], damage, DamageSource.Weapon), BuildId.ShurikenDrain);
                 hits++;
             }
             _stabQuery.Clear();
@@ -419,7 +419,7 @@ namespace Turn.Weapons
                     for (int k = 0; k < _query.Count; k++)
                     {
                         if (!_query[k].Alive) continue;
-                        Kit.Hit(_query[k], damage, DamageSource.Burst);
+                        Kit.Lifesteal(Kit.Hit(_query[k], damage, DamageSource.Burst), BuildId.ShurikenDrain);
                         hits++;
                     }
                     _query.Clear();
@@ -461,7 +461,7 @@ namespace Turn.Weapons
                     if (!m.Alive) continue;
                     float damage = baseDamage * Falloff(legHits) * Ramp(s, m);
                     legHits++;
-                    Kit.Hit(m, damage, DamageSource.Burst);
+                    Kit.Lifesteal(Kit.Hit(m, damage, DamageSource.Burst), BuildId.ShurikenDrain);
                     hits++;
                     if (m.Alive)
                     {
