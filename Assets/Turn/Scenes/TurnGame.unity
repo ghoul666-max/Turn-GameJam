@@ -17195,7 +17195,7 @@ MonoBehaviour:
     xpGrowthPerLevel: 4
     levelOneMaxHp: 100
     maxHpPerLevel: 10
-    maxHpCap: 100
+    maxHpCap: 50
     levelOneMoveSpeed: 4.2
     moveSpeedPerLevel: 0.08
     maxLevel: 12

@@ -150,6 +150,7 @@ namespace Turn.View
                     var id = (BuildId)i;
                     if (isSub ? BuildIds.SubOf(id) != sub : (BuildIds.IsSub(id) || BuildIds.WeaponOf(id) != weapon)) continue;
                     carried = p.IsCarried(id);
+                    if (BuildIds.IsRetired(id)) continue; // 11/29 已删除的词条不显示
                     if (filter.Length > 0 && BuildCatalog.Name(id).IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
                     _rows.Add(id);
                     levels += p.GetLevel(id);

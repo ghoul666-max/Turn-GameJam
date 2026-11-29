@@ -663,16 +663,14 @@ namespace Turn.View
                 c.Speed = F("bw.speed", "弩箭速度", c.Speed, 0.5f, 60f);
                 c.Damage = F("bw.dmg", "弩箭伤害", c.Damage, 0f, 500f);
                 c.Range = F("bw.range", "索敌 / 射程", c.Range, 1f, 40f);
-                GUILayout.Label("弩箭贯穿敌人，同一颗箭对同一目标仅伤害一次；飞行距离由剑气射程倍率决定");
+                GUILayout.Label("弩箭无限穿透敌人，同一颗箭对同一目标仅伤害一次；飞行距离由剑气射程倍率决定");
                 c.PierceFalloff = F("bw.falloff", "每次穿透伤害衰减", c.PierceFalloff, 0f, 1f);
                 c.Knockback = F("bw.knock", "击退距离", c.Knockback, 0f, 15f);
-                c.WallStun = F("bw.stun", "撞墙眩晕（秒）", c.WallStun, 0f, 10f);
                 c.Radius = F("bw.radius", "基础弩箭碰撞半径", c.Radius, .05f, 5f);
                 c.KillsPerSizeStep = I("bw.kills", "每次尺寸成长所需击杀", c.KillsPerSizeStep, 1, 100);
                 c.SizePerKillStep = F("bw.growth", "每段增加基础尺寸比例", c.SizePerKillStep, 0f, 1f);
                 c.MaxSizeMultiplier = F("bw.sizeCap", "最终尺寸倍率上限", c.MaxSizeMultiplier, 1f, 10f);
                 c.SwordWaveRangeMultiplier = F("bw.waveRange", "射程/剑气射程倍率", c.SwordWaveRangeMultiplier, .1f, 10f);
-                c.SplashRadius = F("bw.splash", "杀气溢出溅射半径", c.SplashRadius, 0.1f, 10f);
             }
             if (Section("drones", "副武器 · 浮游炮"))
             {
@@ -750,20 +748,28 @@ namespace Turn.View
             }
             if (Section("shuriken", "手里剑"))
             {
-                ShurikenConfig s = a.Shuriken;
-                s.Ammo = I("sk.ammo", "弹药上限", s.Ammo, 1, 100);
-                s.FireInterval = F("sk.interval", "发射间隔（秒 / 发）", s.FireInterval, 0.03f, 5f);
-                s.Speed = F("sk.speed", "飞行速度", s.Speed, 0.5f, 40f);
-                s.FlyDistance = F("sk.fly", "飞行距离", s.FlyDistance, 0.2f, 20f);
-                s.SpinRadius = F("sk.spinR", "旋转判定半径", s.SpinRadius, 0.1f, 5f);
-                s.SpinDamage = F("sk.spinDmg", "旋转每次伤害", s.SpinDamage, 0f, 100f);
-                s.SpinInterval = F("sk.spinInt", "旋转伤害间隔（秒）", s.SpinInterval, 0.05f, 3f);
-                s.RecallDamage = F("sk.recall", "回收每枚伤害", s.RecallDamage, 0f, 300f);
-                s.RecallWidth = F("sk.recallW", "回收路径半宽", s.RecallWidth, 0.05f, 5f);
-                s.OrbitRadius = F("sk.orbitR", "环绕半径（方案 A）", s.OrbitRadius, 0.3f, 6f);
-                s.OrbitSpeed = F("sk.orbitS", "环绕角速度", s.OrbitSpeed, 0f, 20f);
-                s.MaxOnField = I("sk.max", "场上最多几枚（性能）", s.MaxOnField, 1, 300);
-                s.TargetRange = F("sk.range", "索敌范围", s.TargetRange, 1f, 30f);
+                ShurikenConfig s = a.Shuriken; // 11/29 重做：环绕 → 抛出追踪 → 翻滚回收追加追踪
+                s.Count = I("sk2.count", "初始手里剑数量（= 弹药）", s.Count, 1, 20);
+                s.ThrowInterval = F("sk2.interval", "抛出间隔（秒 / 枚）", s.ThrowInterval, 0.05f, 5f);
+                s.TargetRange = F("sk2.range", "抛出索敌范围", s.TargetRange, 1f, 30f);
+                s.TrackRange = F("sk2.track", "追踪挑目标范围（以玩家为中心）", s.TrackRange, 1f, 30f);
+                s.TrackCap = I("sk2.cap", "单枚追踪计数上限", s.TrackCap, 1, 20);
+                s.HuntSpeed = F("sk2.speed", "追踪飞行速度", s.HuntSpeed, 0.5f, 40f);
+                s.TurnRate = F("sk2.turn", "转向速度（度 / 秒）", s.TurnRate, 30f, 3000f);
+                s.ReachRadius = F("sk2.reach", "追到目标的判定距离", s.ReachRadius, 0.05f, 3f);
+                s.PathDamage = F("sk2.dmg", "常态路径伤害", s.PathDamage, 0f, 200f);
+                s.HitWidth = F("sk2.width", "常态路径判定半宽", s.HitWidth, 0.05f, 3f);
+                s.RehitInterval = F("sk2.rehit", "同一只再次命中间隔（秒）", s.RehitInterval, 0.05f, 3f);
+                s.PierceFalloff = F("sk2.falloff", "穿透每只衰减倍率", s.PierceFalloff, 0f, 1f);
+                s.MinFalloff = F("sk2.minFall", "衰减最低倍率", s.MinFalloff, 0f, 1f);
+                s.BurstDamage = F("sk2.burst", "翻滚追加追踪每段伤害", s.BurstDamage, 0f, 300f);
+                s.BurstWidth = F("sk2.burstW", "追加追踪路径半宽", s.BurstWidth, 0.05f, 3f);
+                s.OrbitRadius = F("sk2.orbitR", "环绕半径", s.OrbitRadius, 0.3f, 6f);
+                s.OrbitSpeed = F("sk2.orbitS", "环绕角速度（弧度 / 秒）", s.OrbitSpeed, 0f, 20f);
+                s.GuardRadius = F("sk2.guardR", "环绕守护：每枚近身判定半径", s.GuardRadius, 0.05f, 3f);
+                s.GuardDamage = F("sk2.guardDmg", "环绕守护：每次伤害", s.GuardDamage, 0f, 100f);
+                s.GuardInterval = F("sk2.guardInt", "环绕守护：伤害间隔（秒）", s.GuardInterval, 0.05f, 3f);
+                s.StabDamage = F("sk2.stab", "「绝杀」每层刺击伤害", s.StabDamage, 0f, 300f);
             }
             if (!WeaponKinds.IsRetired(WeaponKind.Stapler) && Section("stapler", "订书机")) // 11/27 订书机已下架：面板不再显示
             {
@@ -946,6 +952,7 @@ namespace Turn.View
                         BuildDef def = bc.Builds[i];
                         if (def == null) continue;
                         if (isSub ? BuildIds.SubOf(id) != subKind : (BuildIds.IsSub(id) || BuildIds.WeaponOf(id) != weapon)) continue;
+                        if (BuildIds.IsRetired(id)) continue; // 11/29 已删除的词条不显示
                         string name = Turn.Weapons.BuildCatalog.Name(id);
                         def.Value = F("bd" + i + ".v", name + "：每层", def.Value, 0f, Mathf.Max(2f, def.Value * 4f));
                         def.MaxLevel = I("bd" + i + ".max", name + "：最大层数", def.MaxLevel, 0, 10);

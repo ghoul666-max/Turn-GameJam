@@ -4,14 +4,15 @@ using Turn.Core;
 namespace Turn.Weapons
 {
     /// <summary>
-    /// 重弩：大型高速弩箭，沿固定射程贯穿敌人并击退；单弹同一敌人只命中一次（ProjectileSystem.HitIds）。
+    /// 重弩：大型高速弩箭，沿固定射程无限穿透敌人并击退；单弹同一敌人只命中一次（ProjectileSystem.HitIds）。
+    /// 每穿透一个敌人伤害按 PierceFalloff 衰减（「锐镞」降低衰减）。
     /// 杀气改为本局所有玩家来源击杀累计的尺寸成长，不再增加伤害，切换武器不清零。
+    /// 11/29：删除钉墙设定（撞墙眩晕、撞墙计数、杀气溢出溅射、撞墙回血）及相关词条。
     /// 翻滚没有固有爆发，只按 RollSystem 的规则装填。
     /// </summary>
     public sealed class CrossbowWeapon : WeaponBehavior
     {
         private long _kills;
-        private int _wallIntent;
 
         public CrossbowWeapon(WeaponKit kit) : base(kit)
         {
@@ -69,38 +70,14 @@ namespace Turn.Weapons
             {
                 Vec2 dir = p.Velocity.SqrMagnitude > 0.0001f ? p.Velocity.Normalized : Vec2.Right;
                 float knock = MathF.Max(0f, Cfg.Knockback * (1f + Kit.Value(BuildId.BowKnockback) + Kit.Value(BuildId.BowPierce)));
-                if (Kit.Knockback(m, dir, knock)) WallSlam(m);
+                Kit.Knockback(m, dir, knock); // 11/29：撞墙不再有任何效果
             }
 
-            // 保留既有撞墙累计触发的溅射 Build；不把杀气换算成额外伤害倍率。
-            if (Kit.Has(BuildId.BowSplash) && _wallIntent >= Kit.Value2(BuildId.BowSplash))
-            {
-                Kit.Ctx.Monsters.QueryCircle(m.Position, MathF.Max(0.1f, Cfg.SplashRadius), Kit.Hits2);
-                float splash = damage * Kit.Value(BuildId.BowSplash);
-                for (int i = 0; i < Kit.Hits2.Count; i++)
-                    if (Kit.Hits2[i] != m && Kit.Hits2[i].Alive) Kit.Hit(Kit.Hits2[i], splash, DamageSource.Weapon);
-                Kit.Hits2.Clear();
-            }
-
-            // 贯穿不再受旧 Pierce 次数限制；ProjectileSystem 记录 HitIds，保证单弹单目标一次。
+            // 无限穿透：始终继续飞，直到射程走完或撞上遮挡物；ProjectileSystem 记录 HitIds，保证单弹单目标一次。
             return true;
         }
 
-        private void WallSlam(MonsterEntity m)
-        {
-            Kit.Ctx.Monsters.ApplyStun(m, MathF.Max(0.05f, Cfg.WallStun + Kit.Value(BuildId.BowStunTime)));
-            _wallIntent += 1 + (int)MathF.Round(Kit.Value(BuildId.BowExtraIntent));
-            float heal = Kit.Value(BuildId.BowWallHeal);
-            if (heal > 0f) Kit.Ctx.Combat.HealPlayer(heal);
-            Kit.Ctx.Events.Publish(new WallSlammedEvent { MonsterId = m.Id, Position = m.Position, Intent = Intent });
-        }
-
         public override void Burst() { }
-
-        public override void OnUnequipped(bool byRoll)
-        {
-            _wallIntent = 0; // 仅既有撞墙 Build 的计数清零；本局尺寸成长保留。
-        }
 
         public override void OnHurt()
         {

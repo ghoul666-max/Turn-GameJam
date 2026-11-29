@@ -528,39 +528,48 @@ internal static class Program
         Check(ctx.Loadout.Equipped == WeaponKind.WaterGun && Near(ctx.Weapons.JokerBonus, 0f), "joker bonus clears when switching away from poker");
     }
 
+    /// <summary>11/29 手里剑重做：环绕 = 弹药，抛出追踪记计数，翻滚按计数追加追踪，回到环绕。</summary>
     private static void ShurikenSpinsRecallsAndOrbits()
     {
         var ctx = World(c => { Tough(c); c.Loadout = Single(WeaponKind.Shuriken); });
-        MonsterEntity target = Spawn(ctx, new Vec2(7f, 0f));
-        ctx.Weapons.Tick(1f);
-        for (int i = 0; i < 11; i++) ctx.Weapons.Tick(0.05f);
-        Check(CountFields(ctx, WeaponFieldKind.Shuriken) == 1, "one shuriken on the field");
-        Vec2 star = ctx.Weapons.Fields[0].Position;
-        Check(Vec2.Distance(star, ctx.Player.State.Position) > 4.5f, "flies ~5");
-        for (int i = 0; i < 4; i++) ctx.Weapons.Tick(0.05f);
-        star = ctx.Weapons.Fields[0].Position;
-        for (int i = 0; i < 16; i++) ctx.Weapons.Tick(0.05f);
-        Check(Vec2.Distance(ctx.Weapons.Fields[0].Position, star) < 0.01f, "then stops and stays in place");
-        MonsterEntity onPath = Spawn(ctx, new Vec2(2.5f, 0f));
-        MonsterEntity spun = Spawn(ctx, star - ctx.Player.State.Position + new Vec2(0f, 0.5f));
-        for (int i = 0; i < 8; i++) ctx.Weapons.Tick(0.05f);
-        Check(spun.Hp < 1000f, "spinning shuriken damages nearby enemies");
-        float before = onPath.Hp;
-        ctx.Roll.TryRoll();
-        Check(before - onPath.Hp >= 14f - 0.01f, "recall pierces enemies on the way back (14)");
-        Check(CountFields(ctx, WeaponFieldKind.Shuriken) == 0 && CountFields(ctx, WeaponFieldKind.OrbitShuriken) == 0, "scheme B: cleared after recall, no orbit");
+        ctx.Weapons.Tick(0f);
+        Check(CountFields(ctx, WeaponFieldKind.OrbitShuriken) == 5 && ctx.Weapons.Ammo == 5, "five shurikens orbit at start = ammo 5");
 
-        var dual = World(c => c.Loadout = new LoadoutConfig { Scheme = LoadoutScheme.DualMain, Main = WeaponKind.Shuriken, SecondMain = WeaponKind.WaterGun });
-        Spawn(dual, new Vec2(6f, 0f));
-        dual.Weapons.Tick(1f);
-        dual.Weapons.Tick(1f);
-        int thrown = CountFields(dual, WeaponFieldKind.Shuriken);
-        dual.Roll.TryRoll();
-        RunSession(dual, 1.05f);
-        Check(dual.Loadout.Equipped == WeaponKind.WaterGun && CountFields(dual, WeaponFieldKind.OrbitShuriken) == thrown && thrown > 0, "scheme A: recalled shurikens orbit you while the other main is active");
-        RunSession(dual, 2.1f);
-        dual.Roll.TryRoll();
-        Check(dual.Loadout.Equipped == WeaponKind.Shuriken && CountFields(dual, WeaponFieldKind.OrbitShuriken) == 0, "orbit disappears at the next switch");
+        MonsterEntity a = Spawn(ctx, new Vec2(4f, 0f));
+        MonsterEntity b = Spawn(ctx, new Vec2(-4f, 1f));
+        ctx.Weapons.Tick(0.01f);
+        Check(CountFields(ctx, WeaponFieldKind.Shuriken) == 1 && ctx.Weapons.Ammo == 4, "throws one, the orbit count is the ammo");
+        Check(ctx.Weapons.ShurikenTracks == 1, "the first lock on throw counts");
+
+        for (int i = 0; i < 60; i++) ctx.Weapons.Tick(0.05f);
+        int thrown = CountFields(ctx, WeaponFieldKind.Shuriken);
+        Check(thrown >= 3 && ctx.Weapons.Ammo == 5 - thrown, "one more every second");
+        Check(a.Hp < 1000f && b.Hp < 1000f, "path damage on the tracked enemies");
+        int tracks = ctx.Weapons.ShurikenTracks;
+        Check(tracks > thrown, "every reached target re-locks the next one and counts");
+
+        int chases = 0, legs = 0;
+        ctx.Events.Subscribe<ShurikenChaseEvent>(e => { chases++; legs += e.Points.Length - 2; });
+        float before = a.Hp + b.Hp;
+        Check(ctx.Roll.TryRoll(), "roll");
+        Check(chases == thrown && legs == tracks, "each recalled shuriken chases as many enemies as its tracking count");
+        Check(a.Hp + b.Hp < before, "the extra chase deals damage");
+        Check(CountFields(ctx, WeaponFieldKind.Shuriken) == 0, "nothing left out after the recall");
+        RunSession(ctx, 1.1f);
+        Check(!ctx.Roll.InSubspace, "back to normal");
+        Check(CountFields(ctx, WeaponFieldKind.OrbitShuriken) + CountFields(ctx, WeaponFieldKind.Shuriken) == 5, "all five back (orbiting or thrown again)");
+        Check(ctx.Weapons.ShurikenTracks <= 1, "tracking counts start over");
+
+        ctx.Progression.DebugSetLevel(BuildId.ShurikenCount, 1);
+        ctx.Weapons.Tick(0f);
+        Check(CountFields(ctx, WeaponFieldKind.OrbitShuriken) + CountFields(ctx, WeaponFieldKind.Shuriken) == 7, "千刃: +2 shurikens");
+
+        var armor = World(c => { Tough(c); c.Loadout = Single(WeaponKind.Shuriken); });
+        armor.Weapons.Tick(0f);
+        armor.Progression.DebugSetLevel(BuildId.ShurikenGuardArmor, 2);
+        float hp = armor.Player.State.Hp;
+        armor.Combat.DamagePlayer(10f, DamageSource.Monster);
+        Check(Near(hp - armor.Player.State.Hp, 9f), "刃甲: -10% damage while shurikens orbit");
     }
 
     private static void StaplerGroupsAndScatters()

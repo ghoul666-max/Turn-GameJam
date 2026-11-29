@@ -136,7 +136,7 @@ namespace Turn.View
         [Tooltip("每升 1 级生命上限 +（11/27：4）")]
         [Min(0f)] public float maxHpPerLevel = 4f;
         [Tooltip("生命上限封顶（11/27：100；0 = 不封顶）")]
-        [Min(0f)] public float maxHpCap = 100f;
+        [Min(0f)] public float maxHpCap = 50f;
         public float levelOneMoveSpeed = 4.2f, moveSpeedPerLevel = .08f;
         [Min(1)] public int maxLevel = 12;
         [Tooltip("拾取半径")]

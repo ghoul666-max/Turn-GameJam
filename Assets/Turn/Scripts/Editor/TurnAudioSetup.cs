@@ -78,7 +78,6 @@ namespace Turn.EditorTools
             { "pokerBurst", SfxDir + "/22-weaponBurst/poker__card-shuffle2.wav" },
             { "shurikenBurst", SfxDir + "/22-weaponBurst/shuriken__boomerang1.wav" },
             { "swordBurst", SfxDir + "/22-weaponBurst/sword__sword-slash5.wav" },
-            { "crossbowWallSlam", SfxDir + "/23-weaponExtra/crossbowWallSlam__blow4.wav" },
             { "spadeBomb", SfxDir + "/23-weaponExtra/spadeBomb__bomb2.wav" },
             { "lightningBurst", SfxDir + "/23-weaponExtra/spadeBomb__bomb2.wav" }, // 11/27 闪电引爆：先借黑桃炸弹的爆炸占位
             // 怪物受击：沿用 Kenney 的短促打击（有声 0.09 s、起音 1 ms），比候选更适合最高频的音效

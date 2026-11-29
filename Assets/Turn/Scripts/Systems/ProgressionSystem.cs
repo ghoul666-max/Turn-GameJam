@@ -82,6 +82,7 @@ namespace Turn.Systems
         public int MaxLevel(BuildId id)
         {
             int i = (int)id;
+            if (BuildIds.IsRetired(id)) return 0; // 11/29 已删除的词条：不进候选池、宝箱、代价选项
             return i >= 0 && i < _defs.Length ? Math.Max(0, _defs[i].MaxLevel) : 0;
         }
 
@@ -98,7 +99,7 @@ namespace Turn.Systems
                 Xp -= XpToNext;
                 Level++;
                 PendingLevelUps++;
-                ApplyLevelMaxHp(); // 11/27：每级 +4 生命上限（同时回复增加的那部分），封顶 100
+                ApplyLevelMaxHp(); // 11/27：每级 +4 生命上限（同时回复增加的那部分），封顶 MaxHpCap（11/29 改为 50）
                 _ctx.Events.Publish(new LeveledUpEvent { Level = Level });
             }
             _ctx.Events.Publish(new XpChangedEvent { Xp = Xp, XpToNext = XpToNext, Level = Level });

@@ -140,7 +140,6 @@ namespace Turn.View
         [SerializeField] private SoundCue lightningBurst = new SoundCue(0.25f);
 
         [Header("主武器 · 其它")]
-        [SerializeField] private SoundCue crossbowWallSlam = new SoundCue(0.1f);
         [SerializeField] private SoundCue spadeBomb = new SoundCue(0.15f);
         [SerializeField] private SoundCue heartBlast = new SoundCue(0.06f);
 
@@ -220,7 +219,7 @@ namespace Turn.View
             e.Subscribe<StapleScatterEvent>(OnStapleScatter);
             e.Subscribe<ShadowStrikeEvent>(OnShadowStrike);
             e.Subscribe<LightningDetonatedEvent>(OnLightningDetonated);
-            e.Subscribe<WallSlammedEvent>(OnWallSlammed);
+            e.Subscribe<LightningChainedEvent>(OnLightningChained);
             e.Subscribe<SpadeBombEvent>(OnSpadeBomb);
             e.Subscribe<HeartBlastEvent>(OnHeartBlast);
             e.Subscribe<MonsterDamagedEvent>(OnMonsterDamaged);
@@ -272,7 +271,7 @@ namespace Turn.View
             e.Unsubscribe<StapleScatterEvent>(OnStapleScatter);
             e.Unsubscribe<ShadowStrikeEvent>(OnShadowStrike);
             e.Unsubscribe<LightningDetonatedEvent>(OnLightningDetonated);
-            e.Unsubscribe<WallSlammedEvent>(OnWallSlammed);
+            e.Unsubscribe<LightningChainedEvent>(OnLightningChained);
             e.Unsubscribe<SpadeBombEvent>(OnSpadeBomb);
             e.Unsubscribe<HeartBlastEvent>(OnHeartBlast);
             e.Unsubscribe<MonsterDamagedEvent>(OnMonsterDamaged);
@@ -399,7 +398,8 @@ namespace Turn.View
         private void OnStapleScatter(StapleScatterEvent evt) { Play(staplerBurst); }
         private void OnShadowStrike(ShadowStrikeEvent evt) { Play(swordBurst); }
         private void OnLightningDetonated(LightningDetonatedEvent evt) { Play(lightningBurst); }
-        private void OnWallSlammed(WallSlammedEvent evt) { Play(crossbowWallSlam); }
+        /// <summary>11/29 强调闪电传染：死去的怪传出闪电时补一声电击（复用闪电开火音，自带最短间隔防刷屏）。</summary>
+        private void OnLightningChained(LightningChainedEvent evt) { if (evt.Infection) Play(lightningShot); }
         private void OnSpadeBomb(SpadeBombEvent evt) { Play(spadeBomb); }
         private void OnHeartBlast(HeartBlastEvent evt) { Play(heartBlast); }
 

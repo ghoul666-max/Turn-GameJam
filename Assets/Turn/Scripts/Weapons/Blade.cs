@@ -7,7 +7,8 @@ namespace Turn.Weapons
     /// <summary>
     /// 陌刀（策划：武器 3）。
     /// 常态（11/27 起）：朝最近的敌人发射一道月牙剑气弹（速度 WaveSpeed，射程 7.5 = 300 像素，伤害 6），
-    ///       命中第一个敌人即消失（「破阵」每层 +1 穿透），被命中的敌人叠 1 层剑气印记；撞到遮挡物照常消失。
+    ///       11/29 起剑气本身无限穿透：沿途每个敌人各命中一次、各叠 1 层剑气印记；撞到遮挡物或走满射程才消失。
+    ///       「破阵」（多穿透）因此删除。
     ///       月牙宽度 = 半宽 WaveHalfWidth ×（1 + 开阖 + 长刀）。
     /// 爆发：以全场剑气印记总层数为增伤系数（每层 +8%），释放一道横贯屏幕的横向巨型斩击（以玩家为中心的水平带），
     ///       对带内全部敌人造成伤害（基础 25）。印记在回到常态空间时清空。
@@ -33,16 +34,12 @@ namespace Turn.Weapons
         /// <summary>月牙半宽 = 基础 × (1 + 开阖 + 长刀)。</summary>
         public float HalfWidth { get { return MathF.Max(0.05f, Cfg.WaveHalfWidth * (1f + Kit.Value(BuildId.BladeAngle) + Kit.Value(BuildId.BladeLength))); } }
 
-        /// <summary>可命中敌人数 = 1 + 破阵层数（默认不穿透）。</summary>
-        public int Pierce { get { return 1 + Math.Max(0, (int)MathF.Round(Kit.Value(BuildId.BladePierce))); } }
-
         public override void Fire(Vec2 origin, MonsterEntity target)
         {
             if (target == null || !target.Alive) return;
             Vec2 dir = WeaponKit.Direction(origin, target.Position);
             ProjectileEntity p = Kit.Ctx.Projectiles.SpawnPlayer(WeaponKind.Blade, origin, dir * MathF.Max(0.5f, Cfg.WaveSpeed),
                 HalfWidth, Cfg.Damage, Range);
-            p.PierceLeft = Pierce;
         }
 
         public override bool OnHit(ProjectileEntity p, MonsterEntity m)
@@ -50,8 +47,7 @@ namespace Turn.Weapons
             p.HitCount++;
             Kit.Hit(m, p.Damage, DamageSource.Weapon);
             if (m.Alive) m.BladeMarks++;
-            p.PierceLeft--;
-            return p.PierceLeft > 0;
+            return true; // 11/29：无限穿透（同一道剑气对同一敌人只命中一次，由 ProjectileSystem.HitIds 保证）
         }
 
         public override void Burst()

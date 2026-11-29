@@ -34,6 +34,8 @@ namespace Turn.Systems
                 _ctx.Events.Publish(new DamageBlockedEvent { Source = source });
                 return false;
             }
+            // 手里剑「刃甲」（11/29）：有手里剑环绕时减伤
+            if (_ctx.Weapons != null) amount *= MathF.Max(0f, _ctx.Weapons.PlayerDamageTakenMultiplier);
 
             player.Hp -= amount;
             if (player.Hp <= 0f)
@@ -64,6 +66,8 @@ namespace Turn.Systems
             if (source == DamageSource.Burst && monster.BurstVulnerability > 0f) amount *= 1f + monster.BurstVulnerability;
             // 时间沙漏「迟滞」：敌人越慢受到的伤害越高
             if (_ctx.SubWeapons != null) amount *= _ctx.SubWeapons.DamageTakenMultiplier(monster);
+            // 手里剑「破绽」（11/29）：追加追踪命中过的敌人短时间内受到的伤害提高
+            if (monster.ShurikenMarkLeft > 0f && monster.ShurikenMarkBonus > 0f) amount *= 1f + monster.ShurikenMarkBonus;
             monster.Hp -= amount;
             _ctx.Events.Publish(new MonsterDamagedEvent
             {

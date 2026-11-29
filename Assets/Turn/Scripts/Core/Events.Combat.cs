@@ -38,7 +38,7 @@ namespace Turn.Core
     /// <summary>爆发 · 掌：天降掌落下。Delay = 第几段（0 第一段，&gt; 0 第二段的表现延迟，现实秒）。</summary>
     public struct PalmSkyFellEvent { public Vec2 Center; public float Radius; public float Delay; public int Hits; }
 
-    /// <summary>弩：敌人被击退撞上障碍物 / 地图边缘（眩晕 + 杀气）。Intent = 撞墙后的杀气层数。</summary>
+    /// <summary>弩：敌人被击退撞上障碍物 / 地图边缘。11/29 钉墙设定已删除，不再发布（类型保留，兼容旧代码 / 测试）。</summary>
     public struct WallSlammedEvent { public int MonsterId; public Vec2 Position; public int Intent; }
 
     /// <summary>副武器 · 引力黑洞：一个引力点把怪物拉向中心（Secondary = 次级引力点）。</summary>
@@ -111,6 +111,10 @@ namespace Turn.Core
 
     /// <summary>手里剑回收：一枚的路径。</summary>
     public struct ShurikenRecalledEvent { public Vec2 From; public Vec2 To; public float Width; public int Hits; }
+    /// <summary>手里剑翻滚追加追踪（11/29）：一枚的整条路线 Points[0] = 回收点（玩家）→ 各个目标 → 回到玩家。伤害已在发布前结算，表现层按顺序画。</summary>
+    public struct ShurikenChaseEvent { public Vec2[] Points; public float Width; public int Hits; }
+    /// <summary>手里剑「满额刺击」词条：追踪计数满额时的一次范围刺击。</summary>
+    public struct ShurikenStabEvent { public Vec2 Position; public float Radius; public int Hits; }
 
     /// <summary>时间沙漏：翻滚把全场敌人移速重置回基础值。</summary>
     public struct HourglassResetEvent { public Vec2 Position; public float BlastRadius; public int Hits; }
@@ -139,11 +143,11 @@ namespace Turn.Core
     public struct MagnetCollideEvent { public Vec2 From; public Vec2 To; public Vec2 Center; public float Width; public float BlastRadius; public int Hits; }
 
     /// <summary>光标：降维打击（Outline = 选区边界的拷贝）。</summary>
-    /// <summary>闪电（11/27）：一条连锁闪电打完。Points = 起点 + 依次命中的怪物位置；Infection = 翻滚引爆时由死去的怪物传染发出。</summary>
-    public struct LightningChainedEvent { public Vec2[] Points; public int Hits; public bool Infection; }
+    /// <summary>闪电（11/27）：一条连锁闪电打完。Points = 起点 + 依次命中的怪物位置；Infection = 翻滚引爆时由死去的怪物传染发出；Generation = 第几轮引爆打死的怪发出的（0 = 第一轮，常态闪电也是 0），表现层按它错开时间。</summary>
+    public struct LightningChainedEvent { public Vec2[] Points; public int Hits; public bool Infection; public int Generation; }
 
-    /// <summary>闪电（11/27）：一只怪物身上的雷痕被引爆。</summary>
-    public struct LightningDetonatedEvent { public Vec2 Position; public int Marks; public float Damage; public bool Killed; }
+    /// <summary>闪电（11/27）：一只怪物身上的雷痕被引爆。Generation = 第几轮（0 = 翻滚前就有的雷痕，n = 第 n 轮传染打上的）。</summary>
+    public struct LightningDetonatedEvent { public Vec2 Position; public int Marks; public float Damage; public bool Killed; public int Generation; }
 
     public struct CursorStrikeEvent { public Vec2[] Outline; public float Thickness; public int Hits; }
 }

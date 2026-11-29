@@ -418,7 +418,7 @@ namespace Turn.View
                     card.Stats = new[] { Stat(a.Blade.Ammo.ToString(), "弹药"), Stat(Sec(a.Blade.FireInterval), "攻击间隔"), Stat(Num(a.Blade.Damage), "伤害"), roll };
                     card.Lines = new[]
                     {
-                        Line("铺垫", "朝最近的敌人发射月牙剑气弹，命中第一个敌人即消失，并叠 1 层剑气印记", false),
+                        Line("铺垫", "朝最近的敌人发射月牙剑气弹，穿透沿途所有敌人，每个都叠 1 层剑气印记", false),
                         Line("爆发", "横贯全图的一刀斩（" + Num(a.Blade.SlashDamage) + "），全场每层印记 +" + Pct(a.Blade.MarkBonus), true),
                     };
                     break;
@@ -440,11 +440,11 @@ namespace Turn.View
                     };
                     break;
                 case WeaponKind.Shuriken:
-                    card.Stats = new[] { Stat(a.Shuriken.Ammo.ToString(), "弹药"), Stat(Sec(a.Shuriken.FireInterval), "攻击间隔"), Stat(Num(a.Shuriken.SpinDamage), "旋转伤害"), roll };
+                    card.Stats = new[] { Stat(a.Shuriken.Count.ToString(), "环绕"), Stat(Sec(a.Shuriken.ThrowInterval), "抛出间隔"), Stat(Num(a.Shuriken.PathDamage), "路径伤害"), roll };
                     card.Lines = new[]
                     {
-                        Line("铺垫", "手里剑飞出后停在原地旋转，每 " + Num(a.Shuriken.SpinInterval) + " 秒伤害周围敌人，永久留存", false),
-                        Line("爆发", "全部高速回收，路径穿刺（每枚 " + Num(a.Shuriken.RecallDamage) + "）", true),
+                        Line("铺垫", a.Shuriken.Count + " 枚环绕守护，每 " + Num(a.Shuriken.ThrowInterval) + " 秒抛出一枚追踪随机敌人，每锁定一个目标记一次追踪计数（上限 " + a.Shuriken.TrackCap + "）", false),
+                        Line("爆发", "收回全部手里剑，每枚按追踪计数再追踪同等数量的敌人（每段 " + Num(a.Shuriken.BurstDamage) + "），然后回到环绕", true),
                     };
                     break;
                 case WeaponKind.Stapler:
@@ -468,14 +468,14 @@ namespace Turn.View
                     card.Lines = new[]
                     {
                         Line("铺垫", "闪电在怪物之间连锁跳跃（一道最多 " + a.Lightning.ChainCount + " 只），命中的怪物叠 1 层雷痕", false),
-                        Line("爆发", "引爆全场雷痕（每层 " + Num(a.Lightning.DetonateDamage) + "）；被炸死的怪向最近的敌人再发一道闪电，连环传染", true),
+                        Line("爆发", "引爆全场雷痕（每层 " + Num(a.Lightning.DetonateDamage) + "）；【传染】被炸死的怪会向最近的敌人再射出一道和你一样的闪电，叠上雷痕接着引爆，一路连环", true),
                     };
                     break;
                 default:
-                    card.Stats = new[] { Stat(a.Crossbow.Ammo.ToString(), "弹药"), Stat(Num(a.Crossbow.Damage), "伤害"), Stat(a.Crossbow.Pierce.ToString(), "穿透"), roll };
+                    card.Stats = new[] { Stat(a.Crossbow.Ammo.ToString(), "弹药"), Stat(Num(a.Crossbow.Damage), "伤害"), Stat("∞", "穿透"), roll };
                     card.Lines = new[]
                     {
-                        Line("常态", "重型弩箭强制击退；敌人撞墙眩晕，你获得 1 层杀气（每层弩伤害 +" + Pct(a.Crossbow.IntentBonus) + "，切换主武器清零）", false),
+                        Line("常态", "重型弩箭无限穿透沿途所有敌人并强制击退；本局每击杀 " + a.Crossbow.KillsPerSizeStep + " 只敌人，弩箭变大一点", false),
                         Line("翻滚", "没有爆发，冷却特别短：高频翻滚补弹、驱动副武器", true),
                     };
                     break;

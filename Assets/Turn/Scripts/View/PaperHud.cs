@@ -962,17 +962,17 @@ namespace Turn.View
                 case WeaponKind.Crossbow: label = "杀气"; count = w.KillingIntent; return true;
                 case WeaponKind.Poker: label = "手牌"; count = w.Hand.Count; return true;
                 case WeaponKind.Stapler: label = "钉痕"; count = w.TotalStapleMarks; return true;
-                case WeaponKind.Shuriken:
+                // 11/29 手里剑重做：显示在外手里剑的追踪计数之和（= 下一次翻滚追加追踪几段）
+                case WeaponKind.Shuriken: label = "追踪"; count = w.ShurikenTracks; return true;
                 case WeaponKind.Sword:
                 {
                     IReadOnlyList<WeaponField> fields = w.Fields;
                     for (int i = 0; i < fields.Count; i++)
                     {
                         WeaponFieldKind k = fields[i].Kind;
-                        if (kind == WeaponKind.Shuriken && (k == WeaponFieldKind.Shuriken || k == WeaponFieldKind.OrbitShuriken)) count++;
-                        else if (kind == WeaponKind.Sword && k == WeaponFieldKind.SwordTrail) count++;
+                        if (k == WeaponFieldKind.SwordTrail) count++;
                     }
-                    label = kind == WeaponKind.Shuriken ? "飞镖" : "剑痕";
+                    label = "剑痕";
                     return true;
                 }
                 default: return false;

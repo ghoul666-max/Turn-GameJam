@@ -367,7 +367,7 @@ namespace Turn.Core
         int TotalBladeMarks { get; }
         int TotalSpearMarks { get; }
         int TotalPalmMarks { get; }
-        /// <summary>弩的杀气层数（切换主武器时清零）。</summary>
+        /// <summary>弩的杀气层数（本局击杀累计的尺寸成长档数，切枪保留）。</summary>
         int KillingIntent { get; }
         /// <summary>扑克牌：头顶的手牌（按抽到的顺序）。</summary>
         IReadOnlyList<PlayingCard> Hand { get; }
@@ -385,6 +385,10 @@ namespace Turn.Core
         IReadOnlyList<WeaponField> Fields { get; }
         /// <summary>CombatSystem 调用：怪物碰撞 / 弹幕打到玩家时，有护盾（方片）就消耗一层挡下。返回 true = 已挡下。</summary>
         bool AbsorbPlayerHit();
+        /// <summary>CombatSystem 调用：玩家受到伤害的倍率（手里剑「刃甲」：有手里剑环绕时减伤）。1 = 不变。</summary>
+        float PlayerDamageTakenMultiplier { get; }
+        /// <summary>手里剑（11/29）：在外追踪中的手里剑的追踪计数之和（= 下一次翻滚追加追踪的总段数，不含击杀临时加的）。</summary>
+        int ShurikenTracks { get; }
         /// <summary>调试 / 测试：直接往扑克牌手牌里塞一张牌。</summary>
         void DebugAddCard(PlayingCard card);
         /// <summary>补满当前武器的弹药。硬性规则：唯一调用方是 RollSystem（退出亚空间时）。</summary>

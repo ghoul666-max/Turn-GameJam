@@ -280,8 +280,8 @@ namespace Turn.View
                             if (fields[i].Kind == WeaponFieldKind.Shuriken) stars++;
                             else if (fields[i].Kind == WeaponFieldKind.OrbitShuriken) orbit++;
                         }
-                        sb.Append("   场上手里剑 ").Append(stars);
-                        if (orbit > 0) sb.Append("  环绕 ").Append(orbit);
+                        // 11/29 重做：环绕中 = 还能抛出的；在外的累计追踪计数 = 下一次翻滚追加追踪的段数
+                        sb.Append("   环绕 ").Append(orbit).Append("  在外 ").Append(stars).Append("  追踪 ").Append(w.ShurikenTracks);
                         break;
                     }
                     case WeaponKind.Stapler: sb.Append("   钉痕 ").Append(w.TotalStapleMarks); break;

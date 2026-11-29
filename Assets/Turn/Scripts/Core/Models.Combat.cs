@@ -67,7 +67,7 @@ namespace Turn.Core
     }
 
     /// <summary>
-    /// 陌刀。常态（11/27 起）：朝最近敌人发射一道月牙剑气弹，命中第一个敌人即消失（「破阵」每层 +1 穿透），命中叠 1 层剑气印记；
+    /// 陌刀。常态（11/27 起）：朝最近敌人发射一道月牙剑气弹，11/29 起剑气弹本身无限穿透（同一道剑气对同一敌人只命中一次，撞遮挡物照常消失），命中叠 1 层剑气印记；
     /// 爆发：横贯屏幕的巨型斩击，按全场印记总层数增伤。
     /// </summary>
     [Serializable]
@@ -120,8 +120,8 @@ namespace Turn.Core
     }
 
     /// <summary>
-    /// 弩（11/25 双武器策划案）。常态：基础 1 发重型弩箭，穿透（每穿透一个衰减）+ 强制击退；
-    /// 敌人被击退撞到障碍物 / 地图边缘：眩晕，玩家 +1 层杀气（只加弩的伤害，无限叠加，主武器切换时清零）。
+    /// 弩（11/25 双武器策划案）。常态：基础 1 发重型弩箭，无限穿透（每穿透一个衰减 PierceFalloff）+ 强制击退；
+    /// 杀气 = 本局击杀累计的弩箭尺寸成长。11/29 删除钉墙设定（撞墙眩晕 / 杀气溢出等）。
     /// 翻滚：没有爆发。策划书没给数值，以下均为暂定。
     /// </summary>
     [Serializable]
@@ -138,17 +138,17 @@ namespace Turn.Core
         public float SizePerKillStep = 0.01f;
         public float MaxSizeMultiplier = 5f;
         public float SwordWaveRangeMultiplier = 3f;
-        /// <summary>基础可穿透（可命中）的敌人数。</summary>
+        /// <summary>已废弃（11/29：弩箭无限穿透）：不再读取，字段保留只为兼容旧存档 / 测试。</summary>
         public int Pierce = 3;
         /// <summary>每穿透一个敌人伤害衰减比例。</summary>
         public float PierceFalloff = 0.25f;
         /// <summary>击退距离（单位）。</summary>
         public float Knockback = 2.5f;
-        /// <summary>撞墙眩晕（秒）。</summary>
+        /// <summary>已废弃（11/29 删除钉墙设定）：不再读取，字段保留只为兼容旧存档 / 测试。</summary>
         public float WallStun = 1f;
         /// <summary>每层杀气的弩伤害加成。</summary>
         public float IntentBonus = 0.05f;
-        /// <summary>「杀气溢出」词条的溅射半径（单位）。</summary>
+        /// <summary>已废弃（11/29「杀气溢出」词条已删除）：不再读取，字段保留只为兼容旧存档 / 测试。</summary>
         public float SplashRadius = 1.2f;
     }
 
@@ -263,31 +263,47 @@ namespace Turn.Core
     }
 
     /// <summary>
-    /// 主武器 · 手里剑（11/25 第二批策划案）。常态朝最近敌人飞出 FlyDistance 后停住旋转，持续伤害范围内敌人（永久留存）；
-    /// 爆发：全部回收，路径穿刺；方案 A 回收后环绕玩家，直到下一次切换主武器。数值暂定。
+    /// 主武器 · 手里剑（11/29 重做）。初始 Count 枚环绕玩家；每 ThrowInterval 秒抛出一枚，随机锁定场上敌人追踪、飞行路径造成伤害，
+    /// 命中一个目标就换下一个随机目标，每次锁定记一次【追踪计数】（发射时第一次锁定也算，上限 TrackCap）。
+    /// 翻滚：收回全部在外的手里剑，每枚按自己的追踪计数立刻再追踪同等数量的随机敌人（路径伤害），之后回到环绕守护（近身伤害）。
+    /// 字段名与旧版（停住旋转版）完全不同，旧存档里的旧数值不会套到新逻辑上。数值暂定，策划调。
     /// </summary>
     [Serializable]
     public sealed class ShurikenConfig
     {
-        public int Ammo = 12;
-        public float FireInterval = 0.6f;
-        public float Speed = 9f;
-        public float FlyDistance = 5f;
-        /// <summary>旋转：判定半径、每次伤害、伤害间隔（秒）。</summary>
-        public float SpinRadius = 0.9f;
-        public float SpinDamage = 4f;
-        public float SpinInterval = 0.3f;
-        /// <summary>回收：每枚路径伤害、路径半宽。</summary>
-        public float RecallDamage = 14f;
-        public float RecallWidth = 0.5f;
-        /// <summary>双飞词条：两枚之间的夹角（度）。</summary>
-        public float DoubleAngle = 20f;
-        /// <summary>环绕（方案 A）：半径、角速度（弧度 / 秒）。</summary>
-        public float OrbitRadius = 1.6f;
+        /// <summary>初始手里剑数量（= 弹药：环绕中的才能抛出）。</summary>
+        public int Count = 5;
+        /// <summary>抛出间隔（秒 / 枚）。</summary>
+        public float ThrowInterval = 1f;
+        /// <summary>抛出时的索敌范围（以玩家为中心）。</summary>
+        public float TargetRange = 9f;
+        /// <summary>追踪：随机挑目标的范围（以玩家为中心，避免追到屏幕外）。</summary>
+        public float TrackRange = 10f;
+        /// <summary>单枚手里剑最多记几次追踪计数。</summary>
+        public int TrackCap = 5;
+        /// <summary>追踪飞行速度 / 转向速度（度 / 秒）。</summary>
+        public float HuntSpeed = 10f;
+        public float TurnRate = 900f;
+        /// <summary>离目标多近算追到（再换下一个目标）。</summary>
+        public float ReachRadius = 0.35f;
+        /// <summary>常态路径伤害：每次伤害、判定半宽、同一只怪被同一枚再次命中的间隔（秒）。</summary>
+        public float PathDamage = 6f;
+        public float HitWidth = 0.3f;
+        public float RehitInterval = 0.4f;
+        /// <summary>穿过多只敌人时路径伤害逐只衰减（每穿一只 ×Falloff，最低 MinFalloff；换目标后重置）。</summary>
+        public float PierceFalloff = 0.7f;
+        public float MinFalloff = 0.3f;
+        /// <summary>翻滚追加追踪：每段路径的伤害、判定半宽。</summary>
+        public float BurstDamage = 18f;
+        public float BurstWidth = 0.45f;
+        /// <summary>环绕守护：半径、角速度（弧度 / 秒）、每枚的近身判定半径、每次伤害、伤害间隔（秒）。</summary>
+        public float OrbitRadius = 1.3f;
         public float OrbitSpeed = 4f;
-        /// <summary>场上最多留几枚（性能兜底，超出时最早的消失）。</summary>
-        public int MaxOnField = 60;
-        public float TargetRange = 8f;
+        public float GuardRadius = 0.45f;
+        public float GuardDamage = 4f;
+        public float GuardInterval = 0.3f;
+        /// <summary>「满额刺击」词条：每层的刺击伤害（以玩家为中心的范围见词条 Value2）。</summary>
+        public float StabDamage = 30f;
     }
 
     /// <summary>
@@ -473,7 +489,7 @@ namespace Turn.Core
             if (Gravity == null || Gravity.Radius <= 0f) Gravity = new GravityWellConfig();
             if (Anchor == null || Anchor.Width <= 0f) Anchor = new SpaceAnchorConfig();
             if (Poker == null || Poker.HandSize <= 0) Poker = new PokerConfig();
-            if (Shuriken == null || Shuriken.Ammo <= 0) Shuriken = new ShurikenConfig();
+            if (Shuriken == null || Shuriken.Count <= 0) Shuriken = new ShurikenConfig();
             if (Hourglass == null || Hourglass.FloorSpeed <= 0f) Hourglass = new HourglassConfig();
             if (Wasd == null || Wasd.Radius <= 0f) Wasd = new WasdConfig();
             if (Stapler == null || Stapler.Ammo <= 0) Stapler = new StaplerConfig();
@@ -815,12 +831,12 @@ namespace Turn.Core
         public int XpGrowthPerLevel = 4;
         public float PickupRadius = 0.5f;
         /// <summary>
-        /// 生命成长（11/27）：1 级生命 = PlayerConfig.MaxHp（20），每升 1 级 +MaxHpPerLevel（4），最多到 MaxHpCap（100）。
+        /// 生命成长（11/27）：1 级生命 = PlayerConfig.MaxHp（20），每升 1 级 +MaxHpPerLevel（4），最多到 MaxHpCap（11/29：50）。
         /// ProgressionSystem 升级时写入；LevelOneMaxHp 是旧方案字段，不再读取（1 级生命以 PlayerConfig.MaxHp 为准）。
         /// </summary>
         public float LevelOneMaxHp = 20f, MaxHpPerLevel = 4f;
         /// <summary>生命上限封顶（11/27，100）；≤ 0 = 不封顶。</summary>
-        public float MaxHpCap = 100f;
+        public float MaxHpCap = 50f;
         public float LevelOneMoveSpeed = 4.2f, MoveSpeedPerLevel = .08f;
         public int MaxLevel = 12;
         public float MagnetRadius = 2f;
@@ -913,6 +929,9 @@ namespace Turn.Core
         public int StapleMarks;
         /// <summary>WeaponSystem 写（闪电，11/27）：雷痕层数。闪电每次命中 +1 层；翻滚引爆后全场清零。</summary>
         public int LightningMarks;
+        /// <summary>WeaponSystem 写（手里剑「破绽」，11/29）：易伤剩余秒数与增伤比例（0.15 = 受到伤害 +15%）。CombatSystem 读取；手里剑每步扣时间。</summary>
+        public float ShurikenMarkLeft;
+        public float ShurikenMarkBonus;
         /// <summary>WeaponSystem 写（订书机）：钉合组编号（0 = 没被钉合）。同一组不会再被钉合；和钉痕一起在爆发时清零。</summary>
         public int StapleGroup;
         /// <summary>SubWeaponSystem 写（光标）：「降维打击」定身剩余秒数（表现层压扁贴地；「定身易伤」读它）。</summary>

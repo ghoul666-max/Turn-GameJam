@@ -84,11 +84,18 @@ namespace Turn.Core
         // ---------------- 闪电 ----------------
         LightningAmmo, LightningRate, LightningJumps, LightningJumpRange, LightningDamage, LightningDetonateDamage,
         LightningCrit, LightningStun, LightningExtraMark, LightningPostHaste, LightningLifesteal,
+
+        // ======== 11/29 手里剑重做（环绕 → 抛出追踪 → 翻滚回收追加追踪）；旧的十二条手里剑词条保留编号但不再进池 ========
+
+        // ---------------- 手里剑 ----------------
+        ShurikenCount, ShurikenPathDamage, ShurikenTrackCap, ShurikenHuntSpeed, ShurikenGuardDamage, ShurikenGuardSlow,
+        ShurikenThrowRate, ShurikenNoFalloff, ShurikenBurstMark, ShurikenFocusRamp, ShurikenRecallCut, ShurikenKillTrack,
+        ShurikenGuardArmor, ShurikenPhase, ShurikenFullStab,
     }
 
     public static class BuildIds
     {
-        public const int Count = 200;
+        public const int Count = 215;
 
         /// <summary>第一批主武器词条的最后一条（之后是第一批副武器词条）。</summary>
         public const BuildId LastMain = BuildId.BowKillReload;
@@ -96,6 +103,26 @@ namespace Turn.Core
         public static int Index(BuildId id) { return (int)id; }
 
         public static bool IsValid(BuildId id) { return (int)id >= 0 && (int)id < Count; }
+
+        /// <summary>
+        /// 已删除的词条（编号保留，不再进候选池、F1 词条表、F7 面板；ProgressionSystem 把最大层数当 0）。
+        /// 11/29：弩的钉墙相关（钉墙 / 嗜杀 / 杀气溢出 / 饮恨）；陌刀剑气改为固有无限穿透后「破阵」失去意义。
+        /// </summary>
+        public static bool IsRetired(BuildId id)
+        {
+            switch (id)
+            {
+                case BuildId.BowStunTime:
+                case BuildId.BowExtraIntent:
+                case BuildId.BowSplash:
+                case BuildId.BowWallHeal:
+                case BuildId.BladePierce:
+                    return true;
+                default:
+                    // 11/29 手里剑重做：旧的十二条（停住旋转版）保留编号兼容存档，不再进池
+                    return id >= BuildId.ShurikenRate && id <= BuildId.ShurikenLifesteal;
+            }
+        }
 
         /// <summary>是不是副武器的词条。</summary>
         public static bool IsSub(BuildId id)
@@ -120,7 +147,8 @@ namespace Turn.Core
             if (i < (int)BuildId.StaplerAmmo) return WeaponKind.WaterGun; // 第二 / 三批副武器词条
             if (i <= (int)BuildId.StaplerLifesteal) return WeaponKind.Stapler;
             if (i <= (int)BuildId.SwordKillRefund) return WeaponKind.Sword;
-            return WeaponKind.Lightning; // 11/27
+            if (i <= (int)BuildId.LightningLifesteal) return WeaponKind.Lightning; // 11/27
+            return WeaponKind.Shuriken; // 11/29 手里剑重做（新词条段）
         }
 
         /// <summary>副武器词条属于哪把副武器（主武器词条返回 None）。</summary>

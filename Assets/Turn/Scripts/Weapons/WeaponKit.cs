@@ -212,5 +212,14 @@ namespace Turn.Weapons
         public virtual void CollectFields(List<WeaponField> results) { }
         /// <summary>挡下一次玩家受到的碰撞 / 弹幕伤害（方片护盾）。</summary>
         public virtual bool AbsorbPlayerHit() { return false; }
+        /// <summary>
+        /// true = 弹药由武器自己管理（手里剑：环绕中的枚数就是弹药）：WeaponSystem 不扣弹、按 OwnAmmo 判断打空，Reload 对它没有意义。
+        /// </summary>
+        public virtual bool OwnsAmmo { get { return false; } }
+        public virtual int OwnAmmo { get { return 0; } }
+        /// <summary>回到常态空间（SubspaceExitedEvent，Reload 之后）：例如手里剑追加追踪结束、回到环绕。</summary>
+        public virtual void OnSubspaceExited() { }
+        /// <summary>玩家受到伤害的倍率（1 = 不变）。</summary>
+        public virtual float PlayerDamageTakenMultiplier { get { return 1f; } }
     }
 }

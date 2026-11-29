@@ -49,7 +49,7 @@ namespace Turn.Weapons
             d[33] = B(5, 0.1f, 0f); // 快刀
             d[34] = B(5, 0.15f, 0f); // 开阖
             d[35] = B(5, 0.1f, 0f); // 远斩
-            d[36] = B(2, 1f, 0f); // 破阵
+            d[36] = B(2, 1f, 0f); // 破阵（11/29 已删除：剑气本身无限穿透，见 BuildIds.IsRetired）
             d[37] = B(5, 0.1f, 0f); // 长刀
             d[38] = B(4, 0.02f, 0f); // 蓄势
             d[39] = B(5, 0.1f, 0f); // 横贯
@@ -81,12 +81,12 @@ namespace Turn.Weapons
             d[65] = B(5, 0.15f, 0f); // 破甲
             d[66] = B(3, 0.15f, 0f); // 贯穿：穿透已为固有能力，改为击退距离强化
             d[67] = B(4, 0.05f, 0f); // 锐镞
-            d[68] = B(3, 0.3f, 0f); // 钉墙
-            d[69] = B(2, 1f, 0f); // 嗜杀
+            d[68] = B(3, 0.3f, 0f); // 钉墙（11/29 已删除：钉墙设定，见 BuildIds.IsRetired）
+            d[69] = B(2, 1f, 0f); // 嗜杀（11/29 已删除：钉墙设定，见 BuildIds.IsRetired）
             d[70] = B(4, 0.02f, 0f); // 杀意
             d[71] = B(3, 0.15f, 0f); // 夺命
-            d[72] = B(2, 0.3f, 10f); // 杀气溢出
-            d[73] = B(3, 1f, 0f); // 饮恨
+            d[72] = B(2, 0.3f, 10f); // 杀气溢出（11/29 已删除：钉墙设定，见 BuildIds.IsRetired）
+            d[73] = B(3, 1f, 0f); // 饮恨（11/29 已删除：钉墙设定，见 BuildIds.IsRetired）
             d[74] = B(1, 1f, 0f); // 反击
             d[75] = B(2, 0.2f, 0f); // 连弩
             d[76] = B(5, 0.15f, 0f); // 火力强化
@@ -215,6 +215,22 @@ namespace Turn.Weapons
             d[197] = B(3, 0.25f, 0f); // 重雷
             d[198] = B(3, 0.25f, 2.5f); // 余电
             d[199] = B(3, 0.03f, 0f); // 汲电
+            // ---- 手里剑（11/29 重做；策划给了词条内容没给数值，以下为暂定）----
+            d[200] = B(2, 2f, 0f); // 千刃：手里剑 +2 枚
+            d[201] = B(5, 0.15f, 0f); // 锋芒：路径伤害
+            d[202] = B(3, 1f, 0f); // 追魂：追踪上限 +1
+            d[203] = B(4, 0.15f, 0f); // 疾影：追踪飞行速度
+            d[204] = B(5, 0.2f, 0f); // 护身：环绕近身伤害
+            d[205] = B(3, 0.1f, 0f); // 缠刃：环绕范围减速
+            d[206] = B(5, 0.12f, 0f); // 疾风：抛出攻速
+            d[207] = B(1, 1f, 0f); // 无阻：穿透不衰减
+            d[208] = B(3, 0.15f, 2f); // 破绽：追加追踪命中易伤（Value2 = 秒）
+            d[209] = B(3, 0.08f, 0f); // 专注：同一目标递增
+            d[210] = B(3, 0.5f, 0f); // 归刃：回收路径伤害（× 路径伤害）
+            d[211] = B(3, 0.15f, 0f); // 猎杀：击杀概率 +1 计数
+            d[212] = B(3, 0.05f, 0f); // 刃甲：环绕时减伤
+            d[213] = B(1, 1f, 0f); // 穿影：追加追踪穿障碍
+            d[214] = B(2, 1f, 1.5f); // 绝杀：满额刺击（Value2 = 半径）
             // 保留旧 ID / 数组索引兼容存档，但这些追加免费伤害词条不再进入升级池。
             DisableRollDamageBuilds(d);
             return d;
@@ -367,18 +383,18 @@ namespace Turn.Weapons
                 case BuildId.PokerClubDuration: return "长夜";
                 case BuildId.PokerJokerBoost: return "王炸";
                 case BuildId.PokerLifesteal: return "抽成";
-                case BuildId.ShurikenRate: return "疾风";
-                case BuildId.ShurikenDouble: return "双飞";
-                case BuildId.ShurikenRange: return "远掷";
-                case BuildId.ShurikenSpinDamage: return "飞旋";
-                case BuildId.ShurikenSpinArea: return "旋风";
-                case BuildId.ShurikenRecallDamage: return "归刃";
-                case BuildId.ShurikenRecallWidth: return "宽径";
-                case BuildId.ShurikenCrit: return "会心";
-                case BuildId.ShurikenBurstRing: return "影袭";
-                case BuildId.ShurikenPostHaste: return "连掷";
-                case BuildId.ShurikenOrbitBonus: return "护身";
-                case BuildId.ShurikenLifesteal: return "饮刃";
+                case BuildId.ShurikenRate: return "（旧）疾风";
+                case BuildId.ShurikenDouble: return "（旧）双飞";
+                case BuildId.ShurikenRange: return "（旧）远掷";
+                case BuildId.ShurikenSpinDamage: return "（旧）飞旋";
+                case BuildId.ShurikenSpinArea: return "（旧）旋风";
+                case BuildId.ShurikenRecallDamage: return "（旧）归刃";
+                case BuildId.ShurikenRecallWidth: return "（旧）宽径";
+                case BuildId.ShurikenCrit: return "（旧）会心";
+                case BuildId.ShurikenBurstRing: return "（旧）影袭";
+                case BuildId.ShurikenPostHaste: return "（旧）连掷";
+                case BuildId.ShurikenOrbitBonus: return "（旧）护身";
+                case BuildId.ShurikenLifesteal: return "（旧）饮刃";
                 case BuildId.HourglassDecay: return "流沙";
                 case BuildId.HourglassFloor: return "凝滞";
                 case BuildId.HourglassResetBlast: return "时之刃";
@@ -453,6 +469,21 @@ namespace Turn.Weapons
                 case BuildId.LightningExtraMark: return "重雷";
                 case BuildId.LightningPostHaste: return "余电";
                 case BuildId.LightningLifesteal: return "汲电";
+                case BuildId.ShurikenCount: return "千刃";
+                case BuildId.ShurikenPathDamage: return "锋芒";
+                case BuildId.ShurikenTrackCap: return "追魂";
+                case BuildId.ShurikenHuntSpeed: return "疾影";
+                case BuildId.ShurikenGuardDamage: return "护身";
+                case BuildId.ShurikenGuardSlow: return "缠刃";
+                case BuildId.ShurikenThrowRate: return "疾风";
+                case BuildId.ShurikenNoFalloff: return "无阻";
+                case BuildId.ShurikenBurstMark: return "破绽";
+                case BuildId.ShurikenFocusRamp: return "专注";
+                case BuildId.ShurikenRecallCut: return "归刃";
+                case BuildId.ShurikenKillTrack: return "猎杀";
+                case BuildId.ShurikenGuardArmor: return "刃甲";
+                case BuildId.ShurikenPhase: return "穿影";
+                case BuildId.ShurikenFullStab: return "绝杀";
                 default: return id.ToString();
             }
         }
@@ -662,6 +693,21 @@ namespace Turn.Weapons
                 case BuildId.LightningExtraMark: return "闪电命中有 {p} 概率多叠 1 层雷痕";
                 case BuildId.LightningPostHaste: return "翻滚结束后 {v2} 秒内闪电攻速 +{p}";
                 case BuildId.LightningLifesteal: return "雷痕引爆造成伤害时吸血 {p}";
+                case BuildId.ShurikenCount: return "手里剑数量 +{n} 枚";
+                case BuildId.ShurikenPathDamage: return "手里剑飞行路径伤害 +{p}";
+                case BuildId.ShurikenTrackCap: return "单枚手里剑最多可追踪目标数 +{n}";
+                case BuildId.ShurikenHuntSpeed: return "手里剑追踪敌人时飞行速度 +{p}";
+                case BuildId.ShurikenGuardDamage: return "环绕守护的近身伤害 +{p}";
+                case BuildId.ShurikenGuardSlow: return "环绕守护范围内的敌人减速 {p}";
+                case BuildId.ShurikenThrowRate: return "抛出间隔缩短（抛出速度 +{p}）";
+                case BuildId.ShurikenNoFalloff: return "手里剑穿过多个敌人时路径伤害不再衰减";
+                case BuildId.ShurikenBurstMark: return "翻滚追加追踪命中的敌人 {v2} 秒内受到的伤害 +{p}";
+                case BuildId.ShurikenFocusRamp: return "同一枚手里剑反复命中同一个敌人时，每次伤害再 +{p}";
+                case BuildId.ShurikenRecallCut: return "翻滚回收手里剑时，回收路径造成 {p} 路径伤害";
+                case BuildId.ShurikenKillTrack: return "手里剑击杀敌人时，{p} 概率追踪计数 +1（本轮有效，可以超过上限）";
+                case BuildId.ShurikenGuardArmor: return "有手里剑环绕时，受到的伤害 -{p}";
+                case BuildId.ShurikenPhase: return "翻滚追加追踪的手里剑可以穿过障碍物";
+                case BuildId.ShurikenFullStab: return "单枚手里剑追踪计数满额时，追加一次 {v2} 范围的爆发刺击（伤害 ×{n}）";
                 default: return "";
             }
         }

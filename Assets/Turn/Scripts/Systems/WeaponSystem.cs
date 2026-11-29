@@ -80,7 +80,7 @@ namespace Turn.Systems
         {
             return WeaponKinds.IsValid(weapon) ? _weapons[(int)weapon] : null;
         }
-        public int Ammo { get { return Current == WeaponKind.Poker ? _poker.Hand.Count : _ammo[(int)Current]; } }
+        public int Ammo { get { return Current == WeaponKind.Poker ? _poker.Hand.Count : AmmoOf(Current); } }
         public int Capacity { get { return CapacityOf(Current); } }
         public IReadOnlyList<WaterMark> Puddles { get { return _kit.Puddles; } }
 
@@ -94,6 +94,18 @@ namespace Turn.Systems
         public int DeckSize { get { return _poker != null ? _poker.DeckSize : 0; } }
         public int TotalStapleMarks { get { return SumMarks(3); } }
         public int SwordBonusCharges { get { return _sword != null ? _sword.BonusCharges : 0; } }
+        public int ShurikenTracks { get { return _shuriken != null ? _shuriken.TrackTotal : 0; } }
+
+        public float PlayerDamageTakenMultiplier
+        {
+            get
+            {
+                float m = 1f;
+                for (int i = 0; i < _weapons.Length; i++)
+                    if (_weapons[i] != null) m *= _weapons[i].PlayerDamageTakenMultiplier;
+                return m;
+            }
+        }
 
         public IReadOnlyList<WeaponField> Fields
         {
@@ -120,6 +132,8 @@ namespace Turn.Systems
 
         public int AmmoOf(WeaponKind weapon)
         {
+            WeaponBehavior w = Behavior(weapon);
+            if (w != null && w.OwnsAmmo) return w.OwnAmmo; // 手里剑：环绕中的枚数
             return WeaponKinds.IsValid(weapon) ? _ammo[(int)weapon] : 0;
         }
 
@@ -152,7 +166,7 @@ namespace Turn.Systems
             WeaponKind w = Current;
             _ammo[(int)w] = CapacityOf(w);
             _emptyAnnounced[(int)w] = false;
-            _ctx.Events.Publish(new MagazineReloadedEvent { Weapon = w, Ammo = _ammo[(int)w], Capacity = _ammo[(int)w] });
+            _ctx.Events.Publish(new MagazineReloadedEvent { Weapon = w, Ammo = AmmoOf(w), Capacity = CapacityOf(w) });
         }
 
         public void Tick(float dt)
@@ -186,7 +200,7 @@ namespace Turn.Systems
             if (FireTimer > 0f) FireTimer -= dt;
             if (FireTimer > 0f) return;
 
-            if (_ammo[index] <= 0 && kind != WeaponKind.Poker)
+            if (AmmoOf(kind) <= 0 && kind != WeaponKind.Poker)
             {
                 // 打空：停火，等待翻滚补满（不会自动恢复）。
                 if (!_emptyAnnounced[index])
@@ -206,7 +220,7 @@ namespace Turn.Systems
             }
 
             weapon.Fire(player.Position, target);
-            if (kind != WeaponKind.Poker) _ammo[index]--;
+            if (kind != WeaponKind.Poker && !weapon.OwnsAmmo) _ammo[index]--;
             float speedUp = 1f + _kit.Value(weapon.RateBuild) + _haste;
             FireTimer = MathF.Max(0.03f, weapon.BaseInterval / MathF.Max(0.1f, speedUp));
             _ctx.Events.Publish(new ShotFiredEvent
@@ -214,7 +228,7 @@ namespace Turn.Systems
                 Weapon = kind,
                 Origin = player.Position,
                 Direction = target != null ? WeaponKit.Direction(player.Position, target.Position) : player.Facing,
-                AmmoLeft = _ammo[index],
+                AmmoLeft = AmmoOf(kind),
             });
         }
 
@@ -241,6 +255,9 @@ namespace Turn.Systems
 
         private void OnSubspaceExited(SubspaceExitedEvent evt)
         {
+            // 武器自己的收尾（手里剑：追加追踪结束，回到环绕）
+            for (int i = 0; i < _weapons.Length; i++)
+                if (_weapons[i] != null) _weapons[i].OnSubspaceExited();
             // 所有铺垫痕迹 / 印记立即清空（三把武器的都清）
             _kit.Puddles.Clear();
             IReadOnlyList<MonsterEntity> all = _ctx.Monsters.Active;

@@ -8,8 +8,8 @@ namespace Turn.View
     /// 新策划案的战斗表现（程序B，白模占位，不需要任何美术资源；GameManager 自动挂上）：
     ///   · 每帧同步：水渍（水枪铺垫）、毒潭（毒腐体亡语）、宝箱（精英 / Boss 掉落）、浮游炮、空间锚的锚点；
     ///   · 事件特效：陌刀扇形剑气、喷泉喷发、长矛回收、横向一刀斩、爆发一圈、狙击激光、爆发命中火花，
-    ///     掌击 / 天降掌、弩箭撞墙、引力拉扯 / 坍缩、锚点连线斩击、浮游炮分裂 / 合体；
-    ///   · 第二 / 三批：头顶手牌、梅花裂隙、手里剑、剑痕、光标轨迹、磁极（每帧同步），
+    ///     掌击 / 天降掌、引力拉扯 / 坍缩、锚点连线斩击、浮游炮分裂 / 合体；
+    ///   · 第二 / 三批：头顶手牌（11/29 换成纸片牌面贴图 Resources/Poker，抽牌翻面动画）、梅花裂隙、手里剑、剑痕、光标轨迹、磁极（每帧同步），
     ///     出牌 / 黑桃炸弹 / 护盾格挡 / 手里剑回收 / 沙漏重置 / WASD 判定 / 钉合 / 散射 / 突进 / 影刺 / 磁极对撞 / 降维打击（事件）。
     /// 爆发相关的特效放在 SubspaceColor Layer（SubspaceView.KeepColor），亚空间灰白画面里保持原色高亮，
     /// 并按现实时间播放（亚空间里 Time.timeScale = 0.3，不受影响）。
@@ -47,6 +47,11 @@ namespace Turn.View
         private readonly List<SpriteRenderer> _drones = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _anchors = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _stars = new List<SpriteRenderer>();
+        /// <summary>手里剑（11/29）：追踪锁定标识（在外的每枚手里剑一个，贴在它当前锁定的敌人身上）。</summary>
+        private readonly List<SpriteRenderer> _locks = new List<SpriteRenderer>();
+        /// <summary>手里剑（11/29）：环绕守护范围的淡青底圈。</summary>
+        private SpriteRenderer _orbitRing;
+        private static readonly Color ShurikenGlow = new Color(0.62f, 0.95f, 1f, 0.95f);
         private readonly List<SpriteRenderer> _rifts = new List<SpriteRenderer>();
         private readonly List<LineRenderer> _trails = new List<LineRenderer>();
         private LineRenderer _cursorLine;
@@ -86,7 +91,6 @@ namespace Turn.View
             ctx.Events.Subscribe<MonsterDamagedEvent>(OnMonsterDamaged);
             ctx.Events.Subscribe<PalmStrikeEvent>(OnPalmStrike);
             ctx.Events.Subscribe<PalmSkyFellEvent>(OnPalmSky);
-            ctx.Events.Subscribe<WallSlammedEvent>(OnWallSlam);
             ctx.Events.Subscribe<GravityPulledEvent>(OnGravityPull);
             ctx.Events.Subscribe<GravityBlastEvent>(OnGravityBlast);
             ctx.Events.Subscribe<AnchorSlashedEvent>(OnAnchorSlash);
@@ -96,6 +100,8 @@ namespace Turn.View
             ctx.Events.Subscribe<HeartBlastEvent>(OnHeartBlast);
             ctx.Events.Subscribe<ShieldBlockedEvent>(OnShieldBlocked);
             ctx.Events.Subscribe<ShurikenRecalledEvent>(OnShurikenRecalled);
+            ctx.Events.Subscribe<ShurikenChaseEvent>(OnShurikenChase);
+            ctx.Events.Subscribe<ShurikenStabEvent>(OnShurikenStab);
             ctx.Events.Subscribe<HourglassResetEvent>(OnHourglassReset);
             ctx.Events.Subscribe<WasdStrikeEvent>(OnWasdStrike);
             ctx.Events.Subscribe<StapledEvent>(OnStapled);
@@ -122,7 +128,6 @@ namespace Turn.View
                 _ctx.Events.Unsubscribe<MonsterDamagedEvent>(OnMonsterDamaged);
                 _ctx.Events.Unsubscribe<PalmStrikeEvent>(OnPalmStrike);
                 _ctx.Events.Unsubscribe<PalmSkyFellEvent>(OnPalmSky);
-                _ctx.Events.Unsubscribe<WallSlammedEvent>(OnWallSlam);
                 _ctx.Events.Unsubscribe<GravityPulledEvent>(OnGravityPull);
                 _ctx.Events.Unsubscribe<GravityBlastEvent>(OnGravityBlast);
                 _ctx.Events.Unsubscribe<AnchorSlashedEvent>(OnAnchorSlash);
@@ -132,6 +137,8 @@ namespace Turn.View
                 _ctx.Events.Unsubscribe<HeartBlastEvent>(OnHeartBlast);
                 _ctx.Events.Unsubscribe<ShieldBlockedEvent>(OnShieldBlocked);
                 _ctx.Events.Unsubscribe<ShurikenRecalledEvent>(OnShurikenRecalled);
+                _ctx.Events.Unsubscribe<ShurikenChaseEvent>(OnShurikenChase);
+                _ctx.Events.Unsubscribe<ShurikenStabEvent>(OnShurikenStab);
                 _ctx.Events.Unsubscribe<HourglassResetEvent>(OnHourglassReset);
                 _ctx.Events.Unsubscribe<WasdStrikeEvent>(OnWasdStrike);
                 _ctx.Events.Unsubscribe<StapledEvent>(OnStapled);
@@ -154,11 +161,14 @@ namespace Turn.View
             SetCount(_drones, 0, null, 0);
             SetCount(_anchors, 0, null, 0);
             SetCount(_stars, 0, null, 0);
+            SetCount(_locks, 0, null, 0);
+            if (_orbitRing != null) _orbitRing.enabled = false;
             SetCount(_rifts, 0, null, 0);
             SetLineCount(_trails, 0);
             if (_cursorLine != null) _cursorLine.positionCount = 0;
             if (_handLabel != null) _handLabel.text = "";
             _handText = null;
+            ClearHandCards();
         }
 
         private void OnDestroy()
@@ -287,15 +297,24 @@ namespace Turn.View
         private void SyncFields()
         {
             IReadOnlyList<WeaponField> fields = _ctx.Weapons.Fields;
-            int stars = 0, rifts = 0, trails = 0;
+            int stars = 0, rifts = 0, trails = 0, locks = 0, orbiting = 0;
+            float guard = 0f;
             for (int i = 0; i < fields.Count; i++)
             {
                 WeaponFieldKind k = fields[i].Kind;
                 if (k == WeaponFieldKind.Rift) rifts++;
                 else if (k == WeaponFieldKind.SwordTrail || k == WeaponFieldKind.GroundSpear) trails++;
-                else stars++;
+                else
+                {
+                    stars++;
+                    if (k == WeaponFieldKind.Shuriken && (fields[i].End - fields[i].Position).SqrMagnitude > 0.0001f) locks++;
+                    if (k == WeaponFieldKind.OrbitShuriken) { orbiting++; guard = fields[i].Radius; }
+                }
             }
             SetCount(_stars, stars, "Shuriken", ViewMath.PlayerOrder + 1, Square());
+            SetCount(_locks, locks, "ShurikenLock", ViewMath.VfxOrder + 2, Square());
+            SyncOrbitRing(orbiting, guard);
+            int li = 0;
             SetCount(_rifts, rifts, "Rift", ViewMath.ShadowOrder - 2, Eye());
             SetLineCount(_trails, trails);
             int si = 0, ri = 0, ti = 0;
@@ -329,7 +348,18 @@ namespace Turn.View
                     r.transform.position = ViewMath.ToWorld(f.Position);
                     r.transform.rotation = Quaternion.Euler(0f, 0f, Time.time * 720f + i * 17f);
                     r.transform.localScale = Vector3.one * (f.Kind == WeaponFieldKind.OrbitShuriken ? 0.3f : 0.36f);
-                    r.color = f.Kind == WeaponFieldKind.OrbitShuriken ? Color.Lerp(sc, Color.white, 0.4f) : sc;
+                    // 在外追踪的手里剑：追踪计数越满越亮（Life = 计数 / 上限）
+                    r.color = f.Kind == WeaponFieldKind.OrbitShuriken ? Color.Lerp(sc, Color.white, 0.4f) : Color.Lerp(sc, ShurikenGlow, f.Life);
+                    if (f.Kind == WeaponFieldKind.Shuriken && (f.End - f.Position).SqrMagnitude > 0.0001f && li < _locks.Count)
+                    {
+                        // SJ-04 追踪锁定标识：小方块转 45° 当准星，轻微闪烁
+                        SpriteRenderer lockOn = _locks[li++];
+                        lockOn.transform.position = ViewMath.ToWorld(f.End);
+                        lockOn.transform.rotation = Quaternion.Euler(0f, 0f, 45f);
+                        lockOn.transform.localScale = Vector3.one * 0.16f;
+                        float blink = 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(Time.time * 10f + i));
+                        lockOn.color = new Color(ShurikenGlow.r, ShurikenGlow.g, ShurikenGlow.b, blink);
+                    }
                 }
             }
 
@@ -352,8 +382,156 @@ namespace Turn.View
             }
         }
 
-        /// <summary>扑克牌：头顶显示手牌（红桃 / 方片红色，黑桃 / 梅花深色，大小王金色）。</summary>
+        // ---------------- 扑克牌：头顶手牌（11/29 绘本纸片牌面） ----------------
+
+        /// <summary>头顶手牌里的一张牌。</summary>
+        private sealed class CardView
+        {
+            public SpriteRenderer Renderer;
+            public PlayingCard Card;
+            public float Born;
+            public float Leave = -1f;
+            public Vector3 LeaveFrom;
+            public Quaternion LeaveRot;
+        }
+
+        /// <summary>牌在世界里的高度（单位）。</summary>
+        private const float CardHeight = 0.46f;
+        /// <summary>手牌中心离地面的高度（沿立起方向）。</summary>
+        private const float HandLift = 1.25f;
+        /// <summary>相邻两张牌的间距 / 每张往外多转的角度。</summary>
+        private const float CardStep = 0.24f;
+        private const float CardFan = 6f;
+        /// <summary>抽牌翻面 / 出牌飞走的时长（现实时间）。</summary>
+        private const float CardFlipTime = 0.24f;
+        private const float CardLeaveTime = 0.28f;
+
+        private readonly List<CardView> _handCards = new List<CardView>();
+        private readonly List<CardView> _leavingCards = new List<CardView>();
+        private static readonly Dictionary<string, Sprite> CardSprites = new Dictionary<string, Sprite>();
+
+        /// <summary>牌面贴图 Resources/Poker/：H/S/D/C + 两位点数（H01 … C13），J14 小王、J15 大王，back 牌背。没导入时返回 null。</summary>
+        private static Sprite CardSprite(string key)
+        {
+            Sprite s;
+            if (CardSprites.TryGetValue(key, out s)) return s;
+            s = Resources.Load<Sprite>("Poker/" + key);
+            CardSprites[key] = s;
+            return s;
+        }
+
+        private static string CardKey(PlayingCard c)
+        {
+            if (c.IsJoker) return c.Rank == PlayingCard.BigJoker ? "J15" : "J14";
+            string suit = c.Suit == CardSuit.Heart ? "H" : c.Suit == CardSuit.Spade ? "S" : c.Suit == CardSuit.Diamond ? "D" : "C";
+            return suit + c.Rank.ToString("00");
+        }
+
+        private static bool SameCard(PlayingCard a, PlayingCard b) { return a.Rank == b.Rank && a.Suit == b.Suit; }
+
+        /// <summary>
+        /// 扑克牌：头顶一排纸片牌，扇形展开。抽到新牌时从牌背翻到牌面（Turn！），打出 / 清空时往上飘走淡出。
+        /// 没导入牌面贴图时退回原来的文字显示。
+        /// </summary>
         private void SyncHand()
+        {
+            if (CardSprite("back") == null)
+            {
+                SyncHandText();
+                return;
+            }
+            IReadOnlyList<PlayingCard> hand = _ctx.Weapons.Hand;
+            float now = Time.unscaledTime;
+
+            // 对齐：同位置同一张牌保留，不同的旧牌飞走、换一张新的（抽牌是往末尾加，所以前面的都会保留）
+            int keep = 0;
+            while (keep < hand.Count && keep < _handCards.Count && SameCard(_handCards[keep].Card, hand[keep])) keep++;
+            for (int i = _handCards.Count - 1; i >= keep; i--)
+            {
+                StartLeave(_handCards[i], now);
+                _handCards.RemoveAt(i);
+            }
+            for (int i = keep; i < hand.Count; i++) _handCards.Add(NewCard(hand[i], now));
+
+            if (_handCards.Count > 0)
+            {
+                Vector3 anchor = CameraRig.Above(ViewMath.ToWorld(_ctx.Player.State.Position), HandLift);
+                Quaternion up = CameraRig.Upright;
+                int n = _handCards.Count;
+                float bob = Mathf.Sin(now * 2.4f) * 0.025f;
+                for (int i = 0; i < n; i++)
+                {
+                    CardView v = _handCards[i];
+                    float t = i - (n - 1) * 0.5f;
+                    float k = Mathf.Clamp01((now - v.Born) / CardFlipTime);
+                    // 翻面：前半段是牌背、横向缩到 0，后半段换成牌面再展开；同时从下面一点弹上来
+                    v.Renderer.sprite = k < 0.5f ? CardSprite("back") : CardSprite(CardKey(v.Card));
+                    float sx = Mathf.Max(0.02f, Mathf.Abs(Mathf.Cos(k * Mathf.PI)));
+                    float pop = 1f + 0.12f * Mathf.Sin(k * Mathf.PI);
+                    float scale = CardScale(v.Renderer.sprite) * pop;
+                    v.Renderer.transform.localScale = new Vector3(scale * sx, scale, 1f);
+                    Vector3 local = new Vector3(t * CardStep, -Mathf.Abs(t) * 0.035f + bob - (1f - k) * 0.12f, 0f);
+                    v.Renderer.transform.position = anchor + up * local;
+                    v.Renderer.transform.rotation = up * Quaternion.Euler(0f, 0f, -t * CardFan);
+                    v.Renderer.sortingOrder = ViewMath.VfxOrder + 5 + i;
+                    v.Renderer.color = Color.white;
+                }
+            }
+
+            // 飞走的牌：往上飘、放大一点、淡出
+            for (int i = _leavingCards.Count - 1; i >= 0; i--)
+            {
+                CardView v = _leavingCards[i];
+                float k = (now - v.Leave) / CardLeaveTime;
+                if (k >= 1f || v.Renderer == null)
+                {
+                    if (v.Renderer != null) Destroy(v.Renderer.gameObject);
+                    _leavingCards.RemoveAt(i);
+                    continue;
+                }
+                float scale = CardScale(v.Renderer.sprite) * (1f + 0.25f * k);
+                v.Renderer.transform.localScale = new Vector3(scale, scale, 1f);
+                v.Renderer.transform.position = v.LeaveFrom + v.LeaveRot * new Vector3(0f, 0.5f * k, 0f);
+                v.Renderer.color = new Color(1f, 1f, 1f, 1f - k * k);
+            }
+        }
+
+        private CardView NewCard(PlayingCard card, float now)
+        {
+            var go = new GameObject("PokerCard");
+            go.transform.SetParent(_root != null ? _root : transform, false);
+            var r = go.AddComponent<SpriteRenderer>();
+            if (_material != null) r.sharedMaterial = _material;
+            r.sprite = CardSprite("back");
+            return new CardView { Renderer = r, Card = card, Born = now };
+        }
+
+        private void StartLeave(CardView v, float now)
+        {
+            if (v.Renderer == null) return;
+            v.Leave = now;
+            v.LeaveFrom = v.Renderer.transform.position;
+            v.LeaveRot = CameraRig.Upright;
+            if (now - v.Born < CardFlipTime) v.Renderer.sprite = CardSprite(CardKey(v.Card)); // 还没翻完就打出：直接显示牌面
+            _leavingCards.Add(v);
+        }
+
+        private static float CardScale(Sprite s)
+        {
+            float h = s != null ? s.bounds.size.y : 1f;
+            return h > 0.0001f ? CardHeight / h : 1f;
+        }
+
+        private void ClearHandCards()
+        {
+            for (int i = 0; i < _handCards.Count; i++) if (_handCards[i].Renderer != null) Destroy(_handCards[i].Renderer.gameObject);
+            for (int i = 0; i < _leavingCards.Count; i++) if (_leavingCards[i].Renderer != null) Destroy(_leavingCards[i].Renderer.gameObject);
+            _handCards.Clear();
+            _leavingCards.Clear();
+        }
+
+        /// <summary>扑克牌（旧版文字显示，牌面贴图没导入时用）：头顶显示手牌（红桃 / 方片红色，黑桃 / 梅花深色，大小王金色）。</summary>
+        private void SyncHandText()
         {
             IReadOnlyList<PlayingCard> hand = _ctx.Weapons.Hand;
             string text = "";
@@ -456,14 +634,41 @@ namespace Turn.View
             AddFx(r.gameObject, r, null, 0.55f, true, c, evt.Radius * 0.6f, evt.Radius * 2.2f);
         }
 
-        /// <summary>闪电（11/27）：沿命中顺序画一条锯齿折线；传染发出的闪电更粗、更亮（亚空间里保持彩色）。</summary>
+        /// <summary>闪电传染的表现节奏（现实秒）：第 n 轮引爆在 2n × 步长出现，它打死的怪发出的传染闪电在 (2n + 1) × 步长出现。</summary>
+        private const float LightningGenStep = 0.1f;
+        private const float LightningMaxDelay = 0.8f;
+
+        private static float LightningDelay(int slot)
+        {
+            return Mathf.Min(LightningMaxDelay, Mathf.Max(0, slot) * LightningGenStep);
+        }
+
+        /// <summary>
+        /// 闪电（11/27）：沿命中顺序画一条锯齿折线。
+        /// 11/29 强调传染：传染闪电更粗、偏金白、停留更久，并在发出点（被炸死的怪）炸开一圈电弧；
+        /// 按轮错开出场（引爆 → 传染闪电 → 下一轮引爆…），亚空间里保持彩色。
+        /// </summary>
         private void OnLightningChained(LightningChainedEvent evt)
         {
             if (evt.Points == null || evt.Points.Length < 2) return;
             Color c = ViewMath.WeaponColor(WeaponKind.Lightning);
-            if (evt.Infection) c = Color.Lerp(c, Color.white, 0.5f);
+            float delay = 0f;
+            if (evt.Infection)
+            {
+                c = Color.Lerp(c, new Color(1f, 0.95f, 0.6f, 1f), 0.65f);
+                delay = LightningDelay(evt.Generation * 2 + 1);
+
+                // 发出点：一圈快速扩散的电弧，标出「这只怪死了，闪电从这里传出去」
+                SpriteRenderer ring = NewSprite("LightningInfect", Circle(), ViewMath.VfxOrder + 2);
+                ring.transform.position = ViewMath.ToWorld(evt.Points[0]);
+                SubspaceView.KeepColor(ring.gameObject);
+                Color rc = c;
+                rc.a = 0.95f;
+                ring.color = rc;
+                AddFx(ring.gameObject, ring, null, 0.3f, true, rc, 0.3f, 1.6f).Age = -delay;
+            }
             const int Kinks = 3; // 每一段中间插几个折点
-            LineRenderer line = NewLine("Lightning", evt.Infection ? 0.14f : 0.09f, c, evt.Infection);
+            LineRenderer line = NewLine("Lightning", evt.Infection ? 0.22f : 0.09f, c, evt.Infection);
             line.numCapVertices = 0;
             line.positionCount = (evt.Points.Length - 1) * (Kinks + 1) + 1;
             int index = 0;
@@ -482,7 +687,8 @@ namespace Turn.View
                 }
             }
             line.SetPosition(index, ViewMath.ToWorld(evt.Points[evt.Points.Length - 1]));
-            AddFx(line.gameObject, null, line, evt.Infection ? 0.3f : 0.18f, evt.Infection, c, 1f, 1f);
+            Fx fx = AddFx(line.gameObject, null, line, evt.Infection ? 0.45f : 0.18f, evt.Infection, c, 1f, 1f);
+            if (evt.Infection) fx.Age = -delay;
         }
 
         /// <summary>闪电（11/27）：雷痕引爆，层数越多圈越大；打死的更亮。</summary>
@@ -496,7 +702,7 @@ namespace Turn.View
             c.a = 0.85f;
             r.color = c;
             float size = 0.6f + 0.15f * Mathf.Min(evt.Marks, 10);
-            AddFx(r.gameObject, r, null, 0.35f, true, c, size * 0.4f, size);
+            AddFx(r.gameObject, r, null, 0.35f, true, c, size * 0.4f, size).Age = -LightningDelay(evt.Generation * 2);
         }
 
         private void OnSpearRecalled(SpearRecalledEvent evt)
@@ -580,14 +786,6 @@ namespace Turn.View
             fx.Age = -evt.Delay; // 第二段延迟落下
         }
 
-        private void OnWallSlam(WallSlammedEvent evt)
-        {
-            SpriteRenderer r = NewSprite("WallSlam", Circle(), ViewMath.VfxOrder + 1);
-            r.transform.position = ViewMath.ToWorld(evt.Position);
-            Color c = ViewMath.WeaponColor(WeaponKind.Crossbow);
-            r.color = c;
-            AddFx(r.gameObject, r, null, 0.35f, false, c, 0.4f, 1.6f);
-        }
 
         private void OnGravityPull(GravityPulledEvent evt)
         {
@@ -694,7 +892,49 @@ namespace Turn.View
 
         private void OnShurikenRecalled(ShurikenRecalledEvent evt)
         {
-            Segment("ShurikenRecall", evt.From, evt.To, Mathf.Max(0.05f, evt.Width * 1.5f), ViewMath.WeaponColor(WeaponKind.Shuriken), 0.4f, true);
+            // SJ-05 回收牵引光丝：细银蓝线从手里剑连回玩家
+            Segment("ShurikenRecall", evt.From, evt.To, 0.05f, new Color(0.75f, 0.85f, 1f, 0.9f), 0.35f, true);
+        }
+
+        /// <summary>
+        /// SJ-03 / SJ-06 翻滚追加追踪：伤害已经结算，这里按路线一段一段画出来（现实时间，亚空间里保持原色），
+        /// 整条路线在亚空间时长的 85% 内画完；每到一个目标闪一下。
+        /// </summary>
+        private void OnShurikenChase(ShurikenChaseEvent evt)
+        {
+            if (evt.Points == null || evt.Points.Length < 2) return;
+            int legs = evt.Points.Length - 1;
+            float window = Mathf.Max(0.2f, (_ctx != null ? _ctx.Config.Roll.SubspaceDuration : 1f) * 0.85f);
+            float legTime = Mathf.Min(0.15f, window / legs);
+            float width = Mathf.Max(0.05f, evt.Width * 0.5f);
+            for (int i = 0; i < legs; i++)
+            {
+                float delay = i * legTime;
+                Segment("ShurikenChase", evt.Points[i], evt.Points[i + 1], width, ShurikenGlow, 0.35f, true, delay);
+                if (i < legs - 1) Ring("ShurikenChaseHit", evt.Points[i + 1], new Color(0.85f, 1f, 1f, 0.9f), 0.25f, 0.15f, 0.8f, true, delay + legTime);
+            }
+        }
+
+        private void OnShurikenStab(ShurikenStabEvent evt)
+        {
+            Ring("ShurikenStab", evt.Position, new Color(0.7f, 1f, 1f, 0.85f), 0.3f, 0.3f, evt.Radius * 2f, true);
+        }
+
+        /// <summary>SJ-02 环绕守护：有手里剑环绕时在玩家脚下画一个淡青半透明底圈（环绕半径 + 判定半径）。</summary>
+        private void SyncOrbitRing(int orbiting, float guardRadius)
+        {
+            if (orbiting <= 0)
+            {
+                if (_orbitRing != null) _orbitRing.enabled = false;
+                return;
+            }
+            if (_orbitRing == null) _orbitRing = NewSprite("ShurikenOrbitRing", Circle(), ViewMath.ShadowOrder - 1);
+            _orbitRing.enabled = true;
+            float radius = _ctx.Config.Arsenal.Shuriken.OrbitRadius + guardRadius;
+            _orbitRing.transform.position = ViewMath.ToWorld(_ctx.Player.State.Position);
+            _orbitRing.transform.localScale = Vector3.one * (radius * 2f);
+            float breathe = 0.08f + 0.04f * Mathf.Sin(Time.time * 2f);
+            _orbitRing.color = new Color(ShurikenGlow.r, ShurikenGlow.g, ShurikenGlow.b, breathe);
         }
 
         private void OnHourglassReset(HourglassResetEvent evt)
