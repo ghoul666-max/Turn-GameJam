@@ -149,6 +149,8 @@ namespace Turn.View
         private Text _kills;
         private Image _wFrame;
         private Image _wIcon;
+        /// <summary>水枪用当前 HUD 图标套的 gun 图；其它武器（12/01 起）用 UI/Weapons 里的武器图标，没有图时才显示名字首字。</summary>
+        private Sprite _wGunSprite;
         private Text _wChar;
         private Text _wName;
         private RectTransform _pipRoot;
@@ -648,6 +650,7 @@ namespace Turn.View
             RectTransform frame = Card(parent, "武器图标框", x, y, size, size, Color.white, false, out line);
             _wFrame = frame.Find("纸面").GetComponent<Image>();
             _wIcon = Icon(parent, "武器图标", "gun", x + size * 0.5f, y + size * 0.5f, iconSize * 1.25f);
+            _wGunSprite = _wIcon != null ? _wIcon.sprite : null;
             _wChar = Txt(parent, "武器字", "", charSize, Ink, false, TextAnchor.MiddleCenter, x, y, size, size);
         }
 
@@ -877,12 +880,18 @@ namespace Turn.View
             bool water = kind == WeaponKind.WaterGun;
             if (_wName != null) _wName.text = WeaponKinds.DisplayName(kind);
             if (_wFrame != null) _wFrame.color = Color.Lerp(wc, Color.white, 0.65f);
-            if (_wIcon != null && _wIcon.gameObject.activeSelf != water) _wIcon.gameObject.SetActive(water);
+            Sprite art = water ? _wGunSprite : PaperUI.UI("Weapons/" + kind);
+            bool showIcon = _wIcon != null && art != null;
+            if (_wIcon != null)
+            {
+                if (_wIcon.gameObject.activeSelf != showIcon) _wIcon.gameObject.SetActive(showIcon);
+                if (showIcon && _wIcon.sprite != art) _wIcon.sprite = art;
+            }
             if (_wChar != null)
             {
-                if (_wChar.gameObject.activeSelf == water) _wChar.gameObject.SetActive(!water);
+                if (_wChar.gameObject.activeSelf == showIcon) _wChar.gameObject.SetActive(!showIcon);
                 string name = WeaponKinds.DisplayName(kind);
-                if (!water && name.Length > 0) _wChar.text = name.Substring(0, 1);
+                if (!showIcon && name.Length > 0) _wChar.text = name.Substring(0, 1);
             }
 
             int cap = w.Capacity;
@@ -1015,7 +1024,7 @@ namespace Turn.View
             float cd = _ctx.Roll.EffectiveCooldown;
             float readyFrac = cd > 0f ? 1f - Mathf.Clamp01(p.RollCooldownLeft / cd) : 1f;
             bool ready = !sub && readyFrac >= 1f;
-            float total = Mathf.Max(0.05f, _ctx.Config.Roll.SubspaceDuration);
+            float total = _ctx.Roll.SubspaceDurationFor(_ctx.Loadout.Equipped);
             float frac = sub ? Mathf.Clamp01(p.SubspaceLeft / total) : readyFrac;
             float secs = sub ? p.SubspaceLeft : p.RollCooldownLeft;
             bool rejected = _rejectTimer > 0f;

@@ -129,13 +129,13 @@ namespace Turn.Core
         public static bool IsValid(WeaponKind kind) { return (int)kind >= 0 && (int)kind < Count; }
 
         /// <summary>
-        /// 已下架的主武器（11/27：掌、订书机）。代码与存档编号保留，但选择页、解锁、F6 调试、F1 面板都不再出现。
-        /// 想加回来：从这里去掉，再把它放进 <see cref="UnlockOrder"/>。
+        /// 已下架的主武器（11/27：掌、订书机）。代码与存档编号保留，但选择页、F6 调试、F1 面板都不再出现。
+        /// 想加回来：从这里去掉，再把它放进 <see cref="SelectOrder"/>。
         /// </summary>
         public static bool IsRetired(WeaponKind kind) { return kind == WeaponKind.Palm || kind == WeaponKind.Stapler; }
 
-        /// <summary>主武器的解锁顺序（11/27）：第 1 次打开游戏只有第一把，之后每打开一次往下解锁 3 把。也是选择页的排列顺序。</summary>
-        public static readonly WeaponKind[] UnlockOrder =
+        /// <summary>选择页上主武器的排列顺序（已下架的不在里面）。12/01 起取消解锁机制，一开始全部可选；第一把也是默认装备。</summary>
+        public static readonly WeaponKind[] SelectOrder =
         {
             WeaponKind.WaterGun, WeaponKind.Spear, WeaponKind.Blade, WeaponKind.Crossbow,
             WeaponKind.Poker, WeaponKind.Shuriken, WeaponKind.Sword, WeaponKind.Lightning,
@@ -171,17 +171,17 @@ namespace Turn.Core
         public static bool IsValid(SubWeaponKind kind) { return (int)kind >= 0 && (int)kind < Count; }
 
         /// <summary>
-        /// 已下架的副武器（11/27：WASD、强磁铁）。代码与存档编号保留，但选择页、解锁都不再出现。
+        /// 已下架的副武器（11/27：WASD、强磁铁）。代码与存档编号保留，但选择页不再出现。
         /// WASD 的 F1 参数分组 / 词条表 / F7 分组也隐藏；强磁铁的配置与词条已并入引力黑洞（黑洞读 MagnetConfig、共用词条池），面板里保留。
-        /// 想加回来：从这里去掉，再把它放进 <see cref="UnlockOrder"/>。
+        /// 想加回来：从这里去掉，再把它放进 <see cref="SelectOrder"/>。
         /// </summary>
         public static bool IsRetired(SubWeaponKind kind) { return kind == SubWeaponKind.Wasd || kind == SubWeaponKind.Magnet; }
 
         /// <summary>已下架、且面板里也要隐藏的副武器（强磁铁的配置被引力黑洞用着，不隐藏）。</summary>
         public static bool IsHiddenInPanels(SubWeaponKind kind) { return IsRetired(kind) && kind != SubWeaponKind.Magnet; }
 
-        /// <summary>副武器的解锁顺序（11/27，不含 None；已下架的不在里面）：一局都没完成时一把都没有，之后每完成 1 局往下解锁 3 把。也是选择页的排列顺序。</summary>
-        public static readonly SubWeaponKind[] UnlockOrder =
+        /// <summary>选择页上副武器的排列顺序（不含 None；已下架的不在里面）。12/01 起取消解锁机制，一开始全部可选。</summary>
+        public static readonly SubWeaponKind[] SelectOrder =
         {
             SubWeaponKind.Drones, SubWeaponKind.GravityWell, SubWeaponKind.SpaceAnchor, SubWeaponKind.Hourglass,
             SubWeaponKind.Cursor,

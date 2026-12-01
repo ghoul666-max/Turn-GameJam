@@ -21,6 +21,7 @@ namespace Turn.Systems
         private readonly EnvironmentConfig _env;
         private Vec2 _input;
         private float _envTimer;
+        private float _regenTimer;
         private TerrainType _envTerrain;
         private float _baseMoveSpeed;
         private readonly float[] _speedModifiers = new float[PlayerSpeedSources.Count];
@@ -85,6 +86,7 @@ namespace Turn.Systems
             State.Terrain = _ctx.Terrain.Sample(State.Position);
             _envTerrain = State.Terrain;
             _envTimer = 0f;
+            _regenTimer = 0f;
             _pendingKnockback = Vec2.Zero;
             _gravityDisplaced = false;
         }
@@ -192,6 +194,30 @@ namespace Turn.Systems
             // 3) 地形（当前激活地图）
             s.Terrain = _ctx.Terrain.Sample(s.Position);
             if (_env.MechanicsEnabled) TickEnvironment(dt);
+
+            // 4) 自动回血（12/01）
+            TickRegen(dt);
+        }
+
+        /// <summary>
+        /// 自动回血：每 RegenInterval 秒回 RegenAmount 点；按最大生命成比例时 × 当前最大生命 ÷ 1 级生命。
+        /// 满血时照样计时（回 0 点），回血走 CombatSystem.HealPlayer（不超过上限、死亡时不回）。
+        /// </summary>
+        private void TickRegen(float dt)
+        {
+            float interval = Config.RegenInterval;
+            float amount = Config.RegenAmount;
+            if (interval <= 0f || amount <= 0f) return;
+            interval = MathF.Max(0.05f, interval);
+            _regenTimer += dt;
+            while (_regenTimer >= interval)
+            {
+                _regenTimer -= interval;
+                PlayerState s = State;
+                if (!s.Alive) return;
+                float scale = Config.RegenScaleWithMaxHp ? s.MaxHp / MathF.Max(1f, Config.MaxHp) : 1f;
+                if (s.Hp < s.MaxHp) _ctx.Combat.HealPlayer(amount * scale);
+            }
         }
 
         /// <summary>按固定间隔结算岩浆 / 浅水。换了地形就从头计时，避免把上一块地形的计时带过来。</summary>

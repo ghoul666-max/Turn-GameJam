@@ -97,6 +97,7 @@ namespace Turn.View
             _open = open;
             if (!open) CameraFollow.Preview = null; // 关闭面板：相机回到本局开局时的参数
             if (!open) PlayerController.ArtPreview = null; // 主角外观同理
+            if (!open) ThreatView.Preview = null; // 敌弹视觉判定同理（12/01）
             GUIUtility.keyboardControl = 0;
             if (open) Reload();
         }
@@ -199,6 +200,7 @@ namespace Turn.View
             // 相机 / 2.5D 视角：面板打开时实时预览正在编辑的参数（不保存也能看效果）
             if (!standalone && _file.values != null) CameraFollow.Preview = _file.useTuning ? _file.values.camera : null;
             if (!standalone && _file.values != null) PlayerController.ArtPreview = _file.useTuning ? _file.values.playerArt : null;
+            if (!standalone && _file.values != null) ThreatView.Preview = _file.useTuning ? _file.values.threatView : null;
 
             float pw = Mathf.Min(680f, w - 20f);
             Rect r = new Rect((w - pw) * 0.5f, 10f, pw, h - 20f);
@@ -235,6 +237,7 @@ namespace Turn.View
 
             bool showObstacles = GUILayout.Toggle(Obstacle.ShowDebug, " 显示遮挡物判定框（调试，F2 同效；红 = 实体，黄 = 只挡人，蓝 = 只挡弹；不保存）");
             if (showObstacles != Obstacle.ShowDebug) Obstacle.ShowDebug = showObstacles;
+            ThreatView.ShowHitboxes = GUILayout.Toggle(ThreatView.ShowHitboxes, " 显示受击 / 攻击判定圈（调试，F2 同效；绿 = 玩家受击，橙 = 怪物碰撞，红 = 敌弹；不保存）");
 
             GUILayout.BeginHorizontal();
             if (standalone)
@@ -504,6 +507,22 @@ namespace Turn.View
                 c.shadowAlpha = F("cam.shAlpha", "剪影浓度", c.shadowAlpha, 0f, 1f);
                 GUILayout.Label("提示：玩法判定不变（伤害范围、拾取、碰撞都还是地面上的圆）。默认照搬《通神榜》：透视 42°、俯角 45°、距离 10；视角 40° / 距离 20 ≈ 原来的正交 7。", _wrap);
             }
+            if (Section("threat", "敌弹视觉判定（只影响画面；面板打开时实时预览）"))
+            {
+                if (d.threatView == null || d.threatView.version <= 0) d.threatView = new ThreatViewSettings();
+                ThreatViewSettings t = d.threatView;
+                t.elevateBullets = Toggle("2.5D 时敌弹本体抬到胸口高度、正对镜头（判定仍在地面影子处）", t.elevateBullets);
+                t.bulletHeight = F("tv.height", "敌弹抬高（世界单位）", t.bulletHeight, 0f, 2f);
+                t.bulletVisualScale = F("tv.scale", "敌弹实心半径 ÷ 判定半径（1.25 = 判定约占实心的 80%）", t.bulletVisualScale, 0.5f, 3f);
+                t.bulletRimWidth = F("tv.rim", "敌弹品红描边宽度", t.bulletRimWidth, 0f, 0.5f);
+                t.bulletShadow = Toggle("敌弹地面影子（= 真实位置，大小 = 判定半径）", t.bulletShadow);
+                t.keepColorInSubspace = Toggle("亚空间灰白画面里敌弹保留原色", t.keepColorInSubspace);
+                t.showHurtMarker = Toggle("玩家脚下受击圈（大小 = 受击半径，见「主角」分组）", t.showHurtMarker);
+                t.laserTelegraph = Toggle("狙击械蓄力时画出激光判定带", t.laserTelegraph);
+                t.chargeTelegraph = Toggle("疾冲兽蓄力时画出冲锋路径", t.chargeTelegraph);
+                t.poolOutline = Toggle("毒潭外圈（伤害中实线，展开 / 消退中虚线）", t.poolOutline);
+                t.hitBurst = Toggle("敌弹命中 / 回到常态清弹的反馈特效", t.hitBurst);
+            }
             if (Section("playerArt", "主角外观（手绘帧，只影响画面；面板打开时实时预览）"))
             {
                 if (d.playerArt == null || d.playerArt.version <= 0) d.playerArt = new PlayerArtSettings();
@@ -538,6 +557,10 @@ namespace Turn.View
                 p.radius = F("p.radius", "碰撞半径", p.radius, 0.05f, 2f);
                 p.hurtInvincibleTime = F("p.hurtInv", "受伤无敌帧（秒）", p.hurtInvincibleTime, 0f, 2f);
                 p.gravityExitProtectionTime = F("p.gravityExit", "黑洞退出保护（秒）", p.gravityExitProtectionTime, 0f, 2f);
+                p.hurtRadius = F("p.hurtR", "受击半径（敌弹 / 激光 / 毒潭 / 碰撞判定；0 = 用碰撞半径）", p.hurtRadius, 0f, 2f);
+                p.regenInterval = F("p.regenInt", "自动回血：每隔几秒（0 = 关闭）", p.regenInterval, 0f, 30f);
+                p.regenAmount = F("p.regenAmt", "自动回血：每次回多少（1 级生命时）", p.regenAmount, 0f, 50f);
+                p.regenScaleWithMaxHp = Toggle("自动回血按最大生命成比例放大（× 当前最大生命 ÷ 1 级生命）", p.regenScaleWithMaxHp);
             }
             if (Section("roll", "翻滚 / 亚空间"))
             {
@@ -554,6 +577,8 @@ namespace Turn.View
                 r.lightningCooldown = F("r.cdLightning", "闪电：翻滚冷却（秒）", r.lightningCooldown, 0f, 10f);
                 r.subspaceDuration = F("r.subDur", "亚空间时长（现实秒）", r.subspaceDuration, 0.05f, 5f);
                 r.subspaceTimeScale = F("r.subScale", "亚空间时间倍率", r.subspaceTimeScale, 0f, 1f);
+                r.playerRealtimeInSubspace = Toggle("亚空间里玩家速度 / 动作照常（只有画面和怪物慢放）", r.playerRealtimeInSubspace);
+                r.crossbowSubspaceDuration = F("r.bwSub", "弩：亚空间时长（现实秒）", r.crossbowSubspaceDuration, 0.05f, 5f);
                 r.duration = F("r.dur", "翻滚位移时长（游戏秒）", r.duration, 0.05f, 1.5f);
                 r.distance = F("r.dist", "翻滚距离", r.distance, 0f, 10f);
                 r.pokerDurationMultiplier = F("r.pkDur", "扑克牌位移耗时倍率", r.pokerDurationMultiplier, 0.1f, 2f);
@@ -665,6 +690,11 @@ namespace Turn.View
                 c.Range = F("bw.range", "索敌 / 射程", c.Range, 1f, 40f);
                 GUILayout.Label("弩箭无限穿透敌人，同一颗箭对同一目标仅伤害一次；飞行距离由剑气射程倍率决定");
                 c.PierceFalloff = F("bw.falloff", "每次穿透伤害衰减", c.PierceFalloff, 0f, 1f);
+                c.MinPierceDamage = F("bw.floor", "穿透伤害下限（原伤害的比例）", c.MinPierceDamage, 0f, 1f);
+                GUILayout.Label("翻滚：把身后的怪拉到翻滚反方向的延长线上，之后的弩箭优先朝那条线索敌");
+                c.PullRange = F("bw.pullRange", "翻滚拉扯范围（身后半径）", c.PullRange, 0f, 30f);
+                c.PullDistance = F("bw.pullDist", "每只怪横向最多拉动", c.PullDistance, 0f, 15f);
+                c.PreferAngle = F("bw.prefer", "引导索敌夹角（度）", c.PreferAngle, 1f, 89f);
                 c.Knockback = F("bw.knock", "击退距离", c.Knockback, 0f, 15f);
                 c.Radius = F("bw.radius", "基础弩箭碰撞半径", c.Radius, .05f, 5f);
                 c.KillsPerSizeStep = I("bw.kills", "每次尺寸成长所需击杀", c.KillsPerSizeStep, 1, 100);
@@ -887,6 +917,10 @@ namespace Turn.View
                 h.SniperMinRange = F("hd.snMin", "狙击械：保持的最近距离", h.SniperMinRange, 0f, 30f);
                 h.SniperMaxRange = F("hd.snMax", "狙击械：保持的最远距离", h.SniperMaxRange, 0f, 40f);
                 h.LaserWidth = F("hd.laserW", "狙击械：激光半宽", h.LaserWidth, 0.01f, 3f);
+                h.EnemyBulletArmTime = F("hd.armT", "敌弹出生保护（秒，放大出现、不伤害）", h.EnemyBulletArmTime, 0f, 1f);
+                h.ExitClearRadius = F("hd.exitClear", "回到常态时清掉玩家身边多远的敌弹（0 = 不清）", h.ExitClearRadius, 0f, 6f);
+                h.PoolArmTime = F("hd.poolArm", "毒腐体：毒潭展开多久后才伤害（秒）", h.PoolArmTime, 0f, 3f);
+                h.PoolFadeTime = F("hd.poolFade", "毒腐体：毒潭最后多久不再伤害（秒，外圈变虚线）", h.PoolFadeTime, 0f, 3f);
             }
             if (h.Kinds != null)
             {

@@ -17,10 +17,25 @@ namespace Turn.View
         [Tooltip("受伤后的无敌帧（秒，本轮调整为 0.5）")]
         [Min(0f)] public float hurtInvincibleTime = 0.5f;
         [Min(0f)] public float gravityExitProtectionTime = 0.5f;
+        [Header("自动回血（12/01）")]
+        [Tooltip("每隔几秒回一次血（游戏时间）；0 = 关闭")]
+        [Min(0f)] public float regenInterval = 2f;
+        [Tooltip("每次回多少（1 级生命时的数值）；0 = 关闭")]
+        [Min(0f)] public float regenAmount = 1f;
+        [Tooltip("按最大生命成比例放大：实际回血 = 每次回血 × 当前最大生命 ÷ 1 级生命")]
+        public bool regenScaleWithMaxHp = true;
+        [Tooltip("受击半径（12/01）：敌弹 / 激光 / 毒潭 / 怪物碰撞的判定都用它，比碰撞半径小；脚下画出同样大小的受击圈。0 = 沿用碰撞半径")]
+        [Min(0f)] public float hurtRadius = 0.25f;
 
         public PlayerConfig ToConfig()
         {
-            return new PlayerConfig { MoveSpeed = moveSpeed, MaxHp = maxHp, Radius = radius, HurtInvincibleTime = hurtInvincibleTime, GravityExitProtectionTime = gravityExitProtectionTime };
+            return new PlayerConfig
+            {
+                MoveSpeed = moveSpeed, MaxHp = maxHp, Radius = radius, HurtInvincibleTime = hurtInvincibleTime,
+                GravityExitProtectionTime = gravityExitProtectionTime,
+                RegenInterval = regenInterval, RegenAmount = regenAmount, RegenScaleWithMaxHp = regenScaleWithMaxHp,
+                HurtRadius = hurtRadius,
+            };
         }
     }
 
@@ -52,6 +67,10 @@ namespace Turn.View
         [Min(0.05f)] public float subspaceDuration = 1f;
         [Tooltip("亚空间里的游戏时间倍率（策划 0.3）")]
         [UnityEngine.Range(0f, 1f)] public float subspaceTimeScale = 0.3f;
+        [Tooltip("12/01：亚空间里玩家速度、动作照常（按现实时间），只有画面和怪物慢放 / 暂停。关掉 = 玩家也跟着慢放")]
+        public bool playerRealtimeInSubspace = true;
+        [Tooltip("弩的亚空间时长（现实秒，12/01：0.4）。其他武器用上面的亚空间时长")]
+        [Min(0.05f)] public float crossbowSubspaceDuration = 0.4f;
 
         [Header("翻滚位移")]
         [Tooltip("翻滚位移时长（游戏秒；亚空间里按慢放推进）")]
@@ -75,9 +94,11 @@ namespace Turn.View
                 Cooldown = waterGunCooldown,
                 SubspaceDuration = subspaceDuration,
                 SubspaceTimeScale = subspaceTimeScale,
+                PlayerRealtimeInSubspace = playerRealtimeInSubspace,
                 Duration = duration,
                 PokerDurationMultiplier = pokerDurationMultiplier,
                 CrossbowDurationMultiplier = crossbowDurationMultiplier,
+                CrossbowSubspaceDuration = crossbowSubspaceDuration,
                 Distance = distance,
             };
         }
@@ -257,14 +278,14 @@ namespace Turn.View
             hp = s.Hp;
             rollCooldownLeft = s.RollCooldownLeft;
             invincibleLeft = s.InvincibleLeft;
-            if (_hurtTimer > 0f) _hurtTimer -= Time.deltaTime;
+            if (_hurtTimer > 0f) _hurtTimer -= PlayerClock.DeltaTime;
 
             state = ResolveState(s);
             if (animator != null && animator.runtimeAnimatorController != null && animator.isActiveAndEnabled)
             {
                 animator.SetInteger(StateParam, (int)state);
-                animator.speed = state == PlayerAnimState.Roll
-                    ? Mathf.Max(0.05f, _ctx.Config.Roll.Duration) / Mathf.Max(0.001f, _rollDuration) : 1f;
+                animator.speed = (state == PlayerAnimState.Roll
+                    ? Mathf.Max(0.05f, _ctx.Config.Roll.Duration) / Mathf.Max(0.001f, _rollDuration) : 1f) * PlayerClock.AnimatorSpeed;
             }
             ApplyPlaceholder(s);
         }
@@ -292,7 +313,7 @@ namespace Turn.View
                 shieldRing.enabled = s.Alive && s.Invincible;
                 if (shieldRing.enabled)
                 {
-                    float pulse = 1f + Mathf.Sin(Time.time * 30f) * 0.06f;
+                    float pulse = 1f + Mathf.Sin(PlayerClock.Now * 30f) * 0.06f;
                     shieldRing.transform.localScale = new Vector3(pulse, pulse, 1f);
                 }
             }
@@ -326,18 +347,18 @@ namespace Turn.View
                     body.localScale = new Vector3(0.85f, 0.85f, 1f);
                     break;
                 case PlayerAnimState.Move:
-                    body.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 18f) * 6f);
+                    body.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(PlayerClock.Now * 18f) * 6f);
                     body.localScale = Vector3.one;
                     break;
                 default:
                     body.localRotation = Quaternion.identity;
-                    float breathe = 1f + Mathf.Sin(Time.time * 4f) * 0.03f;
+                    float breathe = 1f + Mathf.Sin(PlayerClock.Now * 4f) * 0.03f;
                     body.localScale = new Vector3(1f, breathe, 1f);
                     break;
             }
 
             Color c = state == PlayerAnimState.Hurt ? hurtColor : bodyColor;
-            if (s.Invincible) c.a = Mathf.Repeat(Time.time * 16f, 1f) < 0.5f ? 0.35f : 1f; // 无敌闪烁
+            if (s.Invincible) c.a = Mathf.Repeat(PlayerClock.Now * 16f, 1f) < 0.5f ? 0.35f : 1f; // 无敌闪烁
             bodyRenderer.color = c;
         }
 
@@ -409,7 +430,7 @@ namespace Turn.View
         private void ApplyArtFrame(PlayerState s)
         {
             PlayerArtSettings a = CurrentArt;
-            float dt = Time.deltaTime;
+            float dt = PlayerClock.DeltaTime;
             Vector2 move = new Vector2(s.MoveDir.X, s.MoveDir.Y);
             bool moving = move.sqrMagnitude > 0.01f && state != PlayerAnimState.Death;
             bool snap = false;
@@ -458,7 +479,7 @@ namespace Turn.View
             {
                 _walkTime = 0f;
                 frame = clip[0];
-                sy = 1f + Mathf.Sin(Time.time * 4f) * a.breathe;
+                sy = 1f + Mathf.Sin(PlayerClock.Now * 4f) * a.breathe;
             }
 
             _artRenderer.sprite = frame;
@@ -472,7 +493,7 @@ namespace Turn.View
             Color c = Color.white;
             if (state == PlayerAnimState.Death) c = new Color(0.5f, 0.5f, 0.55f, 1f);
             else if (state == PlayerAnimState.Hurt) c = Color.Lerp(Color.white, hurtColor, 0.7f);
-            if (s.Invincible && state != PlayerAnimState.Death) c.a = Mathf.Repeat(Time.time * 16f, 1f) < 0.5f ? 0.35f : 1f; // 无敌闪烁
+            if (s.Invincible && state != PlayerAnimState.Death) c.a = Mathf.Repeat(PlayerClock.Now * 16f, 1f) < 0.5f ? 0.35f : 1f; // 无敌闪烁
             _artRenderer.color = c;
         }
     }

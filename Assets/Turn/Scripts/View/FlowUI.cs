@@ -1049,7 +1049,7 @@ namespace Turn.View
             card.sizeDelta = new Vector2(720f, 340f);
             Text title = MakeText("Title", card, "退出游戏", 60, FontStyle.Bold);
             Stretch(title.rectTransform, new Vector2(0f, 0.68f), new Vector2(1f, 0.94f), Vector2.zero);
-            Text body = MakeText("Body", card, "设置和解锁进度都已保存，确定要退出吗？", 30, FontStyle.Normal);
+            Text body = MakeText("Body", card, "设置都已保存，确定要退出吗？", 30, FontStyle.Normal);
             Stretch(body.rectTransform, new Vector2(0.05f, 0.44f), new Vector2(0.95f, 0.66f), Vector2.zero);
             MakeButton("Confirm", card, "退出（Enter）", new Vector2(0.3f, 0.22f), new Vector2(260f, 72f), ConfirmQuit);
             MakeButton("Cancel", card, "取消（Esc）", new Vector2(0.7f, 0.22f), new Vector2(260f, 72f), HideQuit);

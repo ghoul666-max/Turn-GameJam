@@ -340,7 +340,7 @@ namespace Turn.View
             float ready;
             if (p.InSubspace)
             {
-                float total = Mathf.Max(0.05f, _ctx.Config.Roll.SubspaceDuration);
+                float total = _ctx.Roll.SubspaceDurationFor(_ctx.Loadout.Equipped);
                 ready = Mathf.Clamp01(p.SubspaceLeft / total);
             }
             else

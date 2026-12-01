@@ -221,7 +221,8 @@ namespace Turn.View
             EnsurePivot();
             if (transform.childCount != _childCount || _pivot.childCount != _pivotChildCount) Collect();
 
-            float dt = Time.deltaTime;
+            // 12/01：玩家的纸片转身按「玩家时间」（亚空间里照常），怪物仍跟着慢放
+            float dt = _role == UprightRole.Player ? PlayerClock.DeltaTime : Time.deltaTime;
             bool paper = CameraRig.PaperTurn;
             if (paper)
             {

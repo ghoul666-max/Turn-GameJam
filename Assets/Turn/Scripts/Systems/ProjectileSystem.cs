@@ -10,6 +10,8 @@ namespace Turn.Systems
     /// 玩家子弹：沿本步线段找命中的怪物（由近到远，同一只只命中一次），命中与结束的效果全部交给 IWeaponSystem 的回调
     ///           （水弹留水渍、长矛叠印记 / 击杀穿透都在武器里）。
     /// 敌方弹幕：命中玩家（经 ICombatSystem，无敌时被挡下也会消失）。
+    /// 12/01 敌弹视觉判定优化：判定用玩家的受击半径（PlayerConfig.EffectiveHurtRadius）；出生后 EnemyBulletArmTime 秒内不伤害
+    ///       （表现层同时做放大出现）；命中时发布 EnemyProjectileHitEvent；回到常态空间时清掉玩家身边 ExitClearRadius 内的敌弹。
     /// 亚空间里 SessionSystem 不调用 Tick：所有投射物原地定格。
     /// </summary>
     public sealed class ProjectileSystem : IProjectileSystem
@@ -24,6 +26,24 @@ namespace Turn.Systems
         public ProjectileSystem(ITurnContext ctx)
         {
             _ctx = ctx;
+            ctx.Events.Subscribe<SubspaceExitedEvent>(OnSubspaceExited);
+        }
+
+        /// <summary>回到常态空间：清掉玩家身边的敌方弹幕，避免刚爆发完就被贴脸的子弹打中（12/01）。</summary>
+        private void OnSubspaceExited(SubspaceExitedEvent evt)
+        {
+            HordeConfig horde = _ctx.Config != null ? _ctx.Config.Horde : null;
+            float radius = horde != null ? horde.ExitClearRadius : 0f;
+            if (radius <= 0f) return;
+            Vec2 center = _ctx.Player.State.Position;
+            float sq = radius * radius;
+            for (int i = 0; i < _active.Count; i++)
+            {
+                ProjectileEntity p = _active[i];
+                if (!p.Alive || !p.Enemy || Vec2.SqrDistance(p.Position, center) > sq) continue;
+                p.Alive = false;
+                _ctx.Events.Publish(new EnemyProjectileClearedEvent { Position = p.Position, Center = center, Radius = radius });
+            }
         }
 
         public ProjectileEntity SpawnPlayer(WeaponKind weapon, Vec2 position, Vec2 velocity, float radius, float damage, float maxDistance)
@@ -50,6 +70,8 @@ namespace Turn.Systems
             p.Enemy = true;
             p.EnemyKind = kind;
             p.LifetimeLeft = MathF.Max(0.01f, lifetime);
+            p.ArmTime = _ctx.Config != null && _ctx.Config.Horde != null ? MathF.Max(0f, _ctx.Config.Horde.EnemyBulletArmTime) : 0f;
+            p.ArmLeft = p.ArmTime;
             return p;
         }
 
@@ -111,7 +133,7 @@ namespace Turn.Systems
                 p.DistanceLeft -= length;
                 p.LifetimeLeft -= dt;
 
-                if (p.Enemy) TickEnemy(p, from);
+                if (p.Enemy) TickEnemy(p, from, dt);
                 else TickPlayer(p, from);
                 if (!p.Alive) continue;
 
@@ -192,14 +214,24 @@ namespace Turn.Systems
             else _ctx.Weapons.OnProjectileEnded(p);
         }
 
-        private void TickEnemy(ProjectileEntity p, Vec2 from)
+        private void TickEnemy(ProjectileEntity p, Vec2 from, float dt)
         {
+            if (p.ArmLeft > 0f)
+            {
+                // 出生保护：放大出现的这段时间不造成伤害
+                p.ArmLeft = MathF.Max(0f, p.ArmLeft - dt);
+                return;
+            }
             PlayerState player = _ctx.Player.State;
-            float reach = p.Radius + _ctx.Player.Config.Radius;
+            float reach = p.Radius + _ctx.Player.Config.EffectiveHurtRadius;
             if (player.Alive && SegmentSqrDistance(player.Position, from, p.Position) <= reach * reach)
             {
-                _ctx.Combat.DamagePlayer(p.Damage, DamageSource.Monster);
+                bool hit = _ctx.Combat.DamagePlayer(p.Damage, DamageSource.Monster);
                 p.Alive = false; // 被无敌帧挡下也消耗弹幕，避免反复命中。
+                // 接触点 = 玩家受击圈上朝向子弹的那一点
+                Vec2 d = p.Position - player.Position;
+                Vec2 at = d.SqrMagnitude > 1e-6f ? player.Position + d.Normalized * _ctx.Player.Config.EffectiveHurtRadius : player.Position;
+                _ctx.Events.Publish(new EnemyProjectileHitEvent { Position = at, Blocked = !hit });
             }
         }
 

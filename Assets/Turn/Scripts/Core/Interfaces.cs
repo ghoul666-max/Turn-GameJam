@@ -174,8 +174,10 @@ namespace Turn.Core
         float EffectiveCooldown { get; }
         /// <summary>某把武器的翻滚冷却（秒）。</summary>
         float CooldownFor(WeaponKind weapon);
-        /// <summary>一次翻滚的无敌时长 = 亚空间时长（现实秒）。</summary>
+        /// <summary>一次翻滚的无敌时长 = 当前装备武器的亚空间时长（现实秒）。</summary>
         float EffectiveInvincibleTime { get; }
+        /// <summary>某把武器的亚空间时长（现实秒）：弩单独设置，其余用 RollConfig.SubspaceDuration。</summary>
+        float SubspaceDurationFor(WeaponKind weapon);
         int RollCount { get; }
         bool TryRoll();
         /// <summary>游戏时间（亚空间里已经乘过慢放倍率）：冷却、翻滚位移、调试无敌。由 SessionSystem 每步调用。</summary>

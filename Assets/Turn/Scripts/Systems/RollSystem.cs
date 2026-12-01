@@ -51,9 +51,14 @@ namespace Turn.Systems
             return MathF.Max(0f, cd);
         }
 
-        public float EffectiveInvincibleTime { get { return SubspaceDuration; } }
+        public float EffectiveInvincibleTime { get { return SubspaceDurationFor(_ctx.Loadout.Equipped); } }
 
-        private float SubspaceDuration { get { return MathF.Max(0.05f, _config.SubspaceDuration); } }
+        /// <summary>12/01：弩的亚空间单独设置（默认 0.4 秒），其他武器用 SubspaceDuration。</summary>
+        public float SubspaceDurationFor(WeaponKind weapon)
+        {
+            float d = weapon == WeaponKind.Crossbow ? _config.CrossbowSubspaceDuration : _config.SubspaceDuration;
+            return MathF.Max(0.05f, d);
+        }
 
         public bool CanRoll
         {
@@ -78,7 +83,7 @@ namespace Turn.Systems
             }
 
             WeaponKind weapon = _ctx.Loadout.Equipped;
-            float duration = SubspaceDuration;
+            float duration = SubspaceDurationFor(weapon);
             Vec2 origin = s.Position;
 
             // 1) 进入亚空间：全程无敌

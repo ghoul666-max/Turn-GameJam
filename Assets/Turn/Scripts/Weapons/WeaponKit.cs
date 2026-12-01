@@ -192,6 +192,8 @@ namespace Turn.Weapons
 
         /// <summary>有目标进入索敌范围时，这一次要不要攻击（掌：面向的扇形里没有敌人就不打，不浪费弹药）。</summary>
         public virtual bool WantsToFire(Vec2 origin, MonsterEntity nearest) { return true; }
+        /// <summary>开火前挑目标（12/01，弩的引导索敌用）。nearest = 射程内最近的敌人；默认就打它。</summary>
+        public virtual MonsterEntity PickTarget(Vec2 origin, MonsterEntity nearest) { return nearest; }
 
         /// <summary>朝 target 攻击一次（弹药由 WeaponSystem 扣）。</summary>
         public abstract void Fire(Vec2 origin, MonsterEntity target);

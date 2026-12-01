@@ -9,6 +9,7 @@ namespace Turn.Systems
     /// → 怪物 → 鲨鱼 → 武器 → 子弹 → 经验球。
     /// 亚空间（这一步开始时 PlayerState.InSubspace）：游戏时间 = 现实时间 × RollConfig.SubspaceTimeScale；
     /// 刷怪 / 环境 / 怪物 / 鲨鱼 / 武器 / 子弹全部跳过（敌人停止移动和攻击，武器不再铺垫），只推进玩家、翻滚计时与经验球。
+    /// 12/01：RollConfig.PlayerRealtimeInSubspace 打开时（默认），玩家和翻滚计时用现实时间（玩家速度、动作照常），经验球仍按游戏时间。
     /// 之后依次检查：失败 → 过关（非无尽模式且存活满 LevelConfig.SurviveSeconds）→ 是否有待处理的升级（亚空间里推迟）。
     /// 翻滚不在这里：它由输入层直接调用 IRollSystem.TryRoll，在一次调用里原子完成。
     /// </summary>
@@ -71,13 +72,15 @@ namespace Turn.Systems
 
             bool subspace = _ctx.Player.State.InSubspace;
             float gameDt = subspace ? dt * SubspaceTimeScale : dt;
+            // 12/01：亚空间里玩家（移动 / 翻滚位移 / 自身计时）照常按现实时间，世界照旧慢放 / 暂停
+            float playerDt = subspace && _ctx.Config.Roll.PlayerRealtimeInSubspace ? dt : gameDt;
 
             Time += gameDt;
             UpdateWave();
             if (!subspace) _ctx.Spawner.Tick(gameDt, Time);
-            _ctx.Player.Tick(gameDt);
+            _ctx.Player.Tick(playerDt);
             if (!subspace) _ctx.Environment.Tick(gameDt);
-            _ctx.Roll.Tick(gameDt);
+            _ctx.Roll.Tick(playerDt);
             _ctx.Roll.TickRealtime(dt);
             if (!subspace)
             {

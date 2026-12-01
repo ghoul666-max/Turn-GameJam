@@ -41,6 +41,9 @@ namespace Turn.Core
     /// <summary>弩：敌人被击退撞上障碍物 / 地图边缘。11/29 钉墙设定已删除，不再发布（类型保留，兼容旧代码 / 测试）。</summary>
     public struct WallSlammedEvent { public int MonsterId; public Vec2 Position; public int Intent; }
 
+    /// <summary>弩（12/01）：翻滚瞬间把身后的怪物拉向翻滚反方向的延长线。Direction = 翻滚反方向（单位向量），Length = 拉扯范围。</summary>
+    public struct CrossbowLureEvent { public Vec2 Origin; public Vec2 Direction; public float Length; public int Pulled; }
+
     /// <summary>副武器 · 引力黑洞：一个引力点把怪物拉向中心（Secondary = 次级引力点）。</summary>
     public struct GravityPulledEvent { public Vec2 Center; public float Radius; public int Pulled; public bool Secondary; }
 
@@ -152,4 +155,12 @@ namespace Turn.Core
     public struct LightningDetonatedEvent { public Vec2 Position; public int Marks; public float Damage; public bool Killed; public int Generation; }
 
     public struct CursorStrikeEvent { public Vec2[] Outline; public float Thickness; public int Hits; }
+
+    // ---------------- 12/01 敌弹视觉判定优化 ----------------
+
+    /// <summary>敌方弹幕打到玩家（Blocked = 被无敌 / 护盾挡下）。只由 ProjectileSystem 发布，表现层在接触点炸开。</summary>
+    public struct EnemyProjectileHitEvent { public Vec2 Position; public bool Blocked; }
+
+    /// <summary>回到常态空间时清掉了玩家身边的一颗敌方弹幕。只由 ProjectileSystem 发布。</summary>
+    public struct EnemyProjectileClearedEvent { public Vec2 Position; public Vec2 Center; public float Radius; }
 }

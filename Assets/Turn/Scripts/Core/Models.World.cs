@@ -21,6 +21,22 @@ namespace Turn.Core
         /// <summary>受伤后的全局无敌帧（秒，本轮调整为 0.5）。</summary>
         public float HurtInvincibleTime = 0.5f;
         public float GravityExitProtectionTime = 0.5f;
+        /// <summary>
+        /// 自动回血（12/01）：每 RegenInterval 秒回 RegenAmount 点（游戏时间，亚空间里跟着慢放）。
+        /// RegenScaleWithMaxHp 打开时按最大生命成比例放大：实际回血 = RegenAmount × 当前最大生命 ÷ 1 级生命（MaxHp）。
+        /// RegenAmount ≤ 0 或 RegenInterval ≤ 0 = 关闭。PlayerSystem 结算。
+        /// </summary>
+        public float RegenInterval = 2f;
+        public float RegenAmount = 1f;
+        public bool RegenScaleWithMaxHp = true;
+        /// <summary>
+        /// 受击半径（12/01 敌弹视觉判定优化）：敌弹、激光、毒潭、怪物碰撞 / 冲锋判定都用它，比碰撞半径小，
+        /// 让「擦身而过」不扣血；玩家脚下画出同样大小的受击圈。≤ 0 = 沿用碰撞半径（旧行为）。
+        /// </summary>
+        public float HurtRadius = 0.25f;
+
+        /// <summary>实际用于受伤判定的半径。</summary>
+        public float EffectiveHurtRadius { get { return HurtRadius > 0f ? HurtRadius : Radius; } }
     }
 
     public sealed class RollConfig
@@ -36,11 +52,18 @@ namespace Turn.Core
         public float SubspaceDuration = 1f;
         /// <summary>亚空间里的游戏时间倍率（策划 0.3）。</summary>
         public float SubspaceTimeScale = 0.3f;
+        /// <summary>
+        /// 12/01：亚空间里玩家照常（移动、翻滚位移、受伤无敌 / 回血计时都按现实时间），只有画面和怪物等世界按 SubspaceTimeScale 慢放 / 暂停。
+        /// 关掉 = 旧行为（玩家也按游戏时间慢放）。
+        /// </summary>
+        public bool PlayerRealtimeInSubspace = true;
         /// <summary>翻滚位移时长（游戏秒；亚空间里按慢放推进）。</summary>
         public float Duration = 0.2f;
         /// <summary>翻滚动作耗时倍率，只影响位移，不影响距离、亚空间或无敌时长。</summary>
         public float PokerDurationMultiplier = 0.65f;
         public float CrossbowDurationMultiplier = 0.65f;
+        /// <summary>弩的亚空间时长（现实秒，12/01：0.4）。其他武器用 SubspaceDuration。</summary>
+        public float CrossbowSubspaceDuration = 0.4f;
         /// <summary>翻滚位移距离（世界单位）。</summary>
         public float Distance = 0.8f;
     }

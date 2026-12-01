@@ -245,7 +245,7 @@ namespace Turn.Systems
             // 接触伤害（游荡尸 / 毒腐体）：每只怪每 AttackInterval 秒最多一次
             if (player.Alive)
             {
-                float playerRadius = _ctx.Player.Config.Radius;
+                float playerRadius = _ctx.Player.Config.EffectiveHurtRadius; // 12/01：受击半径
                 for (int i = 0; i < _active.Count; i++)
                 {
                     MonsterEntity m = _active[i];
@@ -317,7 +317,7 @@ namespace Turn.Systems
             }
             // 冲锋
             Vec2 velocity = m.AttackDirection * MathF.Max(0f, _horde.ChargeSpeed) * m.SlowFactor * _timeSlow;
-            float reach = m.Radius + _ctx.Player.Config.Radius;
+            float reach = m.Radius + _ctx.Player.Config.EffectiveHurtRadius; // 12/01：受击半径
             if (m.TargetPosition.X < 0.5f && Vec2.SqrDistance(m.Position, player.Position) <= reach * reach)
             {
                 m.TargetPosition = new Vec2(1f, 0f);
@@ -379,11 +379,14 @@ namespace Turn.Systems
         {
             float length = LaserLength;
             Vec2 end = m.Position + m.AttackDirection * length;
-            float reach = MathF.Max(0f, _horde.LaserWidth) * MathF.Max(1f, m.Radius / MathF.Max(0.1f, _horde.Radius)) + _ctx.Player.Config.Radius;
+            float halfWidth = LaserHalfWidth(m);
+            float reach = halfWidth + _ctx.Player.Config.EffectiveHurtRadius; // 12/01：受击半径
             bool hit = player.Alive && SegmentSqrDistance(player.Position, m.Position, end) <= reach * reach;
             if (hit) _ctx.Combat.DamagePlayer(k.Damage * m.DamageScale * damageCurse, DamageSource.Laser);
-            _ctx.Events.Publish(new LaserFiredEvent { Origin = m.Position, Direction = m.AttackDirection, Range = length, Width = reach - _ctx.Player.Config.Radius, HitPlayer = hit });
+            _ctx.Events.Publish(new LaserFiredEvent { Origin = m.Position, Direction = m.AttackDirection, Range = length, Width = halfWidth, HitPlayer = hit });
         }
+
+        private float LaserHalfWidth(MonsterEntity m) { return _horde.LaserHalfWidth(m.Radius); }
 
         /// <summary>毒潭：按 PoolInterval 结算；玩家站在任意一个毒潭里就掉一次血（多个毒潭不叠加，取最大）。</summary>
         private void TickPools(float dt, PlayerState player, float damageCurse)
@@ -408,12 +411,15 @@ namespace Turn.Systems
                 for (int i = 0; i < _pools.Count; i++)
                 {
                     PoisonPool pool = _pools[i];
-                    float r = pool.Radius + _ctx.Player.Config.Radius * 0.5f;
+                    if (!PoolArmed(pool)) continue; // 12/01：展开中 / 消退中不伤害
+                    float r = pool.Radius + _ctx.Player.Config.EffectiveHurtRadius; // 12/01：受击圈碰到毒潭外圈就算
                     if (Vec2.SqrDistance(pool.Position, player.Position) <= r * r) damage = MathF.Max(damage, pool.Damage);
                 }
                 if (damage > 0f) _ctx.Combat.DamagePlayer(damage * damageCurse, DamageSource.Poison);
             }
         }
+
+        private bool PoolArmed(PoisonPool pool) { return _horde.PoolArmed(pool); }
 
         private void TickBurn(float dt)
         {

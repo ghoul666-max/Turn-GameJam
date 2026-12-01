@@ -174,7 +174,9 @@ namespace Turn.View
                     Projectile prefab = PickProjectilePrefab(e, out placeholder);
                     if (prefab == null) continue;
                     view = Object.Instantiate(prefab, ViewMath.ToWorld(e.Position), Quaternion.identity, _refs.ProjectileContainer);
-                    if (placeholder) TintPlaceholder(view, e);
+                    bool art = !e.Enemy && ApplyWeaponArt(view, e); // 12/01：长矛 / 弩箭换美术贴图
+                    if (placeholder && !art) TintPlaceholder(view, e);
+                    if (e.Enemy) EnemyBulletView.Attach(view, e); // 12/01 敌弹视觉判定：抬高 + 地面影子 + 出生放大（程序A）
                     view.name = (e.Enemy ? "Enemy_" + e.EnemyKind + "_" : e.Weapon + "_") + e.Id;
                     view.Init(e);
                     _projectiles.Add(e.Id, view);
@@ -223,6 +225,56 @@ namespace Turn.View
             if (a != null) return a;
             if (b != null) return b;
             return c != null ? c : null;
+        }
+
+        /// <summary>长矛 / 弩箭贴图在世界里的长度（单位）。弩箭随本局击杀变粗时按半径比例整体放大（封顶 3 倍）。</summary>
+        private const float SpearArtLength = 1.3f;
+        private const float BoltArtLength = 1.5f;
+
+        /// <summary>
+        /// 12/01：长矛 / 弩箭换成美术贴图（WeaponArt，尖朝 +X，Projectile.Sync 已经把根节点转向飞行方向）。
+        /// 借来的鱼叉 Prefab 只当壳子：原来的 SpriteRenderer 关掉，加一个子物体 "Art"（沿用原来的排序和材质）。没导入贴图时返回 false，退回白模染色。
+        /// </summary>
+        private bool ApplyWeaponArt(Projectile view, ProjectileEntity e)
+        {
+            if (e.SubOwner != SubWeaponKind.None) return false;
+            Sprite sprite;
+            float length;
+            if (e.Weapon == WeaponKind.Spear)
+            {
+                sprite = WeaponArt.Spear;
+                length = SpearArtLength;
+            }
+            else if (e.Weapon == WeaponKind.Crossbow)
+            {
+                sprite = WeaponArt.Bolt;
+                float baseRadius = _ctx.Config.Arsenal.Crossbow.Radius;
+                length = BoltArtLength * (baseRadius > 0.0001f ? Mathf.Clamp(e.Radius / baseRadius, 1f, 3f) : 1f);
+            }
+            else return false;
+            if (sprite == null) return false;
+
+            int order = 20;
+            Material material = null;
+            SpriteRenderer[] old = view.GetComponentsInChildren<SpriteRenderer>(true);
+            for (int i = 0; i < old.Length; i++)
+            {
+                if (i == 0)
+                {
+                    order = old[i].sortingOrder;
+                    material = old[i].sharedMaterial;
+                }
+                old[i].enabled = false;
+            }
+            var go = new GameObject("Art");
+            go.layer = view.gameObject.layer;
+            go.transform.SetParent(view.transform, false);
+            go.transform.localScale = new Vector3(length, length, 1f);
+            var r = go.AddComponent<SpriteRenderer>();
+            r.sprite = sprite;
+            r.sortingOrder = order;
+            if (material != null) r.sharedMaterial = material;
+            return true;
         }
 
         private static readonly Color EnemyPlaceholderColor = new Color(1f, .25f, .25f);
@@ -326,6 +378,8 @@ namespace Turn.View
         private void OnLaserAttackWarned(LaserAttackWarnedEvent evt)
         {
             if (_ctx.Plane.Active != evt.Plane) return;
+            // 12/01：ThreatView 接管激光预警（判定宽度的预警带）。这条旧细线比判定窄，接管时不再画
+            if (ThreatView.LaserTelegraphActive) return;
             GameObject warning = new GameObject("LaserAttackWarning");
             warning.transform.position = ViewMath.ToWorld(evt.Origin);
             var line = warning.AddComponent<LineRenderer>();

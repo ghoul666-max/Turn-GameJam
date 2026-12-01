@@ -92,6 +92,8 @@ namespace Turn.View
         public CameraRigSettings camera = new CameraRigSettings();
         /// <summary>主角手绘外观（只影响画面，程序A）。旧存档没有这一组时 version = 0，换成默认值。</summary>
         public PlayerArtSettings playerArt = new PlayerArtSettings();
+        /// <summary>敌弹视觉判定（12/01，只影响画面）。旧存档没有这一组时 version = 0，开局 / 面板换成默认值。</summary>
+        public ThreatViewSettings threatView = new ThreatViewSettings();
 
         /// <summary>当前战斗分组的数据版本（2 = 新策划案）。</summary>
         public const int CombatVersion = 2;

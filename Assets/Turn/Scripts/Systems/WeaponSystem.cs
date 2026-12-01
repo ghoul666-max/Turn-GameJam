@@ -212,7 +212,7 @@ namespace Turn.Systems
                 return;
             }
 
-            MonsterEntity target = _ctx.Monsters.GetNearest(player.Position, weapon.TargetRange);
+            MonsterEntity target = weapon.PickTarget(player.Position, _ctx.Monsters.GetNearest(player.Position, weapon.TargetRange));
             if ((weapon.NeedsTarget && target == null) || !weapon.WantsToFire(player.Position, target))
             {
                 FireTimer = 0f; // 有目标进入范围（掌：进入面向的扇形）时立刻开火

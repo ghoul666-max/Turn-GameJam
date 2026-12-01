@@ -10,8 +10,9 @@ namespace Turn.View
     /// <summary>
     /// 升级 / 宝箱三选一（11/28，绘本纸片风格，Figma「UI 页面」第一版）。运行时自己搭 UI，GameManager 自动挂上，替代旧的 UpgradeUI 面板显示。
     ///   · 压暗游戏画面（HUD 还看得见），顶部缎带「升级！ Lv x」/「宝箱！」+ 淡淡的放射线，一行副标题；
-    ///   · 三张纸卡：数字键帽、标签（新词条 / 强化 · 归属武器；宝箱代价是红色）、插图（归属武器图标 + 效果小徽章）、名字、等级圆点、一句说明；
-    ///     高亮的那张抬高、金色光圈、底部「选这个 Space」；宝箱代价卡红边 + 红色虚线；
+    ///   · 三张卡（12/01 换成美术的卡牌图，Resources/UI/Card）：棕边普通卡 / 红边宝箱代价卡；头部星条 = 当前等级 → 下一级；
+    ///     紫色插画区放标签、插图（归属武器图标 + 效果小徽章）、名字、说明；新词条右上角贴 NEW；左上角数字键帽；
+    ///     高亮的那张抬高 + 金色（代价卡粉色）光晕 + 底部「选这个 Space」；
     ///   · 操作：1 / 2 / 3 直接选（GameManager 里），←→ 切换高亮、Space / Enter 确认（GameManager 调 Move / Highlight），鼠标悬停高亮、点击直接选。
     /// 单向：只把选择转成回调（GameManager 调 ISessionSystem.TryChooseUpgrade），不直接改升级数据。
     /// </summary>
@@ -195,17 +196,23 @@ namespace Turn.View
             PaperUI.HintRow(_hint, "提示", 960f, 0f, 56f, 22, tokens.ToArray(), true, 980f);
         }
 
+        // ---------------- 卡牌（12/01：换成美术的「卡牌.png」，切图在 Resources/UI/Card） ----------------
+        // 原图卡框 1464×2152，这里按宽 392 显示；下面带 k 的坐标都是原图像素 × k。
+        private const float CardW = 392f;
+        private const float CardH = 576f;
+        private const float CardGap = 60f;
+
         private void RebuildCards()
         {
             PaperUI.ClearChildren(_cards);
             int n = _options.Count;
-            // 设计稿：三张卡 x = 270 / 740 / 1210，宽 420；少于三张时整体居中
-            float x0 = 960f - (n * 420f + (n - 1) * 50f) * 0.5f;
+            // 三张卡宽 392、间距 60；少于三张时整体居中
+            float x0 = 960f - (n * CardW + (n - 1) * CardGap) * 0.5f;
             for (int i = 0; i < n; i++)
             {
                 bool on = i == _highlight;
-                float x = x0 + i * 470f;
-                float y = on ? 306f : 322f;
+                float x = x0 + i * (CardW + CardGap);
+                float y = on ? 286f : 304f;
                 float rot = on ? 0f : (n == 3 ? (1 - i) * 2f : 0f);
                 BuildCard(i, _options[i], x, y, rot, on);
             }
@@ -213,82 +220,64 @@ namespace Turn.View
 
         private void BuildCard(int index, UpgradeOption o, float x, float y, float rot, bool on)
         {
-            const float w = 420f, h = 560f;
+            const float w = CardW, h = CardH;
             const float cx = w * 0.5f;
+            const float k = CardW / 1464f;
             bool curse = o.Curse != ChestCurse.None;
+            bool isNew = o.FromLevel <= 0;
             RectTransform card = PaperUI.Node((index + 1) + " " + o.Name, _cards);
             PaperUI.LocalCenter(card, x + w * 0.5f, y + h * 0.5f, w, h);
             card.localRotation = Quaternion.Euler(0f, 0f, rot);
 
+            // 高亮光晕（普通卡金色、代价卡粉红）：原图里光晕比卡框向左上多 (107, 90) / (104, 73)
             if (on)
             {
-                PaperUI.Img(card, "光圈", PaperUI.Prim("card_fill"), PaperUI.Alpha(PaperUI.Gold, 0.4f), -14f, -14f, w + 28f, h + 28f, Image.Type.Sliced);
-                PaperUI.Img(card, "光圈描边", PaperUI.Prim("card_line"), PaperUI.Gold, -12f, -12f, w + 24f, h + 24f, Image.Type.Sliced);
-                PaperUI.Img(card, "光圈描边 2", PaperUI.Prim("card_line"), PaperUI.Gold, -10f, -10f, w + 20f, h + 20f, Image.Type.Sliced);
+                float gx = (curse ? -104f : -107f) * k, gy = (curse ? -73f : -90f) * k;
+                PaperUI.Img(card, "光晕", PaperUI.UI(curse ? "Card/glow_curse" : "Card/glow_normal"), Color.white, gx, gy, 1672f * k, 2336f * k);
             }
-            Image paper, line;
-            PaperUI.Card(card, "纸卡", 0f, 0f, w, h, PaperUI.Paper, curse ? PaperUI.Red : PaperUI.Ink, true, out paper, out line);
-            if (curse)
+
+            // 卡框：普通 = 棕边，宝箱代价 = 红边
+            Sprite frameSprite = PaperUI.UI(curse ? "Card/frame_curse" : "Card/frame_normal");
+            PaperUI.Img(card, "投影", frameSprite, PaperUI.Alpha(PaperUI.Ink, 0.35f), 5f, 7f, w, h);
+            Image frame = PaperUI.Img(card, "卡框", frameSprite, Color.white, 0f, 0f, w, h);
+
+            // 头部等级星条：当前等级 → 下一级（金星 / 代价橙星）。原图画到 5 → 6，更高的按 5 → 6 显示
+            int step = Mathf.Clamp(o.FromLevel, 0, 5);
+            PaperUI.Img(card, "等级 " + o.FromLevel + " → " + o.ToLevel, PaperUI.UI((curse ? "Card/lv_red_" : "Card/lv_gold_") + step),
+                Color.white, 165f * k, 148f * k, 1118f * k, 284f * k);
+
+            // 紫色插画区（约 x 24–368，y 129–546）：标签、插图、名字、说明
+            string tag = curse ? "宝箱代价" : BuildIds.OwnerName(o.Build) + (isNew ? " · 新词条" : " · 强化");
+            PaperUI.Txt(card, "标签", tag, 20, curse ? PaperUI.Red : PaperUI.Ink2, false, TextAnchor.MiddleCenter, 24f, 138f, w - 48f, 30f);
+            PaperUI.Icon(card, "插图", IllustrationFor(o), cx, 238f, 150f);
+            if (!curse) PaperUI.Icon(card, "效果", PaperUI.UI("Effects/" + EffectKey(o.Build)), cx + 62f, 288f, 58f);
+            PaperUI.Txt(card, "名字", o.Name, 44, curse ? PaperUI.Red : PaperUI.Ink, false, TextAnchor.MiddleCenter, 0f, 320f, w, 58f);
+            PaperUI.Img(card, "说明底", PaperUI.Prim("card_fill"), PaperUI.Alpha(PaperUI.Paper, 0.82f), 40f, 386f, w - 80f, 144f, Image.Type.Sliced);
+            PaperUI.Para(card, "说明", o.Description, 22, 15, PaperUI.Ink, TextAnchor.MiddleCenter, 54f, 394f, w - 108f, 128f);
+
+            // 新词条：右上角斜贴 NEW
+            if (isNew)
             {
-                PaperUI.Img(card, "红边 2", PaperUI.Prim("card_line"), PaperUI.Red, 1f, 1f, w - 2f, h - 2f, Image.Type.Sliced);
-                PaperUI.Img(card, "红色虚线", PaperUI.UI("Prims/stitch"), PaperUI.Alpha(PaperUI.Red, 0.6f), -6f, -6f, w + 12f, h + 12f, Image.Type.Tiled).fillCenter = false;
+                Image stamp = PaperUI.Img(card, "NEW", PaperUI.UI("Card/new"), Color.white, 0f, 0f, 132f, 36f);
+                PaperUI.LocalCenter(stamp.rectTransform, w - 58f, 14f, 132f, 36f);
+                stamp.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -10f);
             }
 
-            // 键帽 + 标签
-            PaperUI.Keycap(card, (index + 1).ToString(), 24f, 24f, 40f, true, 44f);
-            string owner = BuildIds.OwnerName(o.Build);
-            string tag = curse ? "代价" : (o.FromLevel <= 0 ? "新词条 · " : "强化 · ") + owner;
-            Color tagFill = curse ? PaperUI.Red : (o.FromLevel <= 0 ? PaperUI.Gold : PaperUI.Paper2);
-            Text probe = PaperUI.Txt(card, "量宽", tag, 17, PaperUI.Ink, false, TextAnchor.MiddleCenter, 0f, 0f, 10f, 10f);
-            float tw = Mathf.Clamp(probe.preferredWidth + 36f, 96f, 230f);
-            Destroy(probe.gameObject);
-            RectTransform tagRt = PaperUI.Card(card, "标签", w - 24f - tw, 28f, tw, 34f, tagFill, PaperUI.Ink, false);
-            PaperUI.Txt(tagRt, "字", tag, 17, curse ? PaperUI.Paper : PaperUI.Ink, false, TextAnchor.MiddleCenter, 0f, 0f, tw, 34f);
-
-            // 插图：归属武器 / 代价图标 + 效果小徽章
-            RectTransform art = PaperUI.Circle(card, "插图底", cx, 186f, 192f, curse ? PaperUI.RedLight : PaperUI.Paper2, PaperUI.Ink);
-            PaperUI.Img(art, "内圈虚线", PaperUI.Prim("circle_dash"), PaperUI.Kraft, 12f, 12f, 168f, 168f);
-            PaperUI.Icon(art, "插图", IllustrationFor(o), 96f, 92f, 124f);
-            if (!curse)
-            {
-                Sprite badge = PaperUI.UI("Effects/" + EffectKey(o.Build));
-                PaperUI.Icon(art, "效果", badge, 158f, 156f, 60f);
-            }
-
-            // 名字
-            PaperUI.Txt(card, "名字", o.Name, 46, curse ? PaperUI.Red : PaperUI.Ink, false, TextAnchor.MiddleCenter, 0f, 304f, w, 64f);
-
-            // 等级：文字 + 圆点
-            string lv = curse ? "代价 " + o.FromLevel + " → " + o.ToLevel + " 层" : "Lv " + o.FromLevel + " → " + o.ToLevel;
-            int max = curse || _ctx == null ? 0 : Mathf.Min(8, _ctx.Progression.MaxLevel(o.Build));
-            Text lvText = PaperUI.Txt(card, "等级", lv, 21, PaperUI.Ink2, !curse, TextAnchor.MiddleLeft, 0f, 364f, 200f, 30f);
-            float textW = lvText.preferredWidth;
-            const float pip = 18f, pipGap = 6f;
-            float total = textW + (max > 0 ? 14f + max * pip + (max - 1) * pipGap : 0f);
-            float lx = cx - total * 0.5f;
-            PaperUI.Local(lvText.rectTransform, lx, 364f, textW + 4f, 30f);
-            for (int k = 0; k < max; k++)
-            {
-                float px = lx + textW + 14f + k * (pip + pipGap) + pip * 0.5f;
-                Color fill = k < o.ToLevel ? (k < o.FromLevel ? PaperUI.Gold2 : PaperUI.Gold) : PaperUI.Track;
-                PaperUI.Circle(card, "等级点 " + (k + 1), px, 379f, pip, fill, PaperUI.Ink);
-            }
-
-            PaperUI.DashLine(card, "分隔线", PaperUI.Kraft, 40f, 414f, w - 80f);
-            PaperUI.Para(card, "说明", o.Description, 23, 16, PaperUI.Ink2, TextAnchor.UpperCenter, 30f, 432f, w - 60f, on ? 76f : 104f);
+            // 数字键帽贴在左上角
+            PaperUI.Keycap(card, (index + 1).ToString(), -10f, -12f, 40f, true, 44f);
 
             if (on)
             {
-                RectTransform btn = PaperUI.Card(card, "确认", cx - 96f, h - 44f, 192f, 54f, PaperUI.Ink, PaperUI.Ink, true);
+                RectTransform btn = PaperUI.Card(card, "确认", cx - 96f, h - 24f, 192f, 54f, PaperUI.Ink, PaperUI.Ink, true);
                 PaperUI.Txt(btn, "字", "选这个", 25, PaperUI.Paper, false, TextAnchor.MiddleLeft, 20f, 0f, 100f, 54f);
                 PaperUI.Keycap(btn, "Space", 112f, 11f, 32f, false, 64f);
             }
 
             // 整张卡：悬停高亮、点击选择
-            paper.raycastTarget = true;
+            frame.raycastTarget = true;
             int idx = index;
-            PaperUI.Click(paper, () => Choose(idx), false);
-            var trigger = paper.gameObject.AddComponent<EventTrigger>();
+            PaperUI.Click(frame, () => Choose(idx), false);
+            var trigger = frame.gameObject.AddComponent<EventTrigger>();
             var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
             enter.callback.AddListener(_ => SetHighlight(idx));
             trigger.triggers.Add(enter);

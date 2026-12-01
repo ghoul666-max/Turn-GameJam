@@ -133,15 +133,24 @@ namespace Turn.Core
         public float Damage = 30f;
         public float Radius = 0.66f;
         public float Range = 22.5f;
-        /// <summary>玩家击杀累计成长：每段击杀增加基础尺寸比例，最终尺寸倍率封顶；本局保留。</summary>
-        public int KillsPerSizeStep = 5;
-        public float SizePerKillStep = 0.01f;
-        public float MaxSizeMultiplier = 5f;
+        /// <summary>玩家击杀累计成长：每段击杀增加基础尺寸比例，最终尺寸倍率封顶；本局保留。
+        /// 12/01 调整：每 4 杀 +2%（约 200 杀 ×2、400 杀 ×3 封顶）；原来每 3 杀 +2%、上限 ×5，后期箭宽接近半个屏幕。</summary>
+        public int KillsPerSizeStep = 4;
+        public float SizePerKillStep = 0.02f;
+        public float MaxSizeMultiplier = 3f;
         public float SwordWaveRangeMultiplier = 3f;
         /// <summary>已废弃（11/29：弩箭无限穿透）：不再读取，字段保留只为兼容旧存档 / 测试。</summary>
         public int Pierce = 3;
-        /// <summary>每穿透一个敌人伤害衰减比例。</summary>
-        public float PierceFalloff = 0.25f;
+        /// <summary>每穿透一个敌人伤害衰减比例（12/01：0.25 → 0.10）。</summary>
+        public float PierceFalloff = 0.1f;
+        /// <summary>穿透衰减的下限：伤害最低保留原伤害的这个比例（12/01，0.2 = 20%，约第 16 只以后不再降）。</summary>
+        public float MinPierceDamage = 0.2f;
+        /// <summary>翻滚瞬间：拉扯身后多远以内的怪物（单位，以玩家为圆心）。</summary>
+        public float PullRange = 10f;
+        /// <summary>翻滚瞬间：每只怪朝延长线横向最多移动多少（单位）；离线更近的直接拉到线上。</summary>
+        public float PullDistance = 4f;
+        /// <summary>引导索敌夹角（度）：翻滚反方向左右这么多度以内的怪物优先。</summary>
+        public float PreferAngle = 35f;
         /// <summary>击退距离（单位）。</summary>
         public float Knockback = 2.5f;
         /// <summary>已废弃（11/29 删除钉墙设定）：不再读取，字段保留只为兼容旧存档 / 测试。</summary>
@@ -583,6 +592,30 @@ namespace Turn.Core
         public float BossHpMultiplier = 2f;
         public float NormalChaseSpeedMultiplier = .85f;
         public int BossXp = 20;
+
+        // 12/01 敌弹视觉判定优化（预警 = 判定）
+        /// <summary>敌方弹幕出生保护（秒）：这段时间内从小放大出现、不造成伤害，避免贴脸刷出。</summary>
+        public float EnemyBulletArmTime = 0.12f;
+        /// <summary>回到常态空间时，清掉玩家身边这么远内的敌方弹幕（0 = 不清）。</summary>
+        public float ExitClearRadius = 1.5f;
+        /// <summary>毒潭生成后这么久才开始伤害（展开过程）。</summary>
+        public float PoolArmTime = 0.3f;
+        /// <summary>毒潭最后这么久不再伤害（消退过程，外圈变虚线）。</summary>
+        public float PoolFadeTime = 0.5f;
+
+        /// <summary>激光判定半宽（精英 / Boss 按体型放大）。模拟层判定和表现层预警带共用，保证「预警 = 判定」。</summary>
+        public float LaserHalfWidth(float monsterRadius)
+        {
+            return Math.Max(0f, LaserWidth) * Math.Max(1f, monsterRadius / Math.Max(0.1f, Radius));
+        }
+
+        /// <summary>毒潭是否在伤害阶段（展开 PoolArmTime 之后、最后 PoolFadeTime 之前）。表现层按它画实线 / 虚线外圈。</summary>
+        public bool PoolArmed(PoisonPool pool)
+        {
+            if (pool == null) return false;
+            float age = pool.Duration - pool.TimeLeft;
+            return age >= Math.Max(0f, PoolArmTime) && pool.TimeLeft > Math.Max(0f, PoolFadeTime);
+        }
     }
 
     // ---------------- 新策划案：词条与宝箱 ----------------
@@ -999,6 +1032,10 @@ namespace Turn.Core
         /// <summary>WeaponSystem 写（生成时）、ProjectileSystem 递减：碰到遮挡物 / 地图边缘还能反弹几次（扑克牌爱心弹）。</summary>
         public int BouncesLeft;
         /// <summary>WeaponSystem 写（生成时）：追踪转向速度（弧度 / 秒，0 = 不追踪）与索敌半径（扑克牌爱心弹）。</summary>
+        /// <summary>敌方弹幕：出生保护剩余时间（&gt; 0 时不造成伤害，表现层按它做放大出现）。12/01</summary>
+        public float ArmLeft;
+        /// <summary>敌方弹幕：出生保护总时长（表现层算放大进度用）。12/01</summary>
+        public float ArmTime;
         public float HomingTurnRate;
         public float HomingRange;
         /// <summary>ProjectileSystem 写：当前追踪的目标与重新索敌倒计时。</summary>

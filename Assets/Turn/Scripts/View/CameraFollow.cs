@@ -225,8 +225,8 @@ namespace Turn.View
             if (target != null)
             {
                 Vector3 goal = Clamp(Goal(s), s);
-                // 游戏暂停（F1 面板）时也要能预览：用现实时间
-                float dt = Time.timeScale > 0.01f ? Time.deltaTime : Time.unscaledDeltaTime;
+                // 游戏暂停（F1 面板）时也要能预览：用现实时间。相机跟的是玩家：用「玩家时间」（12/01：亚空间里玩家照常，相机不能落后）
+                float dt = Time.timeScale > 0.01f ? PlayerClock.DeltaTime : Time.unscaledDeltaTime;
                 _focus = _hasFocus && !s.hardFollow ? Vector3.Lerp(_focus, goal, 1f - Mathf.Exp(-s.sharpness * dt)) : goal;
                 _hasFocus = true;
             }

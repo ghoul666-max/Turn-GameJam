@@ -47,17 +47,24 @@ namespace Turn.View
         private readonly List<SpriteRenderer> _drones = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _anchors = new List<SpriteRenderer>();
         private readonly List<SpriteRenderer> _stars = new List<SpriteRenderer>();
+        private readonly List<SpriteRenderer> _groundSpears = new List<SpriteRenderer>();
         /// <summary>手里剑（11/29）：追踪锁定标识（在外的每枚手里剑一个，贴在它当前锁定的敌人身上）。</summary>
         private readonly List<SpriteRenderer> _locks = new List<SpriteRenderer>();
         /// <summary>手里剑（11/29）：环绕守护范围的淡青底圈。</summary>
         private SpriteRenderer _orbitRing;
         private static readonly Color ShurikenGlow = new Color(0.62f, 0.95f, 1f, 0.95f);
+        /// <summary>12/01 美术贴图（WeaponArt）的世界尺寸：环绕 / 抛出的手里剑直径，插在地上的长矛长度。</summary>
+        private const float ShurikenOrbitSize = 0.36f;
+        private const float ShurikenThrownSize = 0.44f;
+        private const float GroundSpearLength = 1f;
         private readonly List<SpriteRenderer> _rifts = new List<SpriteRenderer>();
         private readonly List<LineRenderer> _trails = new List<LineRenderer>();
         private LineRenderer _cursorLine;
         private TextMesh _handLabel;
         private string _handText;
         private readonly Dictionary<int, SpriteRenderer> _chests = new Dictionary<int, SpriteRenderer>();
+        private readonly Dictionary<int, int> _chestRanks = new Dictionary<int, int>();
+        private readonly List<OpenedChest> _openedChests = new List<OpenedChest>();
         private readonly Dictionary<int, SpriteRenderer> _healthPacks = new Dictionary<int, SpriteRenderer>();
         private readonly HashSet<int> _seen = new HashSet<int>();
         private readonly List<int> _stale = new List<int>();
@@ -93,6 +100,7 @@ namespace Turn.View
             ctx.Events.Subscribe<PalmStrikeEvent>(OnPalmStrike);
             ctx.Events.Subscribe<PalmSkyFellEvent>(OnPalmSky);
             ctx.Events.Subscribe<GravityPulledEvent>(OnGravityPull);
+            ctx.Events.Subscribe<CrossbowLureEvent>(OnCrossbowLure);
             ctx.Events.Subscribe<GravityBlastEvent>(OnGravityBlast);
             ctx.Events.Subscribe<AnchorSlashedEvent>(OnAnchorSlash);
             ctx.Events.Subscribe<DronesChangedEvent>(OnDronesChanged);
@@ -130,6 +138,7 @@ namespace Turn.View
                 _ctx.Events.Unsubscribe<PalmStrikeEvent>(OnPalmStrike);
                 _ctx.Events.Unsubscribe<PalmSkyFellEvent>(OnPalmSky);
                 _ctx.Events.Unsubscribe<GravityPulledEvent>(OnGravityPull);
+                _ctx.Events.Unsubscribe<CrossbowLureEvent>(OnCrossbowLure);
                 _ctx.Events.Unsubscribe<GravityBlastEvent>(OnGravityBlast);
                 _ctx.Events.Unsubscribe<AnchorSlashedEvent>(OnAnchorSlash);
                 _ctx.Events.Unsubscribe<DronesChangedEvent>(OnDronesChanged);
@@ -157,6 +166,9 @@ namespace Turn.View
             _blasts = 0;
             foreach (KeyValuePair<int, SpriteRenderer> pair in _chests) if (pair.Value != null) Destroy(pair.Value.gameObject);
             _chests.Clear();
+            _chestRanks.Clear();
+            for (int i = 0; i < _openedChests.Count; i++) if (_openedChests[i].Renderer != null) Destroy(_openedChests[i].Renderer.gameObject);
+            _openedChests.Clear();
             foreach (KeyValuePair<int, SpriteRenderer> pair in _healthPacks) if (pair.Value != null) Destroy(pair.Value.gameObject);
             _healthPacks.Clear();
             SetCount(_puddles, 0, null, 0);
@@ -164,6 +176,7 @@ namespace Turn.View
             SetCount(_drones, 0, null, 0);
             SetCount(_anchors, 0, null, 0);
             SetCount(_stars, 0, null, 0);
+            SetCount(_groundSpears, 0, null, 0);
             SetCount(_locks, 0, null, 0);
             if (_orbitRing != null) _orbitRing.enabled = false;
             SetCount(_rifts, 0, null, 0);
@@ -229,38 +242,134 @@ namespace Turn.View
             }
         }
 
+        // ---------------- 宝箱（12/01：美术「宝箱.png」，Resources/Chest） ----------------
+        // chest_{gold|silver|dark}_{0 关 / 1 半开 / 2 全开}：Boss 掉金箱、精英掉银箱、其它等级暗箱。
+        // 贴图 PPU = 图宽（宽 = 1 单位）、锚点在箱底中心；倾斜相机时和玩家 / 怪物一样立起来。
+        // 玩家走近时箱盖先半开、再全开（只是表现，真正打开还是 ExperienceSystem 贴上去才开）；
+        // 打开后保持全开、放大淡出（按现实时间，三选一暂停时也会播完）。没导入贴图时退回原来的色块。
+
+        /// <summary>宝箱在世界里的宽度（单位）：金 / 银 / 暗。</summary>
+        private const float ChestGoldWidth = 1.2f;
+        private const float ChestSilverWidth = 0.95f;
+        private const float ChestDarkWidth = 0.8f;
+        /// <summary>玩家离宝箱多近时箱盖半开 / 全开。</summary>
+        private const float ChestPeekRange = 2.6f;
+        private const float ChestOpenRange = 1.7f;
+        /// <summary>打开后放大淡出的时长（现实时间）。</summary>
+        private const float ChestVanishTime = 0.45f;
+
+        private struct OpenedChest
+        {
+            public SpriteRenderer Renderer;
+            public float Start;
+            public float Width;
+            public Vec2 Position;
+        }
+
+        private static readonly Dictionary<string, Sprite> ChestSprites = new Dictionary<string, Sprite>();
+
+        private static string ChestTier(int rank) { return rank >= 2 ? "gold" : rank == 1 ? "silver" : "dark"; }
+
+        private static float ChestWidth(int rank) { return rank >= 2 ? ChestGoldWidth : rank == 1 ? ChestSilverWidth : ChestDarkWidth; }
+
+        private static Sprite ChestSprite(int rank, int frame)
+        {
+            string key = "Chest/chest_" + ChestTier(rank) + "_" + frame;
+            Sprite s;
+            if (ChestSprites.TryGetValue(key, out s)) return s;
+            s = Resources.Load<Sprite>(key);
+            ChestSprites[key] = s;
+            return s;
+        }
+
+        /// <summary>摆宝箱：底边中心在地面上的位置；倾斜相机时立起来（和 StandUpSprite 同一套姿态）。</summary>
+        private static void PlaceChest(SpriteRenderer r, Vec2 position, float width)
+        {
+            bool stand = CameraRig.Standing;
+            Vector3 p = ViewMath.ToWorld(position);
+            if (stand) p.z -= CameraRig.Lift;
+            r.transform.position = p;
+            r.transform.rotation = stand ? CameraRig.Stand : Quaternion.identity;
+            r.transform.localScale = new Vector3(width, width * (stand ? CameraRig.Stretch : 1f), 1f);
+            r.sortingOrder = stand ? ViewMath.MonsterOrder : ViewMath.OrbOrder + 1;
+        }
+
         private void SyncChests()
         {
             _seen.Clear();
             IReadOnlyList<ChestEntity> list = _ctx.Experience.Chests;
+            Vec2 player = _ctx.Player.State.Position;
             for (int i = 0; i < list.Count; i++)
             {
                 ChestEntity chest = list[i];
                 if (!chest.Alive) continue;
                 _seen.Add(chest.Id);
+                Sprite closed = ChestSprite(chest.Rank, 0);
                 SpriteRenderer r;
                 if (!_chests.TryGetValue(chest.Id, out r) || r == null)
                 {
-                    r = NewSprite("Chest_" + chest.Id, Square(), ViewMath.OrbOrder + 1);
-                    r.color = chest.Rank >= 2 ? new Color(1f, 0.35f, 0.25f, 1f) : new Color(1f, 0.82f, 0.2f, 1f);
+                    r = NewSprite("Chest_" + chest.Id, closed != null ? closed : Square(), ViewMath.OrbOrder + 1);
+                    r.color = closed != null ? Color.white
+                        : chest.Rank >= 2 ? new Color(1f, 0.35f, 0.25f, 1f) : new Color(1f, 0.82f, 0.2f, 1f);
                     _chests[chest.Id] = r;
+                    _chestRanks[chest.Id] = chest.Rank;
                 }
-                float bob = Mathf.Sin(Time.time * 4f + chest.Id) * 0.06f;
-                r.transform.position = ViewMath.ToWorld(chest.Position) + new Vector3(0f, bob, 0f);
-                float size = chest.Rank >= 2 ? 0.75f : 0.55f;
-                r.transform.localScale = new Vector3(size, size * 0.8f, 1f);
+                if (closed == null)
+                {
+                    // 没导入贴图：原来的色块
+                    float bob = Mathf.Sin(Time.time * 4f + chest.Id) * 0.06f;
+                    r.transform.position = ViewMath.ToWorld(chest.Position) + new Vector3(0f, bob, 0f);
+                    float size = chest.Rank >= 2 ? 0.75f : 0.55f;
+                    r.transform.localScale = new Vector3(size, size * 0.8f, 1f);
+                    continue;
+                }
+                float dx = chest.Position.X - player.X, dy = chest.Position.Y - player.Y;
+                float d = Mathf.Sqrt(dx * dx + dy * dy);
+                int frame = d < ChestOpenRange ? 2 : d < ChestPeekRange ? 1 : 0;
+                Sprite s = ChestSprite(chest.Rank, frame);
+                r.sprite = s != null ? s : closed;
+                PlaceChest(r, chest.Position, ChestWidth(chest.Rank));
             }
             _stale.Clear();
             foreach (KeyValuePair<int, SpriteRenderer> pair in _chests) if (!_seen.Contains(pair.Key)) _stale.Add(pair.Key);
             for (int i = 0; i < _stale.Count; i++)
             {
-                SpriteRenderer r = _chests[_stale[i]];
+                int id = _stale[i];
+                SpriteRenderer r = _chests[id];
+                int rank;
+                if (!_chestRanks.TryGetValue(id, out rank)) rank = 1;
+                Sprite open = ChestSprite(rank, 2);
                 if (r != null)
                 {
-                    // 打开：放大淡出
-                    AddFx(r.gameObject, r, null, 0.35f, false, r.color, r.transform.localScale.x, r.transform.localScale.x * 2f);
+                    if (open != null)
+                    {
+                        // 打开：保持全开，放大淡出（现实时间）
+                        r.sprite = open;
+                        Vector3 p = r.transform.position;
+                        _openedChests.Add(new OpenedChest { Renderer = r, Start = Time.unscaledTime, Width = ChestWidth(rank), Position = new Vec2(p.x, p.y) });
+                    }
+                    else
+                    {
+                        // 打开：放大淡出
+                        AddFx(r.gameObject, r, null, 0.35f, false, r.color, r.transform.localScale.x, r.transform.localScale.x * 2f);
+                    }
                 }
-                _chests.Remove(_stale[i]);
+                _chests.Remove(id);
+                _chestRanks.Remove(id);
+            }
+
+            for (int i = _openedChests.Count - 1; i >= 0; i--)
+            {
+                OpenedChest c = _openedChests[i];
+                float k = (Time.unscaledTime - c.Start) / ChestVanishTime;
+                if (c.Renderer == null || k >= 1f)
+                {
+                    if (c.Renderer != null) Destroy(c.Renderer.gameObject);
+                    _openedChests.RemoveAt(i);
+                    continue;
+                }
+                PlaceChest(c.Renderer, c.Position, c.Width * (1f + 0.2f * k));
+                c.Renderer.color = new Color(1f, 1f, 1f, 1f - k * k);
             }
         }
 
@@ -341,16 +450,19 @@ namespace Turn.View
             }
         }
 
-        /// <summary>手里剑（旋转的小方块）、梅花裂隙（随剩余时间变淡的圆）、剑痕（线段）、光标轨迹（折线）。</summary>
+        /// <summary>手里剑（12/01 起是美术贴图，没导入时是旋转的小方块）、插在地上的长矛（贴图，没导入时是线段）、梅花裂隙（随剩余时间变淡的圆）、剑痕（线段）、光标轨迹（折线）。</summary>
         private void SyncFields()
         {
             IReadOnlyList<WeaponField> fields = _ctx.Weapons.Fields;
-            int stars = 0, rifts = 0, trails = 0, locks = 0, orbiting = 0;
+            int stars = 0, rifts = 0, trails = 0, locks = 0, orbiting = 0, groundSpears = 0;
+            Sprite starArt = WeaponArt.Shuriken;
+            Sprite spearArt = WeaponArt.Spear;
             float guard = 0f;
             for (int i = 0; i < fields.Count; i++)
             {
                 WeaponFieldKind k = fields[i].Kind;
                 if (k == WeaponFieldKind.Rift) rifts++;
+                else if (k == WeaponFieldKind.GroundSpear && spearArt != null) groundSpears++;
                 else if (k == WeaponFieldKind.SwordTrail || k == WeaponFieldKind.GroundSpear) trails++;
                 else
                 {
@@ -359,13 +471,14 @@ namespace Turn.View
                     if (k == WeaponFieldKind.OrbitShuriken) { orbiting++; guard = fields[i].Radius; }
                 }
             }
-            SetCount(_stars, stars, "Shuriken", ViewMath.PlayerOrder + 1, Square());
+            SetCount(_stars, stars, "Shuriken", ViewMath.PlayerOrder + 1, starArt != null ? starArt : Square());
+            SetCount(_groundSpears, groundSpears, "GroundSpear", ViewMath.ShadowOrder + 2, spearArt);
             SetCount(_locks, locks, "ShurikenLock", ViewMath.VfxOrder + 2, Square());
             SyncOrbitRing(orbiting, guard);
             int li = 0;
             SetCount(_rifts, rifts, "Rift", ViewMath.ShadowOrder - 2, Eye());
             SetLineCount(_trails, trails);
-            int si = 0, ri = 0, ti = 0;
+            int si = 0, ri = 0, ti = 0, gi = 0;
             Color sc = ViewMath.WeaponColor(WeaponKind.Shuriken);
             Color rc = new Color(0.45f, 0.95f, 0.55f, 1f);
             Color tc = ViewMath.WeaponColor(WeaponKind.Sword);
@@ -379,6 +492,21 @@ namespace Turn.View
                     float aspect = Mathf.Max(0.01f, _ctx.Config.Arsenal.Poker.ClubAspectRatio);
                     r.transform.localScale = new Vector3(f.Radius * 2f, f.Radius * 2f * aspect, 1f);
                     r.color = new Color(1f, 1f, 1f, 0.75f + 0.25f * f.Life);
+                }
+                else if (f.Kind == WeaponFieldKind.GroundSpear && spearArt != null)
+                {
+                    // 12/01：插在地上的长矛（怪物死亡处）换成美术贴图：矛尖扎在 Position，矛杆斜向 End 那边
+                    SpriteRenderer r = _groundSpears[gi++];
+                    Vector3 tip = ViewMath.ToWorld(f.Position);
+                    Vector3 d = ViewMath.ToWorld(f.End) - tip;
+                    d.z = 0f;
+                    if (d.sqrMagnitude < 0.0001f) d = Vector3.up;
+                    d.Normalize();
+                    r.sprite = spearArt;
+                    r.transform.position = tip + d * (GroundSpearLength * 0.5f);
+                    r.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(-d.y, -d.x) * Mathf.Rad2Deg);
+                    r.transform.localScale = new Vector3(GroundSpearLength, GroundSpearLength, 1f);
+                    r.color = Color.white;
                 }
                 else if (f.Kind == WeaponFieldKind.SwordTrail || f.Kind == WeaponFieldKind.GroundSpear)
                 {
@@ -395,9 +523,20 @@ namespace Turn.View
                     SpriteRenderer r = _stars[si++];
                     r.transform.position = ViewMath.ToWorld(f.Position);
                     r.transform.rotation = Quaternion.Euler(0f, 0f, Time.time * 720f + i * 17f);
-                    r.transform.localScale = Vector3.one * (f.Kind == WeaponFieldKind.OrbitShuriken ? 0.3f : 0.36f);
-                    // 在外追踪的手里剑：追踪计数越满越亮（Life = 计数 / 上限）
-                    r.color = f.Kind == WeaponFieldKind.OrbitShuriken ? Color.Lerp(sc, Color.white, 0.4f) : Color.Lerp(sc, ShurikenGlow, f.Life);
+                    bool orbit = f.Kind == WeaponFieldKind.OrbitShuriken;
+                    if (starArt != null)
+                    {
+                        // 12/01 美术贴图：不再染武器色；在外追踪的手里剑追踪计数越满越偏青亮（Life = 计数 / 上限）
+                        r.sprite = starArt;
+                        r.transform.localScale = Vector3.one * (orbit ? ShurikenOrbitSize : ShurikenThrownSize);
+                        r.color = orbit ? Color.white : Color.Lerp(Color.white, ShurikenGlow, f.Life * 0.6f);
+                    }
+                    else
+                    {
+                        r.transform.localScale = Vector3.one * (orbit ? 0.3f : 0.36f);
+                        // 在外追踪的手里剑：追踪计数越满越亮（Life = 计数 / 上限）
+                        r.color = orbit ? Color.Lerp(sc, Color.white, 0.4f) : Color.Lerp(sc, ShurikenGlow, f.Life);
+                    }
                     if (f.Kind == WeaponFieldKind.Shuriken && (f.End - f.Position).SqrMagnitude > 0.0001f && li < _locks.Count)
                     {
                         // SJ-04 追踪锁定标识：小方块转 45° 当准星，轻微闪烁
@@ -800,6 +939,7 @@ namespace Turn.View
         {
             Color c = new Color(1f, 0.15f, 0.15f, 1f);
             LineRenderer line = NewLine("SniperLaser", Mathf.Max(0.08f, evt.Width * 2f), c, false);
+            if (ThreatView.Current.keepColorInSubspace) SubspaceView.KeepColor(line.gameObject, false); // 12/01：怪物弹幕在亚空间里不褪色（程序A）
             line.positionCount = 2;
             line.SetPosition(0, ViewMath.ToWorld(evt.Origin));
             line.SetPosition(1, ViewMath.ToWorld(evt.Origin + evt.Direction * evt.Range));
@@ -834,6 +974,27 @@ namespace Turn.View
             fx.Age = -evt.Delay; // 第二段延迟落下
         }
 
+
+        /// <summary>弩（12/01）：翻滚瞬间沿翻滚反方向画一条半透明引导带 + 一条亮线（怪被拉到这条线上），淡出。</summary>
+        private void OnCrossbowLure(CrossbowLureEvent evt)
+        {
+            Color c = ViewMath.WeaponColor(WeaponKind.Crossbow);
+            float length = Mathf.Max(1f, evt.Length);
+            Vector3 from = ViewMath.ToWorld(evt.Origin);
+            Vector3 to = ViewMath.ToWorld(evt.Origin + evt.Direction * length);
+
+            LineRenderer band = NewLine("CrossbowLure", 1.6f, new Color(c.r, c.g, c.b, 0.35f), true);
+            band.positionCount = 2;
+            band.SetPosition(0, from);
+            band.SetPosition(1, to);
+            AddFx(band.gameObject, null, band, 0.45f, true, new Color(c.r, c.g, c.b, 0.35f), 1f, 1f);
+
+            LineRenderer core = NewLine("CrossbowLureCore", 0.12f, new Color(1f, 1f, 0.9f, 0.95f), true);
+            core.positionCount = 2;
+            core.SetPosition(0, from);
+            core.SetPosition(1, to);
+            AddFx(core.gameObject, null, core, 0.6f, true, new Color(1f, 1f, 0.9f, 0.95f), 1f, 1f);
+        }
 
         private void OnGravityPull(GravityPulledEvent evt)
         {

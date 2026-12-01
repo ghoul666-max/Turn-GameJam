@@ -60,7 +60,7 @@ namespace Turn.View
         private bool _selectFromTitle;
 
         [Header("调试快捷键（发布前取消勾选）")]
-        [Tooltip("F3 立刻通过本关 / F4 无敌开关 / F5 游戏速度 1× → 2× → 4× / F6 换主武器（换成下一把，跳过已下架的；调试用，不检查解锁）")]
+        [Tooltip("F3 立刻通过本关 / F4 无敌开关 / F5 游戏速度 1× → 2× → 4× / F6 换主武器（换成下一把，跳过已下架和还没实现的；调试用）")]
         [SerializeField] private bool debugShortcuts = true;
         private bool _godMode;
         private float _debugSpeed = 1f;
@@ -89,15 +89,13 @@ namespace Turn.View
         private TurnAudio _audio;
         private SubspaceView _subspaceView;
         private CombatFxView _combatFx;
+        private ThreatView _threatView;
 
         // 关卡（一关 = 一组位面）：第一关 = Inspector 里开局位面所在的组；每关都是全新的一局（等级 / 词条 / 怪物全部清空）
         private PlanePairId _firstPair;
         private PlanePairId _levelPair;
         private bool _levelChosen;
         private bool _resultShown;
-        // 武器解锁（11/27）：这一局是否已经记过「完成 1 局」，以及结算界面上的新解锁提示
-        private bool _runCounted;
-        private string _unlockMessage = "";
         // 全程统计（胜利结算用，只累计已通过的关）
         private float _totalTime;
         private int _totalKills;
@@ -144,6 +142,9 @@ namespace Turn.View
             // 战斗特效（水渍 / 毒潭 / 宝箱 / 爆发）：没有手动挂就自动挂一个
             _combatFx = GetComponent<CombatFxView>();
             if (_combatFx == null) _combatFx = gameObject.AddComponent<CombatFxView>();
+            // 12/01 敌弹视觉判定：受击圈、激光 / 冲锋预警带、毒潭外圈、命中反馈、判定显示（程序A）
+            _threatView = GetComponent<ThreatView>();
+            if (_threatView == null) _threatView = gameObject.AddComponent<ThreatView>();
 
             // 过关翻页过场：没有手动挂就自动挂一个
             _pageTurn = GetComponent<PageTurnView>();
@@ -197,7 +198,7 @@ namespace Turn.View
             {
                 _debugSpeed = _debugSpeed >= 4f ? 1f : _debugSpeed * 2f;
             }
-            if (TurnInput.DebugNextWeaponPressed) EquipNextUnlockedWeapon();
+            if (TurnInput.DebugNextWeaponPressed) EquipNextWeapon();
             bool blocked = (_flow != null && _flow.IsTitleOpen) || (_pageTurn != null && _pageTurn.IsPlaying);
             if (TurnInput.DebugSkipLevelPressed && !blocked) _ctx.Session.DebugClearLevel();
         }
@@ -215,7 +216,7 @@ namespace Turn.View
         /// <summary>
         /// F6 调试换武器：方案 A 立刻互换两把主武器（等于不翻滚手动切换）；方案 B 按顺序换成下一把已实现的主武器。亚空间里 Equip 会拒绝。
         /// </summary>
-        private void EquipNextUnlockedWeapon()
+        private void EquipNextWeapon()
         {
             ILoadoutSystem loadout = _ctx.Loadout;
             if (loadout.Scheme == LoadoutScheme.DualMain)
@@ -246,6 +247,10 @@ namespace Turn.View
                 scale *= Mathf.Clamp(s, 0.05f, 1f);
             }
             if (!Mathf.Approximately(Time.timeScale, scale)) Time.timeScale = scale;
+            // 12/01：玩家表现（动画 / 转身 / 相机跟随）用的时钟 —— 亚空间里照常走，不跟着慢放
+            PlayerClock.Realtime = _ctx != null && _ctx.Config.Roll.PlayerRealtimeInSubspace;
+            PlayerClock.Speed = _debugSpeed;
+            PlayerClock.Advance();
         }
 
         private void OnGUI()
@@ -288,8 +293,8 @@ namespace Turn.View
         // 11/27：删除双主武器方案，出战固定为「1 把主武器 + 1 把副武器（可不带）」，选择页只剩两步。
         private enum SelectStep { Main, Sub }
 
-        // 选择页上的卡片顺序 = 解锁顺序（已下架的掌 / 订书机不在里面）；未解锁的显示成灰色
-        private static readonly WeaponKind[] MainChoices = WeaponKinds.UnlockOrder;
+        // 选择页上的卡片顺序（已下架的掌 / 订书机不在里面）。12/01：取消解锁机制，全部可选；只有代码里还没实现的显示成灰色
+        private static readonly WeaponKind[] MainChoices = WeaponKinds.SelectOrder;
         private static SubWeaponKind[] _subChoices;
         private static SubWeaponKind[] SubChoices
         {
@@ -297,9 +302,9 @@ namespace Turn.View
             {
                 if (_subChoices == null)
                 {
-                    _subChoices = new SubWeaponKind[SubWeaponKinds.UnlockOrder.Length + 1];
+                    _subChoices = new SubWeaponKind[SubWeaponKinds.SelectOrder.Length + 1];
                     _subChoices[0] = SubWeaponKind.None;
-                    Array.Copy(SubWeaponKinds.UnlockOrder, 0, _subChoices, 1, SubWeaponKinds.UnlockOrder.Length);
+                    Array.Copy(SubWeaponKinds.SelectOrder, 0, _subChoices, 1, SubWeaponKinds.SelectOrder.Length);
                 }
                 return _subChoices;
             }
@@ -307,19 +312,19 @@ namespace Turn.View
 
         private bool MainSelectable(WeaponKind w)
         {
-            return !WeaponKinds.IsRetired(w) && WeaponUnlocks.IsUnlocked(w) && _ctx != null && _ctx.Weapons.Supports(w);
+            return !WeaponKinds.IsRetired(w) && _ctx != null && _ctx.Weapons.Supports(w);
         }
 
         private bool SubSelectable(SubWeaponKind k)
         {
-            return WeaponUnlocks.IsUnlocked(k) && _ctx != null && _ctx.SubWeapons.Supports(k);
+            return k == SubWeaponKind.None || (!SubWeaponKinds.IsRetired(k) && _ctx != null && _ctx.SubWeapons.Supports(k));
         }
 
-        /// <summary>选中的装备没解锁 / 已下架时退回第一把可选的（主武器）/ 不带（副武器）。</summary>
-        private void ClampLoadoutToUnlocked()
+        /// <summary>选中的装备已下架 / 不在选择页里时退回第一把（主武器）/ 不带（副武器）。</summary>
+        private void ClampLoadout()
         {
-            if (WeaponKinds.IsRetired(_mainWeapon) || !WeaponUnlocks.IsUnlocked(_mainWeapon)) _mainWeapon = WeaponKinds.UnlockOrder[0];
-            if (!WeaponUnlocks.IsUnlocked(_subWeapon)) _subWeapon = SubWeaponKind.None;
+            if (WeaponKinds.IsRetired(_mainWeapon) || Array.IndexOf(WeaponKinds.SelectOrder, _mainWeapon) < 0) _mainWeapon = WeaponKinds.SelectOrder[0];
+            if (_subWeapon != SubWeaponKind.None && (SubWeaponKinds.IsRetired(_subWeapon) || Array.IndexOf(SubWeaponKinds.SelectOrder, _subWeapon) < 0)) _subWeapon = SubWeaponKind.None;
         }
 
         /// <summary>打开出战选择页的第一页（主武器）。卡片上的数值直接读这一局的配置（Inspector / F1 面板改了这里跟着变）。</summary>
@@ -327,7 +332,7 @@ namespace Turn.View
         {
             if (_flow == null || _ctx == null) return;
             _selectFromTitle = _flow.IsTitleOpen;
-            ClampLoadoutToUnlocked();
+            ClampLoadout();
             _selectStep = SelectStep.Main;
             ShowSelectStep();
         }
@@ -335,7 +340,7 @@ namespace Turn.View
         private void ShowSelectStep()
         {
             string prefix = _selectFromTitle ? "" : "换装备重开 · ";
-            int steps = WeaponUnlocks.SubCount > 0 ? 2 : 1;
+            const int steps = 2;
             if (_selectStep == SelectStep.Main)
             {
                 var cards = new FlowUI.SelectCard[MainChoices.Length];
@@ -347,12 +352,12 @@ namespace Turn.View
                     if (w == _mainWeapon) highlight = i;
                     FlowUI.SelectCard card = WeaponDetail(w);
                     card.Enabled = ok;
-                    card.LockText = ok ? null : LockedText(WeaponUnlocks.UnlockAfterRuns(w));
+                    card.LockText = ok ? null : "未实现";
                     card.Badge = ok && w == _mainWeapon ? "当前装备" : null;
                     cards[i] = card;
                 }
-                _flow.ShowSelectPage(prefix + (steps > 1 ? "第 1 / 2 步" : "出战准备"), "选择主武器",
-                    "已解锁 " + WeaponUnlocks.MainCount + " / " + MainChoices.Length, 0, steps, "选这把", cards, highlight);
+                _flow.ShowSelectPage(prefix + "第 1 / 2 步", "选择主武器",
+                    "共 " + MainChoices.Length + " 把", 0, steps, "选这把", cards, highlight);
             }
             else
             {
@@ -366,18 +371,13 @@ namespace Turn.View
                     if (k == _subWeapon) highlight = i;
                     FlowUI.SelectCard card = SubWeaponDetail(k);
                     card.Enabled = ok;
-                    card.LockText = ok ? null : LockedText(WeaponUnlocks.UnlockAfterRuns(k));
+                    card.LockText = ok ? null : "未实现";
                     card.Badge = ok && k == _subWeapon ? "当前装备" : null;
                     cards[i] = card;
                 }
                 _flow.ShowSelectPage(prefix + "第 2 / 2 步", "选择副武器",
-                    "已解锁 " + WeaponUnlocks.SubCount + " / " + SubWeaponKinds.UnlockOrder.Length, 1, 2, "选这个", cards, highlight);
+                    "共 " + SubWeaponKinds.SelectOrder.Length + " 个", 1, 2, "选这个", cards, highlight);
             }
-        }
-
-        private static string LockedText(int runs)
-        {
-            return "完成 " + runs + " 局解锁";
         }
 
         private static FlowUI.SelectStat Stat(string value, string label) { return new FlowUI.SelectStat(value, label); }
@@ -475,8 +475,10 @@ namespace Turn.View
                     card.Stats = new[] { Stat(a.Crossbow.Ammo.ToString(), "弹药"), Stat(Num(a.Crossbow.Damage), "伤害"), Stat("∞", "穿透"), roll };
                     card.Lines = new[]
                     {
-                        Line("常态", "重型弩箭无限穿透沿途所有敌人并强制击退；本局每击杀 " + a.Crossbow.KillsPerSizeStep + " 只敌人，弩箭变大一点", false),
-                        Line("翻滚", "没有爆发，冷却特别短：高频翻滚补弹、驱动副武器", true),
+                        Line("常态", "重型弩箭无限穿透并击退，每穿一只伤害 −" + Pct(a.Crossbow.PierceFalloff) + "（最低 " + Pct(a.Crossbow.MinPierceDamage) +
+                                     "）；本局每击杀 " + a.Crossbow.KillsPerSizeStep + " 只，弩箭变粗一点", false),
+                        Line("翻滚", "把身后的怪物拉到翻滚反方向的一条线上，之后的弩箭优先顺着这条线射穿；亚空间只有 " +
+                                     Num(_ctx.Roll.SubspaceDurationFor(WeaponKind.Crossbow)) + " 秒，冷却特别短", true),
                     };
                     break;
             }
@@ -559,14 +561,9 @@ namespace Turn.View
             {
                 if (index < 0 || index >= MainChoices.Length || !MainSelectable(MainChoices[index])) return;
                 _mainWeapon = MainChoices[index];
-                // 一把副武器都还没解锁（第一次打开）：不用再翻一页，直接不带副武器开局
-                if (WeaponUnlocks.SubCount > 0)
-                {
-                    _selectStep = SelectStep.Sub;
-                    ShowSelectStep();
-                    return;
-                }
-                _subWeapon = SubWeaponKind.None;
+                _selectStep = SelectStep.Sub;
+                ShowSelectStep();
+                return;
             }
             else
             {
@@ -726,13 +723,6 @@ namespace Turn.View
         private void ShowResult(bool victory)
         {
             _resultShown = true;
-            // 武器解锁：一局打到结算界面算完成 1 局（每局只记一次；从结算进选择页再退回来不会重复记）
-            if (!_runCounted)
-            {
-                _runCounted = true;
-                string unlocked = WeaponUnlocks.RegisterRunFinished();
-                _unlockMessage = unlocked.Length > 0 ? "\n\n<b>新解锁</b>：" + unlocked : "";
-            }
             if (victory) AddTotals();
             string body;
             if (victory)
@@ -748,7 +738,6 @@ namespace Turn.View
                 body = where + "\n\n存活 " + FormatTime(_ctx.Session.Time) +
                        " · 等级 " + _ctx.Progression.Level + " · 击杀 " + _ctx.Progression.Kills + " · 翻滚 " + _ctx.Roll.RollCount + " 次";
             }
-            body += _unlockMessage;
             if (_flow != null) _flow.ShowResult(victory, victory ? "胜利！" : "倒下了……", body);
             else if (hud != null) hud.SetResultText(body);
         }
@@ -825,8 +814,8 @@ namespace Turn.View
                 player.ApplyArt(artFile != null && artFile.useTuning && artFile.values != null ? artFile.values.playerArt : null);
             }
             // 出战配置 = 选择页的选择（局内不再按波次解锁）
-            // 11/27：只剩「主 + 副」方案；没解锁 / 已下架的装备退回默认（防止旧选择残留）
-            ClampLoadoutToUnlocked();
+            // 11/27：只剩「主 + 副」方案；已下架的装备退回默认（防止旧选择残留）
+            ClampLoadout();
             config.Loadout = new LoadoutConfig { Scheme = LoadoutScheme.MainAndSub, Main = _mainWeapon, SecondMain = _secondWeapon, Sub = _subWeapon };
             // 关卡：开局位面换成本关这一组的第一面（如果 Inspector 的开局位面就在这一组里，保留它，方便测试第二面）
             if (_levelChosen && PlaneIds.PairOf(config.Environment.StartPlane) != _levelPair)
@@ -834,8 +823,6 @@ namespace Turn.View
                 config.Environment.StartPlane = PlaneIds.First(_levelPair);
             }
             _resultShown = false;
-            _runCounted = false;
-            _unlockMessage = "";
             int seed = randomSeed != 0 ? randomSeed : System.Environment.TickCount;
             _ctx = TurnFactory.Create(config, seed);
             if (_mobile != null) { _mobile.ResetInput(); _mobile.Bind(_ctx); }
@@ -844,6 +831,13 @@ namespace Turn.View
             if (_subspaceView != null) _subspaceView.Bind(_ctx, cameraFollow != null ? cameraFollow.GetComponent<Camera>() : Camera.main);
             if (_environmentView != null) _environmentView.Bind(_ctx, worldBounds != null ? worldBounds.DebugLineMaterial : null);
             if (_combatFx != null) _combatFx.Bind(_ctx, worldBounds != null ? worldBounds.DebugLineMaterial : null);
+            if (_threatView != null)
+            {
+                // 敌弹视觉判定参数：面板启用且存档里有这一组时用存档，否则用默认值
+                TurnTuningFile threatFile = TurnTuningStore.Load();
+                ThreatView.ApplySettings(threatFile != null && threatFile.useTuning && threatFile.values != null ? threatFile.values.threatView : null);
+                _threatView.Bind(_ctx);
+            }
             if (_audio != null) _audio.Bind(_ctx);
             if (_flow != null)
             {
@@ -956,7 +950,12 @@ namespace Turn.View
                 return;
             }
 
-            if (TurnInput.ObstacleDebugPressed) Obstacle.ShowDebug = !Obstacle.ShowDebug;
+            if (TurnInput.ObstacleDebugPressed)
+            {
+                // F2：遮挡物判定框 + 受击 / 攻击判定圈一起开关（12/01）
+                Obstacle.ShowDebug = !Obstacle.ShowDebug;
+                ThreatView.ShowHitboxes = Obstacle.ShowDebug;
+            }
             if (debugShortcuts) HandleDebugKeys();
 
             // 退出确认（11/27）：盖在标题页上；Space / Enter 退出，Esc 取消（不认 R，避免误退）

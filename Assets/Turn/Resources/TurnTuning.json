@@ -1,7 +1,7 @@
 {
     "version": 1,
-    "revision": 639315312981843538,
-    "baseRevision": 639315312981843538,
+    "revision": 639316000000000000,
+    "baseRevision": 639316000000000000,
     "useTuning": true,
     "values": {
         "player": {
@@ -9,7 +9,10 @@
             "maxHp": 20.0,
             "radius": 0.3499999940395355,
             "hurtInvincibleTime": 0.5,
-            "gravityExitProtectionTime": 0.5
+            "gravityExitProtectionTime": 0.5,
+            "regenInterval": 2.0,
+            "regenAmount": 1.0,
+            "regenScaleWithMaxHp": true
         },
         "roll": {
             "version": 4,
@@ -28,6 +31,7 @@
             "duration": 0.20000000298023224,
             "pokerDurationMultiplier": 0.6499999761581421,
             "crossbowDurationMultiplier": 0.6499999761581421,
+            "crossbowSubspaceDuration": 0.4000000059604645,
             "distance": 0.800000011920929
         },
         "weapon": {
@@ -500,16 +504,20 @@
                 "Damage": 30.0,
                 "Radius": 0.6599999666213989,
                 "Range": 22.5,
-                "KillsPerSizeStep": 3,
+                "KillsPerSizeStep": 4,
                 "SizePerKillStep": 0.019999999552965164,
-                "MaxSizeMultiplier": 5.0,
+                "MaxSizeMultiplier": 3.0,
                 "SwordWaveRangeMultiplier": 3.0,
                 "Pierce": 3,
-                "PierceFalloff": 0.25,
+                "PierceFalloff": 0.10000000149011612,
                 "Knockback": 2.5,
                 "WallStun": 1.0,
                 "IntentBonus": 0.05000000074505806,
-                "SplashRadius": 1.2000000476837158
+                "SplashRadius": 1.2000000476837158,
+                "MinPierceDamage": 0.20000000298023224,
+                "PullRange": 10.0,
+                "PullDistance": 4.0,
+                "PreferAngle": 35.0
             },
             "Drones": {
                 "StartCount": 1,
@@ -1925,7 +1933,10 @@
             "maxHp": 20.0,
             "radius": 0.3499999940395355,
             "hurtInvincibleTime": 0.5,
-            "gravityExitProtectionTime": 0.5
+            "gravityExitProtectionTime": 0.5,
+            "regenInterval": 2.0,
+            "regenAmount": 1.0,
+            "regenScaleWithMaxHp": true
         },
         "roll": {
             "version": 4,
@@ -1944,6 +1955,7 @@
             "duration": 0.20000000298023224,
             "pokerDurationMultiplier": 0.6499999761581421,
             "crossbowDurationMultiplier": 0.6499999761581421,
+            "crossbowSubspaceDuration": 0.4000000059604645,
             "distance": 0.800000011920929
         },
         "weapon": {
@@ -2416,16 +2428,20 @@
                 "Damage": 30.0,
                 "Radius": 0.6599999666213989,
                 "Range": 22.5,
-                "KillsPerSizeStep": 5,
-                "SizePerKillStep": 0.009999999776482582,
-                "MaxSizeMultiplier": 5.0,
+                "KillsPerSizeStep": 4,
+                "SizePerKillStep": 0.019999999552965164,
+                "MaxSizeMultiplier": 3.0,
                 "SwordWaveRangeMultiplier": 3.0,
                 "Pierce": 3,
-                "PierceFalloff": 0.25,
+                "PierceFalloff": 0.10000000149011612,
                 "Knockback": 2.5,
                 "WallStun": 1.0,
                 "IntentBonus": 0.05000000074505806,
-                "SplashRadius": 1.2000000476837158
+                "SplashRadius": 1.2000000476837158,
+                "MinPierceDamage": 0.20000000298023224,
+                "PullRange": 10.0,
+                "PullDistance": 4.0,
+                "PreferAngle": 35.0
             },
             "Drones": {
                 "StartCount": 1,
