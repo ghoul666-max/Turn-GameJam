@@ -175,6 +175,7 @@ namespace Turn.View
         private AudioLowPassFilter _lowB;
         private float _subspaceTarget; // 0 = 常态，1 = 亚空间
         private float _subspaceMix;
+        private bool _musicPaused;
         private int _bossAlive;
         private float _defeatAt = -1f;
 
@@ -322,6 +323,7 @@ namespace Turn.View
             _subspaceTarget = 0f;
             _subspaceMix = 0f;
             _defeatAt = -1f;
+            ResumeMusic();
             if (_swell != null) _swell.Stop();
             PlayMusicFor(evt.Plane);
         }
@@ -334,6 +336,7 @@ namespace Turn.View
         {
             Play(playerDeath);
             _subspaceTarget = 0f;
+            ResumeMusic();
             if (defeat != null && defeat.clip != null) _defeatAt = Time.unscaledTime + defeatDelay;
         }
         private void OnShot(ShotFiredEvent evt)
@@ -366,6 +369,7 @@ namespace Turn.View
         {
             Play(subspaceEnter);
             _subspaceTarget = 1f;
+            PauseMusic();
             if (subspaceExitSwell != null && _swell != null)
             {
                 // 让渐强音的结尾正好落在回到常态那一刻
@@ -383,6 +387,22 @@ namespace Turn.View
         {
             Play(subspaceExit);
             _subspaceTarget = 0f;
+            ResumeMusic();
+        }
+
+        /// <summary>亚空间：整段背景音乐暂停（回来时从原位置续播）。</summary>
+        private void PauseMusic()
+        {
+            _musicPaused = true;
+            if (_musicA != null && _musicA.isPlaying) _musicA.Pause();
+            if (_musicB != null && _musicB.isPlaying) _musicB.Pause();
+        }
+
+        private void ResumeMusic()
+        {
+            _musicPaused = false;
+            if (_musicA != null && _musicA.clip != null) _musicA.UnPause();
+            if (_musicB != null && _musicB.clip != null) _musicB.UnPause();
         }
 
         private void OnWaveStarted(WaveStartedEvent evt) { if (evt.Wave > 1) Play(waveStart); }
@@ -507,6 +527,8 @@ namespace Turn.View
             AudioSource current = _musicOnA ? _musicA : _musicB;
             if (current.clip == clip && current.isPlaying) return;
 
+            if (_musicPaused) ResumeMusic();
+
             AudioSource next = _musicOnA ? _musicB : _musicA;
             next.clip = clip;
             next.volume = 0f;
@@ -536,11 +558,15 @@ namespace Turn.View
             _musicA.pitch = pitch;
             _musicB.pitch = pitch;
 
-            AudioSource current = _musicOnA ? _musicA : _musicB;
-            AudioSource previous = _musicOnA ? _musicB : _musicA;
-            current.volume = target * _musicFade;
-            previous.volume = target * (1f - _musicFade);
-            if (_musicFade >= 1f && previous.isPlaying) previous.Stop();
+            // 亚空间期间整段 BGM 暂停：不推进淡入淡出，避免把暂停中的曲目 Stop 掉
+            if (!_musicPaused)
+            {
+                AudioSource current = _musicOnA ? _musicA : _musicB;
+                AudioSource previous = _musicOnA ? _musicB : _musicA;
+                current.volume = target * _musicFade;
+                previous.volume = target * (1f - _musicFade);
+                if (_musicFade >= 1f && previous.isPlaying) previous.Stop();
+            }
 
             // 失败短曲（死亡音效之后延迟播放）
             if (_defeatAt >= 0f && Time.unscaledTime >= _defeatAt)

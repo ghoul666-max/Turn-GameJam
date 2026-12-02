@@ -143,7 +143,7 @@ namespace Turn.View
             var rt = (RectTransform)go.transform;
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(.5f, .5f); rt.anchoredPosition = position; rt.sizeDelta = size;
             Text text = go.GetComponent<Text>();
-            text.font = UIFont.Chinese; text.fontSize = fontSize; text.color = new Color(.96f, .94f, .9f, 1f);
+            text.font = PaperHud.CnFont; text.fontSize = fontSize; text.color = new Color(.96f, .94f, .9f, 1f);
             text.alignment = TextAnchor.MiddleCenter; text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.verticalOverflow = VerticalWrapMode.Truncate; text.raycastTarget = false;
             text.resizeTextForBestFit = true; text.resizeTextMinSize = Mathf.Min(32, fontSize); text.resizeTextMaxSize = fontSize;

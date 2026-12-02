@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using Turn.Core;
 
@@ -17,9 +18,10 @@ namespace Turn.View
     /// <summary>
     /// 遮挡物（程序A）。挂在某个位面 Root 下面的任意物体上，开局时 MapManager 按位面收集、
     /// TurnConfigReader 转成纯数据交给模拟层的 ObstacleSystem —— 之后 Root 是否被隐藏都不影响判定。
-    /// 判定形状由这里的参数决定，与美术图大小无关：美术换图后在 Scene 视图里对照 Gizmo 调 radius / size。
-    /// 物体缩放会乘进判定尺寸；旋转不生效（矩形永远是轴对齐的）。
-    /// 运行时调试：F2 或 F1 数值面板里的开关显示所有判定框（红 = 实体，黄 = 只挡人，蓝 = 只挡弹）。
+    /// 判定形状：圆 / 轴对齐矩形 / 网格（12/02 新增：按贴图 alpha 的占用格，紧贴 PNG 可见边缘）。
+    /// 物体缩放会乘进判定尺寸；旋转不生效。
+    /// 运行时调试：F2 或 F1 数值面板里的开关显示所有判定框（红 = 实体，黄 = 只挡人，蓝 = 只挡弹）；
+    /// 网格判定会用红色半透明覆盖层把占用的格子画出来。
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class Obstacle : MonoBehaviour
@@ -43,7 +45,14 @@ namespace Turn.View
         [Tooltip("判定中心相对物体位置的偏移")]
         [SerializeField] private Vector2 offset = Vector2.zero;
 
+        /// <summary>网格判定（运行时生成）：0/1 占用格，行优先，长度 _cols*_rows。</summary>
+        private byte[] _cells;
+        private int _cols;
+        private int _rows;
+
         private LineRenderer _debugLine;
+        private SpriteRenderer _debugOverlay;
+        private Texture2D _debugTexture;
         private bool _debugShown;
 
         public ObstacleKind Kind { get { return kind; } }
@@ -61,13 +70,25 @@ namespace Turn.View
             }
         }
 
-        /// <summary>编辑器工具用：一次性设置全部参数。</summary>
+        /// <summary>编辑器工具用：一次性设置圆 / 矩形参数。</summary>
         public void Configure(ObstacleKind newKind, ObstacleShape newShape, float newRadius, Vector2 newSize)
         {
             kind = newKind;
             shape = newShape;
             radius = Mathf.Max(0.05f, newRadius);
             size = newSize;
+            offset = Vector2.zero;
+            _cells = null;
+        }
+
+        /// <summary>网格判定：cells 行优先 0/1，覆盖整张贴图（宽 = 1 世界单位 × 物体缩放）。</summary>
+        public void ConfigureGrid(ObstacleKind newKind, byte[] cells, int cols, int rows)
+        {
+            kind = newKind;
+            shape = ObstacleShape.Grid;
+            _cells = cells;
+            _cols = Mathf.Max(1, cols);
+            _rows = Mathf.Max(1, rows);
             offset = Vector2.zero;
         }
 
@@ -82,6 +103,27 @@ namespace Turn.View
                 Center = ViewMath.ToVec2(center),
                 Mask = Mask,
             };
+
+            if (shape == ObstacleShape.Grid && _cells != null && _cols > 0 && _rows > 0)
+            {
+                float w = Mathf.Max(0.01f, Mathf.Abs(s.x));
+                float cell = w / _cols;
+                float h = cell * _rows;
+                SpriteRenderer self = GetComponent<SpriteRenderer>();
+                if (self != null && self.sprite != null)
+                {
+                    Vector2 b = self.sprite.bounds.center;
+                    center += new Vector2(b.x * s.x, b.y * s.y);
+                }
+
+                data.Cells = _cells;
+                data.Cols = _cols;
+                data.Rows = _rows;
+                data.CellSize = cell;
+                data.Origin = ViewMath.ToVec2(new Vector2(center.x - w * 0.5f, center.y - h * 0.5f));
+                return data;
+            }
+
             if (shape == ObstacleShape.Circle)
             {
                 data.Radius = radius * Mathf.Max(Mathf.Abs(s.x), Mathf.Abs(s.y));
@@ -110,12 +152,23 @@ namespace Turn.View
             bool want = ShowDebug;
             if (want == _debugShown) return;
             _debugShown = want;
-            if (want) BuildDebugLine();
+
+            if (want) BuildDebug();
             if (_debugLine != null) _debugLine.enabled = want;
+            if (_debugOverlay != null) _debugOverlay.enabled = want;
         }
 
-        private void BuildDebugLine()
+        private void BuildDebug()
         {
+            ObstacleData d = ToData();
+            Color c = KindColor(kind);
+
+            if (d.Shape == ObstacleShape.Grid && d.Cells != null)
+            {
+                BuildGridOverlay(d);
+                return;
+            }
+
             if (_debugLine == null)
             {
                 var go = new GameObject("ObstacleDebug");
@@ -127,13 +180,11 @@ namespace Turn.View
                 _debugLine.sortingOrder = ViewMath.ObstacleDebugOrder;
             }
             if (DebugMaterial != null) _debugLine.sharedMaterial = DebugMaterial;
-            Color c = KindColor(kind);
             _debugLine.startColor = c;
             _debugLine.endColor = c;
             _debugLine.startWidth = DebugWidth;
             _debugLine.endWidth = DebugWidth;
 
-            ObstacleData d = ToData();
             Vector3 center = ViewMath.ToWorld(d.Center);
             if (d.Shape == ObstacleShape.Circle)
             {
@@ -156,12 +207,85 @@ namespace Turn.View
             }
         }
 
+        /// <summary>网格判定：把占用的格子画成红色半透明覆盖层（F2 时可见，贴在原图上方）。</summary>
+        private void BuildGridOverlay(ObstacleData d)
+        {
+            if (_debugOverlay == null)
+            {
+                var go = new GameObject("ObstacleDebugGrid");
+                go.hideFlags = HideFlags.DontSave;
+                go.transform.SetParent(transform, false);
+                SpriteRenderer self = GetComponent<SpriteRenderer>();
+                go.transform.localPosition = self != null && self.sprite != null ? (Vector3)self.sprite.bounds.center : Vector3.zero;
+                go.transform.localScale = Vector3.one;
+                _debugOverlay = go.AddComponent<SpriteRenderer>();
+                _debugOverlay.sortingOrder = ViewMath.ObstacleDebugOrder;
+            }
+
+            if (_debugTexture == null || _debugTexture.width != d.Cols || _debugTexture.height != d.Rows)
+            {
+                if (_debugTexture != null) Destroy(_debugTexture);
+                _debugTexture = new Texture2D(d.Cols, d.Rows, TextureFormat.RGBA32, false);
+                _debugTexture.filterMode = FilterMode.Point;
+                _debugTexture.wrapMode = TextureWrapMode.Clamp;
+            }
+
+            Color on = new Color(1f, 0.2f, 0.2f, 0.35f);
+            Color off = new Color(0f, 0f, 0f, 0f);
+            for (int y = 0; y < d.Rows; y++)
+            {
+                for (int x = 0; x < d.Cols; x++)
+                {
+                    _debugTexture.SetPixel(x, y, d.Cells[y * d.Cols + x] != 0 ? on : off);
+                }
+            }
+            _debugTexture.Apply(false, false);
+
+            if (_debugOverlay.sprite == null || _debugOverlay.sprite.texture != _debugTexture)
+            {
+                _debugOverlay.sprite = Sprite.Create(_debugTexture, new Rect(0f, 0f, d.Cols, d.Rows),
+                    new Vector2(0.5f, 0.5f), d.Cols);
+            }
+            _debugOverlay.enabled = true;
+        }
+
+        private void OnDestroy()
+        {
+            if (_debugTexture != null) Destroy(_debugTexture);
+        }
+
         // ---------------- Scene 视图 ----------------
 
         private void OnDrawGizmos()
         {
             Gizmos.color = KindColor(kind);
             ObstacleData d = ToData();
+
+            if (d.Shape == ObstacleShape.Grid)
+            {
+                if (d.Cells == null) return;
+                float cell = d.CellSize;
+                for (int y = 0; y < d.Rows; y++)
+                {
+                    for (int x = 0; x < d.Cols; x++)
+                    {
+                        if (d.Cells[y * d.Cols + x] == 0) continue;
+                        // 只画边界格，避免几千个格子拖慢 Scene 视图
+                        if (x > 0 && d.Cells[y * d.Cols + x - 1] != 0 &&
+                            x < d.Cols - 1 && d.Cells[y * d.Cols + x + 1] != 0 &&
+                            y > 0 && d.Cells[(y - 1) * d.Cols + x] != 0 &&
+                            y < d.Rows - 1 && d.Cells[(y + 1) * d.Cols + x] != 0) continue;
+                        var min = new Vector3(d.Origin.X + x * cell, d.Origin.Y + y * cell, 0f);
+                        var max = new Vector3(min.x + cell, min.y + cell, 0f);
+                        Gizmos.DrawLine(min, new Vector3(max.x, min.y, 0f));
+                        Gizmos.DrawLine(new Vector3(max.x, min.y, 0f), max);
+                        Gizmos.DrawLine(max, new Vector3(min.x, max.y, 0f));
+                        Gizmos.DrawLine(new Vector3(min.x, max.y, 0f), min);
+                    }
+                }
+                return;
+            }
+
             Vector3 center = ViewMath.ToWorld(d.Center);
             if (d.Shape == ObstacleShape.Circle) Gizmos.DrawWireSphere(center, d.Radius);
             else Gizmos.DrawWireCube(center, new Vector3(d.HalfSize.X * 2f, d.HalfSize.Y * 2f, 0f));

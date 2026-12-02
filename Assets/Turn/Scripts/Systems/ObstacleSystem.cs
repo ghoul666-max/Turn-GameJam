@@ -87,6 +87,11 @@ namespace Turn.Systems
             {
                 ObstacleData o = obstacles[i];
                 if (!o.Blocks(mask)) continue;
+                if (o.Shape == ObstacleShape.Grid)
+                {
+                    if (GridBlocked(o, a, b, radius)) return true;
+                    continue;
+                }
                 if (o.Shape == ObstacleShape.Circle)
                 {
                     float reach = o.Radius + radius;
@@ -118,6 +123,7 @@ namespace Turn.Systems
 
         private static bool Intersects(ObstacleData o, Vec2 p, float r)
         {
+            if (o.Shape == ObstacleShape.Grid) return GridOverlaps(o, p, r);
             if (o.Shape == ObstacleShape.Circle)
             {
                 float reach = o.Radius + r;
@@ -134,6 +140,7 @@ namespace Turn.Systems
         private static bool PushOut(ObstacleData o, Vec2 p, float r, Vec2 from, out Vec2 result)
         {
             result = p;
+            if (o.Shape == ObstacleShape.Grid) return PushOutGrid(o, p, r, from, out result);
             if (o.Shape == ObstacleShape.Circle)
             {
                 float reach = o.Radius + r;
@@ -223,6 +230,128 @@ namespace Turn.Systems
             return tMin <= tMax;
         }
 
+        // ---------------- 网格判定（12/02，按贴图 alpha 的占用格） ----------------
+
+        private static bool GridOverlaps(ObstacleData o, Vec2 p, float r)
+        {
+            if (o.Cells == null || o.Cols <= 0 || o.Rows <= 0 || o.CellSize <= 0f) return false;
+            float r2 = r * r;
+            int x0 = Math.Max(0, CellIndex(p.X - r, o.Origin.X, o.CellSize));
+            int x1 = Math.Min(o.Cols - 1, CellIndex(p.X + r, o.Origin.X, o.CellSize));
+            int y0 = Math.Max(0, CellIndex(p.Y - r, o.Origin.Y, o.CellSize));
+            int y1 = Math.Min(o.Rows - 1, CellIndex(p.Y + r, o.Origin.Y, o.CellSize));
+            for (int y = y0; y <= y1; y++)
+            {
+                for (int x = x0; x <= x1; x++)
+                {
+                    if (o.Cells[y * o.Cols + x] == 0) continue;
+                    float minX = o.Origin.X + x * o.CellSize;
+                    float minY = o.Origin.Y + y * o.CellSize;
+                    float maxX = minX + o.CellSize;
+                    float maxY = minY + o.CellSize;
+                    if (p.X >= minX && p.X <= maxX && p.Y >= minY && p.Y <= maxY) return true;
+                    float qx = Clamp(p.X, minX, maxX);
+                    float qy = Clamp(p.Y, minY, maxY);
+                    float dx = p.X - qx;
+                    float dy = p.Y - qy;
+                    if (dx * dx + dy * dy < r2) return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool GridBlocked(ObstacleData o, Vec2 a, Vec2 b, float r)
+        {
+            if (o.Cells == null || o.Cols <= 0 || o.Rows <= 0 || o.CellSize <= 0f) return false;
+            float minX = MathF.Min(a.X, b.X) - r;
+            float maxX = MathF.Max(a.X, b.X) + r;
+            float minY = MathF.Min(a.Y, b.Y) - r;
+            float maxY = MathF.Max(a.Y, b.Y) + r;
+            int x0 = Math.Max(0, CellIndex(minX, o.Origin.X, o.CellSize));
+            int x1 = Math.Min(o.Cols - 1, CellIndex(maxX, o.Origin.X, o.CellSize));
+            int y0 = Math.Max(0, CellIndex(minY, o.Origin.Y, o.CellSize));
+            int y1 = Math.Min(o.Rows - 1, CellIndex(maxY, o.Origin.Y, o.CellSize));
+            for (int y = y0; y <= y1; y++)
+            {
+                for (int x = x0; x <= x1; x++)
+                {
+                    if (o.Cells[y * o.Cols + x] == 0) continue;
+                    float cx = o.Origin.X + x * o.CellSize;
+                    float cy = o.Origin.Y + y * o.CellSize;
+                    Vec2 lo = new Vec2(cx - r, cy - r);
+                    Vec2 hi = new Vec2(cx + o.CellSize + r, cy + o.CellSize + r);
+                    if (SegmentHitsBox(a, b, lo, hi)) return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool PushOutGrid(ObstacleData o, Vec2 p, float r, Vec2 from, out Vec2 result)
+        {
+            result = p;
+            if (o.Cells == null || o.Cols <= 0 || o.Rows <= 0 || o.CellSize <= 0f) return false;
+
+            int x0 = Math.Max(0, CellIndex(p.X - r, o.Origin.X, o.CellSize));
+            int x1 = Math.Min(o.Cols - 1, CellIndex(p.X + r, o.Origin.X, o.CellSize));
+            int y0 = Math.Max(0, CellIndex(p.Y - r, o.Origin.Y, o.CellSize));
+            int y1 = Math.Min(o.Rows - 1, CellIndex(p.Y + r, o.Origin.Y, o.CellSize));
+
+            float bestPen = 0f;
+            Vec2 bestTarget = p;
+            bool found = false;
+
+            for (int y = y0; y <= y1; y++)
+            {
+                for (int x = x0; x <= x1; x++)
+                {
+                    if (o.Cells[y * o.Cols + x] == 0) continue;
+
+                    float minX = o.Origin.X + x * o.CellSize;
+                    float minY = o.Origin.Y + y * o.CellSize;
+                    float maxX = minX + o.CellSize;
+                    float maxY = minY + o.CellSize;
+
+                    bool inside = p.X > minX && p.X < maxX && p.Y > minY && p.Y < maxY;
+                    if (!inside)
+                    {
+                        float qx = Clamp(p.X, minX, maxX);
+                        float qy = Clamp(p.Y, minY, maxY);
+                        float dx = p.X - qx;
+                        float dy = p.Y - qy;
+                        float dist = MathF.Sqrt(dx * dx + dy * dy);
+                        if (dist >= r) continue;
+                        Vec2 dir = new Vec2(dx, dy);
+                        if (dir.SqrMagnitude < 1e-8f) dir = p - from;
+                        if (dir.SqrMagnitude < 1e-8f) dir = Vec2.Right;
+                        Vec2 target = new Vec2(qx, qy) + dir.Normalized * (r + Skin);
+                        if (r - dist > bestPen) { bestPen = r - dist; bestTarget = target; found = true; }
+                    }
+                    else
+                    {
+                        float left = p.X - minX;
+                        float right = maxX - p.X;
+                        float down = p.Y - minY;
+                        float up = maxY - p.Y;
+                        float best = MathF.Min(MathF.Min(left, right), MathF.Min(down, up));
+                        Vec2 target;
+                        if (best == left) target = new Vec2(minX - r - Skin, p.Y);
+                        else if (best == right) target = new Vec2(maxX + r + Skin, p.Y);
+                        else if (best == down) target = new Vec2(p.X, minY - r - Skin);
+                        else target = new Vec2(p.X, maxY + r + Skin);
+                        float pen = best + r;
+                        if (pen > bestPen) { bestPen = pen; bestTarget = target; found = true; }
+                    }
+                }
+            }
+
+            result = bestTarget;
+            return found;
+        }
+
+        private static int CellIndex(float world, float origin, float cell)
+        {
+            return (int)MathF.Floor((world - origin) / cell);
+        }
         private static float Clamp(float v, float lo, float hi)
         {
             return v < lo ? lo : (v > hi ? hi : v);

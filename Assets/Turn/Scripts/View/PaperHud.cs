@@ -52,7 +52,7 @@ namespace Turn.View
         private static bool _numIsFallback;
         private static readonly Dictionary<string, Sprite> SpriteCache = new Dictionary<string, Sprite>();
 
-        private static Font CnFont
+        public static Font CnFont
         {
             get
             {

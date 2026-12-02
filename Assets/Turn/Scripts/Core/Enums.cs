@@ -68,7 +68,7 @@ namespace Turn.Core
     }
 
     /// <summary>遮挡物的判定形状。矩形是轴对齐的（不随物体旋转）。</summary>
-    public enum ObstacleShape : byte { Circle = 0, Box = 1 }
+    public enum ObstacleShape : byte { Circle = 0, Box = 1, Grid = 2 }
 
     /// <summary>
     /// 玩家移速修正的来源。每个来源一个倍率（1 = 不影响），多个来源相乘。

@@ -195,6 +195,14 @@ namespace Turn.Core
         public float Radius;
         public Vec2 HalfSize;
         public ObstacleMask Mask;
+        /// <summary>网格判定（Shape = Polygon）：按贴图 alpha 的 0/1 占用格，行优先、长度 Cols*Rows。</summary>
+        public byte[] Cells;
+        /// <summary>网格列数 / 行数。</summary>
+        public int Cols;
+        public int Rows;
+        /// <summary>网格左下角（世界坐标）与单格边长。</summary>
+        public Vec2 Origin;
+        public float CellSize;
 
         public bool Blocks(ObstacleMask mask) { return (Mask & mask) != 0; }
     }

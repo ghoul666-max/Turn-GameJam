@@ -126,7 +126,7 @@ namespace Turn.View
             var label = new GameObject("Hint Text", typeof(RectTransform), typeof(Text)); label.transform.SetParent(_panel.transform, false);
             var rect = (RectTransform)label.transform; rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one;
             rect.offsetMin = new Vector2(28f, 14f); rect.offsetMax = new Vector2(-28f, -14f);
-            _text = label.GetComponent<Text>(); _text.font = UIFont.Chinese; _text.fontSize = 32;
+            _text = label.GetComponent<Text>(); _text.font = PaperHud.CnFont; _text.fontSize = 32;
             _text.resizeTextForBestFit = true; _text.resizeTextMinSize = 25; _text.resizeTextMaxSize = 32;
             _text.alignment = TextAnchor.MiddleCenter; _text.color = new Color(1f, .96f, .85f, 1f);
             _text.horizontalOverflow = HorizontalWrapMode.Wrap; _text.verticalOverflow = VerticalWrapMode.Truncate; _text.raycastTarget = false;

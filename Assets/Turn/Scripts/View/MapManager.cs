@@ -189,7 +189,7 @@ namespace Turn.View
         private SpriteRenderer _paperStrokes;
 
         // 纸面配色（和 HUD 设计稿一致）
-        private static readonly Color PaperGround = new Color(0.910f, 0.851f, 0.729f, 1f);  // #E8D9BA 地面
+        private static readonly Color PaperGround = new Color(0.773f, 0.659f, 0.827f, 1f);  // #C5A8D3 地面（12/02 淡紫）
         private static readonly Color PaperDecor = new Color(0.863f, 0.788f, 0.643f, 0.55f); // #DCC9A4 淡色晕斑（原装饰圆点 / 菱形）
         private static readonly Color PaperBorder = new Color(0.612f, 0.478f, 0.333f, 1f);  // #9C7A55 地图边框
         private static readonly Color PaperTable = new Color(0.788f, 0.647f, 0.486f, 1f);   // #C9A57C 地图外（相机背景，像垫在纸下面的牛皮纸）
@@ -309,6 +309,13 @@ namespace Turn.View
             };
         }
 #endif
+
+        private void Awake()
+        {
+            // 先重建火山巨石（多边形判定），保证 TurnConfigReader 读配置时拿到的是新障碍
+            VolcanoBoulders.Rebuild(this);
+            BoneStandees.Spawn(this);
+        }
 
         // ---------------- 绑定 ----------------
 
