@@ -27,8 +27,8 @@ namespace Turn.View
     public sealed class FlowUI : MonoBehaviour
     {
         [Header("标题页文字")]
-        [SerializeField] private string gameTitle = "TURN";
-        [SerializeField] private string subtitle = "翻滚进入亚空间，让铺垫一起爆发";
+        [SerializeField] private string gameTitle = LoreCopy.GameTitle;
+        [SerializeField] private string subtitle = LoreCopy.Subtitle;
         [SerializeField] private string kicker = "一本会翻面的绘本";
         [Tooltip("标题页左下角的调试按键提示（打包给玩家时可以清空）。")]
         [SerializeField] private string debugHint = "调试：F1 数值面板 · F2 遮挡物 · F4 无敌 · F5 加速 · F6 切武器";
@@ -160,6 +160,7 @@ namespace Turn.View
         public struct SelectCard
         {
             public string Title;
+            public string Flavor;
             public string Body;
             public Color Color;
             public bool Enabled;
@@ -193,6 +194,9 @@ namespace Turn.View
         private Sprite[][] _monsterFrames = new Sprite[2][];
         private Vector2[] _monsterHome = new Vector2[2];
 
+        private Func<Action, bool> _startGate;
+        public void SetStartGate(Func<Action, bool> gate) { _startGate = gate; }
+
         /// <summary>
         /// onOpenSelect：标题页点「开始」/ 结算界面点「换武器重开」时调用，由 GameManager 填好第一页后调 ShowSelectPage；传 null = 不用选择页，直接开局。
         /// onCardChosen：在选择页点了第 index 张卡（GameManager 决定翻到下一页还是 FinishSelect）。
@@ -200,6 +204,8 @@ namespace Turn.View
         public void Setup(Action onStart, Action onResume, Action onRestartLevel, Action onRestartFromFirst, Action onTitle,
             Action onOpenSelect = null, Action<int> onCardChosen = null)
         {
+            gameTitle = LoreCopy.GameTitle;
+            subtitle = LoreCopy.Subtitle;
             _onStart = onStart;
             _onOpenSelect = onOpenSelect;
             _onCardChosen = onCardChosen;
@@ -232,6 +238,13 @@ namespace Turn.View
 
         /// <summary>标题页「开始」：有选择页就先打开武器选择页，否则直接翻开封面。重复调用无效。</summary>
         public void StartFromTitle()
+        {
+            if (!IsTitleOpen || _opening != null || IsSelectOpen) return;
+            if (_startGate != null && _startGate(ContinueStartFromTitle)) return;
+            ContinueStartFromTitle();
+        }
+
+        private void ContinueStartFromTitle()
         {
             if (!IsTitleOpen || _opening != null || IsSelectOpen) return;
             if (_onOpenSelect != null)
@@ -421,6 +434,11 @@ namespace Turn.View
                 RectTransform b = PaperUI.Card(card, "角标", 1114f - bw, 74f, bw, 42f, c.Enabled ? PaperUI.Gold : PaperUI.Red, PaperUI.Ink, true);
                 PaperUI.Txt(b, "字", badge, 22, c.Enabled ? PaperUI.Ink : PaperUI.Paper, false, TextAnchor.MiddleCenter, 0f, 0f, bw, 42f);
             }
+
+            // 风味文案独立成段，机制和数值仍由当前配置生成。
+            if (!string.IsNullOrEmpty(c.Flavor))
+                PaperUI.Para(body, "风味文案", c.Flavor, 28, 22, PaperUI.Purple,
+                    TextAnchor.MiddleLeft, 46f, 532f, 730f, 78f);
 
             // 确认按钮
             Image btnPaper, btnLine;
@@ -1105,6 +1123,10 @@ namespace Turn.View
             RectTransform header = PaperUI.Group(root, "页头", 140f, 110f, 900f, 130f, 0f, 1f);
             _selectStepText = PaperUI.Txt(header, "步骤", "", 22, PaperUI.Ink2, false, TextAnchor.MiddleLeft, 12f, 14f, 600f, 32f);
             _selectTitleText = PaperUI.Txt(header, "页标题", "", 62, PaperUI.Ink, false, TextAnchor.MiddleLeft, 8f, 42f, 900f, 80f);
+            _selectTitleText.resizeTextForBestFit = true;
+            _selectTitleText.resizeTextMinSize = 34;
+            _selectTitleText.resizeTextMaxSize = 62;
+            _selectTitleText.verticalOverflow = VerticalWrapMode.Truncate;
 
             RectTransform progress = PaperUI.Group(root, "解锁进度", 1400f, 150f, 420f, 52f, 1f, 1f);
             _selectProgress = PaperUI.Txt(progress, "已解锁", "", 24, PaperUI.Ink2, false, TextAnchor.MiddleRight, 0f, 0f, 270f, 52f);
@@ -1135,12 +1157,12 @@ namespace Turn.View
             // 左边：书名区
             RectTransform left = PaperUI.Group(_title, "标题区", 150f, 190f, 840f, 790f, 0f, 0.5f);
             PaperUI.Txt(left, "眉题", kicker, 26, PaperUI.Ink2, false, TextAnchor.MiddleLeft, 26f, 14f, 700f, 40f);
-            Text logo = PaperUI.Txt(left, "游戏标题", gameTitle, 236, PaperUI.Ink, true, TextAnchor.MiddleLeft, 18f, 41f, 900f, 300f);
+            Text logo = PaperUI.Para(left, "游戏标题", gameTitle, 180, 120, PaperUI.Ink, TextAnchor.MiddleLeft, 18f, 41f, 820f, 240f);
             var shadow = logo.gameObject.AddComponent<Shadow>();
             shadow.effectColor = PaperUI.Kraft;
             shadow.effectDistance = new Vector2(10f, -10f);
             PaperUI.Img(left, "下划线", PaperUI.UI("Title/underline"), Color.white, 30f, 296f, 580f, 50f);
-            PaperUI.Txt(left, "副标题", subtitle, 40, PaperUI.Ink, false, TextAnchor.MiddleLeft, 28f, 358f, 900f, 60f);
+            PaperUI.Para(left, "副标题", subtitle, 34, 25, PaperUI.Ink, TextAnchor.MiddleLeft, 28f, 346f, 790f, 76f);
 
             // 开始游戏：紫色光晕 + 深色大按钮
             PaperUI.Img(left, "光晕", PaperUI.UI("Prims/glow"), PaperUI.Alpha(PaperUI.PurpleLight, 0.7f), -30f, 425f, 580f, 170f);

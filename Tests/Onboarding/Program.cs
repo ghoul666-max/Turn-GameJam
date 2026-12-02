@@ -1,0 +1,25 @@
+using Turn.Core;
+using Turn.View;
+int checks=0;
+void Check(bool value,string why){checks++;if(!value)throw new Exception(why);}
+var s=new OnboardingState(1,6);
+s.Tick(.9f);Check(!s.Visible,"no tutorial before one active second");
+s.Tick(0);Check(!s.Visible,"pause zero dt not advance");s.Tick(-2);Check(!s.Visible,"negative dt ignored");
+s.Tick(.11f);Check(s.Current==OnboardingState.Hint.Start&&s.Visible,"first hint at startup");
+s.Tick(6);Check(!s.Visible&&!s.Completed,"start timeout doesn't complete tutorial");
+s.RequestRollHint();s.Tick(.01f);Check(s.Current==OnboardingState.Hint.Roll&&s.Visible,"ammo/proximity requests roll hint after initial disappears");
+s.Tick(2);s.RequestRollHint();s.Tick(4);Check(!s.Visible,"repeated proximity doesn't endlessly restart hint");
+s.NotifyRollReturned();s.Tick(.01f);Check(s.Current==OnboardingState.Hint.Reload&&s.Visible,"first return gets reload hint");
+s.Tick(5.9f);Check(!s.Completed,"persist only after final hint fully shown");s.Tick(.11f);Check(s.Completed&&!s.Visible,"completed once final hint elapsed");
+s.RequestRollHint();s.NotifyRollReturned();s.Tick(1);Check(s.Completed&&!s.Visible,"completed cannot retrigger");
+var early=new OnboardingState(1,6);early.RequestRollHint();early.NotifyRollReturned();early.Tick(1);Check(early.Current==OnboardingState.Hint.Start,"early events don't skip initial hint");early.Tick(.01f);Check(early.Current==OnboardingState.Hint.Reload,"quick roller prioritizes accurate reloaded state");
+var retry=new OnboardingState(1,6);retry.Tick(.5f);Check(!retry.Completed,"incomplete reset uses fresh state");
+Check(LoreCopy.GameTitle=="绘有救的！","official title");Check(LoreCopy.OpeningLines.Length==4,"four opening lines");
+foreach(var line in LoreCopy.OpeningLines)Check(!string.IsNullOrWhiteSpace(line)&&!line.Contains('`')&&!line.Contains("原始人"),"sanitized opening lines");
+foreach(var w in WeaponKinds.SelectOrder)Check(!string.IsNullOrEmpty(LoreCopy.MainFlavor(w)),"each selectable main has flavor");
+foreach(var sub in SubWeaponKinds.SelectOrder)Check(!string.IsNullOrEmpty(LoreCopy.SubFlavor(sub)),"each selectable sub has flavor");
+Check(WeaponKinds.DisplayName(WeaponKind.Sword)=="鲨壁","display-only rename");
+Check(LoreCopy.MainFlavor(WeaponKind.Spear)=="慢拔out","preserves deliberate flavor");
+Check(LoreCopy.RollTutorial(false).Contains("空格")&&!LoreCopy.RollTutorial(true).Contains("空格"),"desktop/mobile correct input copy");
+Check(LoreCopy.MainFlavor(WeaponKind.Palm)==""&&LoreCopy.SubFlavor(SubWeaponKind.None)=="","retired/none not invented");
+Console.WriteLine($"Onboarding/copy checks passed ({checks} assertions).");

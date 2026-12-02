@@ -153,7 +153,7 @@ namespace Turn.Core
                 case WeaponKind.Poker: return "扑克牌";
                 case WeaponKind.Shuriken: return "手里剑";
                 case WeaponKind.Stapler: return "订书机";
-                case WeaponKind.Sword: return "剑";
+                case WeaponKind.Sword: return "鲨壁";
                 case WeaponKind.Lightning: return "闪电";
                 default: return kind.ToString();
             }

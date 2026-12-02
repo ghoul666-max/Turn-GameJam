@@ -81,6 +81,8 @@ namespace Turn.View
         [SerializeField] private AltarConfig altarSettings = new AltarConfig();
         public AltarConfig AltarSettings { get { return altarSettings; } }
         private AltarView _altarView;
+        private StoryIntroView _storyIntro;
+        private FirstRunGuide _firstRunGuide;
         private AltarRunState _nextLevelAltars;
         private WeaponKind? _nextLevelMain;
         private bool _mobileSuspended;
@@ -169,6 +171,11 @@ namespace Turn.View
             TurnInput.SetMobileControls(_mobile);
             _altarView = GetComponent<AltarView>();
             if (_altarView == null) _altarView = gameObject.AddComponent<AltarView>();
+            _storyIntro = GetComponent<StoryIntroView>();
+            if (_storyIntro == null) _storyIntro = gameObject.AddComponent<StoryIntroView>();
+            _firstRunGuide = GetComponent<FirstRunGuide>();
+            if (_firstRunGuide == null) _firstRunGuide = gameObject.AddComponent<FirstRunGuide>();
+            _flow.SetStartGate(_storyIntro.TryOpen);
 
             // 绘本纸片 HUD：没有手动挂就自动挂一个（运行时自己搭 UI）
             _paperHud = GetComponent<PaperHud>();
@@ -364,7 +371,7 @@ namespace Turn.View
                     card.Badge = ok && w == _mainWeapon ? "当前装备" : null;
                     cards[i] = card;
                 }
-                _flow.ShowSelectPage(prefix + "第 1 / 2 步", "选择主武器",
+                _flow.ShowSelectPage(prefix + "第 1 / 2 步", "选择你要带绘本的主武器吧",
                     "共 " + MainChoices.Length + " 把", 0, steps, "选这把", cards, highlight);
             }
             else
@@ -383,13 +390,13 @@ namespace Turn.View
                     card.Badge = ok && k == _subWeapon ? "当前装备" : null;
                     cards[i] = card;
                 }
-                _flow.ShowSelectPage(prefix + "第 2 / 2 步", "选择副武器",
+                _flow.ShowSelectPage(prefix + "第 2 / 2 步", "选择副武器，获得强大助力",
                     "共 " + SubWeaponKinds.SelectOrder.Length + " 个", 1, 2, "选这个", cards, highlight);
             }
         }
 
         private static FlowUI.SelectStat Stat(string value, string label) { return new FlowUI.SelectStat(value, label); }
-        private static FlowUI.SelectLine Line(string tag, string text, bool burst) { return new FlowUI.SelectLine(tag, text, burst); }
+        private static FlowUI.SelectLine Line(string tag, string text, bool burst) { return new FlowUI.SelectLine(burst ? "爆" : tag == "铺垫" || tag == "常态" ? "伏笔" : tag, text, burst); }
         private static string Sec(float v) { return Num(v) + "s"; }
         private static string Pct(float v) { return Mathf.RoundToInt(v * 100f) + "%"; }
 
@@ -400,6 +407,7 @@ namespace Turn.View
             var card = new FlowUI.SelectCard
             {
                 Title = WeaponKinds.DisplayName(w),
+                Flavor = LoreCopy.MainFlavor(w),
                 Color = ViewMath.WeaponColor(w),
                 Icon = PaperUI.UI("Weapons/" + w),
             };
@@ -410,7 +418,7 @@ namespace Turn.View
                     card.Stats = new[] { Stat(a.WaterGun.Ammo.ToString(), "弹药"), Stat(Sec(a.WaterGun.FireInterval), "攻击间隔"), Stat(Num(a.WaterGun.Damage), "伤害"), roll };
                     card.Lines = new[]
                     {
-                        Line("铺垫", "水弹落地或命中处留下一滩水渍，永久存在", false),
+                        Line("伏笔", "自动射水弹，命中或落地留持久水渍", false),
                         Line("爆发", "全图水渍同时喷发喷泉（每滩 " + Num(a.WaterGun.FountainDamage) + "），重叠处伤害叠加", true),
                     };
                     break;
@@ -418,8 +426,8 @@ namespace Turn.View
                     card.Stats = new[] { Stat(a.Spear.Ammo.ToString(), "弹药"), Stat(Sec(a.Spear.FireInterval), "攻击间隔"), Stat(Num(a.Spear.Damage), "伤害"), roll };
                     card.Lines = new[]
                     {
-                        Line("铺垫", "长矛插在敌人身上叠矛印记；直接击杀则穿透下一个，印记一起带走", false),
-                        Line("爆发", "所有长矛向你回收，沿途穿刺（每根 " + Num(a.Spear.RecallDamage) + "）", true),
+                        Line("伏笔", "投矛插在敌人身上叠层，击杀则连同原矛留在原地", false),
+                        Line("爆", "翻滚将全场长矛高速抽回，穿刺沿途（每根 " + Num(a.Spear.RecallDamage) + "）；回收击杀再播 " + a.Spear.RecallKillSpearCount + " 根新矛", true),
                     };
                     break;
                 case WeaponKind.Blade:
@@ -442,9 +450,9 @@ namespace Turn.View
                     card.Stats = new[] { Stat(a.Poker.HandSize.ToString(), "手牌上限"), Stat(Sec(a.Poker.DrawInterval), "抽牌间隔"), roll };
                     card.Lines = new[]
                     {
-                        Line("常态", "不攻击，自动抽牌到头顶（1–K、大小王）", false),
-                        Line("爆发", "打出全部手牌：红桃 追踪爱心弹（点数×" + a.Poker.HeartsPerPoint + " 发）· 黑桃 最密集处炸弹 · 方片 护盾 · 梅花 吸附裂隙；" +
-                                     "小王 / 大王永久 +" + Pct(a.Poker.SmallJokerBonus) + " / +" + Pct(a.Poker.BigJokerBonus) + "（切换主武器清零）", true),
+                        Line("伏笔", "常态不攻击，头顶 1 张牌每 " + Num(a.Poker.DrawInterval) + " 秒自动翻面轮换", false),
+                        Line("爆", "翻滚拍出当前牌：♥追踪爆弹（每点 " + a.Poker.HeartsPerPoint + " 发） / ♠聚怪连炸 / ♦护盾 / ♣引力裂隙；" +
+                                      "小王 / 大王增幅 +" + Pct(a.Poker.SmallJokerBonus) + " / +" + Pct(a.Poker.BigJokerBonus) + "（本局有效，切换主武器清零）", true),
                     };
                     break;
                 case WeaponKind.Shuriken:
@@ -468,7 +476,7 @@ namespace Turn.View
                     card.Lines = new[]
                     {
                         Line("铺垫", "朝面向方向突进刺击（突进中无敌），路径留下剑痕", false),
-                        Line("爆发", "影子沿所有剑痕复刻刺击（" + Num(a.Sword.ShadowDamage) + "，每条剑痕 +" + Pct(a.Sword.TrailBonus) + "）；影刺每击杀 1 名敌人永久 +1 突进次数", true),
+                        Line("爆", "翻滚唤出影子，以 " + Num(a.Sword.ShadowSpeed) + " 倍速沿全部剑痕复刻刺击（" + Num(a.Sword.ShadowDamage) + "）；影刺每击杀 " + Num(a.Sword.KillsPerCharge) + " 名敌人，突进上限永久 +1", true),
                     };
                     break;
                 case WeaponKind.Lightning:
@@ -484,7 +492,7 @@ namespace Turn.View
                     card.Lines = new[]
                     {
                         Line("常态", "重型弩箭无限穿透并击退，每穿一只伤害 −" + Pct(a.Crossbow.PierceFalloff) + "（最低 " + Pct(a.Crossbow.MinPierceDamage) +
-                                     "）；本局每击杀 " + a.Crossbow.KillsPerSizeStep + " 只，弩箭变粗一点", false),
+                                     "）；本局每击杀 " + a.Crossbow.KillsPerSizeStep + " 只，尺寸增加基础的 " + Pct(a.Crossbow.SizePerKillStep) + "（最高 " + Num(a.Crossbow.MaxSizeMultiplier) + " 倍）", false),
                         Line("翻滚", "把身后的怪物拉到翻滚反方向的一条线上，之后的弩箭优先顺着这条线射穿；亚空间只有 " +
                                      Num(_ctx.Roll.SubspaceDurationFor(WeaponKind.Crossbow)) + " 秒，冷却特别短", true),
                     };
@@ -500,6 +508,7 @@ namespace Turn.View
             var card = new FlowUI.SelectCard
             {
                 Title = k == SubWeaponKind.None ? "不带副武器" : SubWeaponKinds.DisplayName(k),
+                Flavor = LoreCopy.SubFlavor(k),
                 Color = ViewMath.SubWeaponColor(k),
                 Icon = PaperUI.UI("Subs/" + k),
             };
@@ -514,7 +523,7 @@ namespace Turn.View
                     {
                         Line("常态", "环绕你飞行、自动攻击的小炮台", false),
                         Line("翻滚", "盲盒：" + Pct(a.Drones.SplitChance) + " 分裂（+" + a.Drones.SplitAdd + " 台），否则合体（−" + a.Drones.MergeRemove +
-                                     " 台，最少 " + Mathf.Max(1, a.Drones.MinCount) + " 台）", true),
+                                     " 台，最少 " + Mathf.Max(1, a.Drones.MinCount) + " 台" + (a.Drones.MaxCount > 0 ? "，上限 " + a.Drones.MaxCount + " 台" : "，无台数上限") + "）", true),
                     };
                     break;
                 case SubWeaponKind.GravityWell:
@@ -530,8 +539,8 @@ namespace Turn.View
                     card.Stats = new[] { Stat(Pct(a.Hourglass.FloorSpeed), "敌人最低移速") };
                     card.Lines = new[]
                     {
-                        Line("常态", "全场敌人移速随时间渐进衰减", false),
-                        Line("翻滚", "敌人移速立即重置回基础值，之后重新开始减速——用翻滚时机把控节奏", true),
+                        Line("常态", "全场敌人在 " + Num(a.Hourglass.SecondsToFloor) + " 秒内渐缓至 " + Pct(a.Hourglass.FloorSpeed) + " 移速", false),
+                        Line("翻滚", "重置敌速；本次爆发仍享受重置前的减速增伤，回到常态后重新减速", true),
                     };
                     break;
                 case SubWeaponKind.Wasd:
@@ -547,7 +556,7 @@ namespace Turn.View
                     card.Lines = new[]
                     {
                         Line("常态", "没有常态效果", false),
-                        Line("翻滚", "第一次翻滚开始绘制，你走过的路线就是选区边界；之后每次翻滚：选区内敌人受到降维打击并被压扁定身，然后开始下一轮绘制", true),
+                        Line("翻滚", "首次翻滚定下选区一角，走位拉出矩形；后续翻滚将框内及边缘敌人压扁贴地，造成伤害并定身 " + Num(a.Cursor.PinTime) + " 秒，再开始下一轮绘制", true),
                     };
                     break;
                 default:
@@ -846,6 +855,7 @@ namespace Turn.View
             _nextLevelAltars = null;
             _nextLevelMain = null;
             if (_altarView != null) _altarView.Bind(_ctx, cameraFollow != null ? cameraFollow.GetComponent<Camera>() : Camera.main);
+            if (_firstRunGuide != null) _firstRunGuide.Bind(_ctx);
             if (_mobile != null) { _mobile.ResetInput(); _mobile.Bind(_ctx); }
 
             if (mapManager != null) mapManager.Bind(_ctx);
@@ -926,6 +936,7 @@ namespace Turn.View
         private bool CanUseMobileGameplay()
         {
             return !_mobileSuspended && _ctx != null && !_paused && !PanelOpen &&
+                (_storyIntro == null || !_storyIntro.IsOpen) &&
                 (_altarView == null || !_altarView.BlocksGameplay) &&
                 _ctx.Session.Phase == RunPhase.Playing &&
                 (_pageTurn == null || !_pageTurn.IsPlaying) &&
@@ -965,6 +976,19 @@ namespace Turn.View
         private void Update()
         {
             if (_ctx == null) return;
+            bool guideActive = CanUseMobileGameplay();
+            if (_firstRunGuide != null)
+            {
+                if (guideActive) _firstRunGuide.BeginFirstBattleIfNeeded();
+                _firstRunGuide.Tick(Time.unscaledDeltaTime, guideActive);
+            }
+            if (_storyIntro != null && _storyIntro.IsOpen)
+            {
+                _storyIntro.TickIntro(TurnInput.ConfirmPressed);
+                _ctx.Player.SetMoveInput(Vec2.Zero);
+                _accumulator = 0f;
+                return;
+            }
             if (_altarView != null)
             {
                 bool available = !_mobileSuspended && !_paused && !PanelOpen && _ctx.Session.Phase == RunPhase.Playing &&
