@@ -169,11 +169,25 @@ namespace Turn.Systems
             _ctx.Events.Publish(new MagazineReloadedEvent { Weapon = w, Ammo = AmmoOf(w), Capacity = CapacityOf(w) });
         }
 
+        private void WithDamageWeapon(WeaponKind kind, Action action)
+        {
+            WeaponKind? previous = _kit.DamageWeapon;
+            _kit.DamageWeapon = kind;
+            try { action(); }
+            finally { _kit.DamageWeapon = previous; }
+        }
+
         public void Tick(float dt)
         {
             // 留在场上的东西（手里剑、梅花裂隙）：不管当前是哪把都要结算
             for (int i = 0; i < _weapons.Length; i++)
-                if (_weapons[i] != null) _weapons[i].TickAlways(dt);
+                if (_weapons[i] != null)
+                {
+                    WeaponKind? previous = _kit.DamageWeapon;
+                    _kit.DamageWeapon = (WeaponKind)i;
+                    try { _weapons[i].TickAlways(dt); }
+                    finally { _kit.DamageWeapon = previous; }
+                }
 
             WeaponKind kind = Current;
             int index = (int)kind;
@@ -219,7 +233,7 @@ namespace Turn.Systems
                 return;
             }
 
-            weapon.Fire(player.Position, target);
+            WithDamageWeapon(kind, () => weapon.Fire(player.Position, target));
             if (kind != WeaponKind.Poker && !weapon.OwnsAmmo) _ammo[index]--;
             float speedUp = 1f + _kit.Value(weapon.RateBuild) + _haste;
             FireTimer = MathF.Max(0.03f, weapon.BaseInterval / MathF.Max(0.1f, speedUp));
@@ -235,13 +249,17 @@ namespace Turn.Systems
         public bool OnProjectileHit(ProjectileEntity projectile, MonsterEntity monster)
         {
             WeaponBehavior w = projectile != null && monster != null ? Behavior(projectile.Weapon) : null;
-            return w != null && w.OnHit(projectile, monster);
+            if (w == null) return false;
+            WeaponKind? previous = _kit.DamageWeapon;
+            _kit.DamageWeapon = projectile.Weapon;
+            try { return w.OnHit(projectile, monster); }
+            finally { _kit.DamageWeapon = previous; }
         }
 
         public void OnProjectileEnded(ProjectileEntity projectile)
         {
             WeaponBehavior w = projectile != null ? Behavior(projectile.Weapon) : null;
-            if (w != null) w.OnEnded(projectile);
+            if (w != null) WithDamageWeapon(projectile.Weapon, () => w.OnEnded(projectile));
         }
 
         // ---------------- 翻滚：爆发 / 清空 ----------------
@@ -250,7 +268,7 @@ namespace Turn.Systems
         {
             WeaponBehavior weapon = Behavior(evt.Weapon);
             if (weapon == null) return;
-            weapon.Burst(); // 仅武器固有爆发；已移除 Build 追加的免费范围伤害。
+            WithDamageWeapon(evt.Weapon, weapon.Burst); // 仅武器固有爆发。
         }
 
         private void OnSubspaceExited(SubspaceExitedEvent evt)
@@ -284,7 +302,7 @@ namespace Turn.Systems
         {
             if (!_ctx.Player.State.Alive) return;
             WeaponBehavior weapon = Behavior(Current);
-            if (weapon != null) weapon.OnHurt();
+            if (weapon != null) WithDamageWeapon(Current, weapon.OnHurt);
         }
 
         private void OnWeaponEquipped(WeaponEquippedEvent evt)

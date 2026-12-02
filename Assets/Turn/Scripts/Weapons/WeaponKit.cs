@@ -13,6 +13,7 @@ namespace Turn.Weapons
     {
         public readonly ITurnContext Ctx;
         public readonly ArsenalConfig Arsenal;
+        public WeaponKind? DamageWeapon { get; set; }
         public readonly List<WaterMark> Puddles = new List<WaterMark>();
         /// <summary>临时查询列表（用完即弃，不跨调用保存）。</summary>
         public readonly List<MonsterEntity> Hits = new List<MonsterEntity>();
@@ -86,7 +87,8 @@ namespace Turn.Weapons
             if (m == null || !m.Alive || damage <= 0f) return 0f;
             float before = m.Hp;
             if (!percentageDamage) damage *= MathF.Max(0f, Arsenal.FixedDamageMultiplier);
-            Ctx.Combat.DamageMonster(m, damage, source, critical);
+            WeaponKind owner = source == DamageSource.SubWeapon ? (WeaponKind)(-1) : DamageWeapon ?? Ctx.Loadout.Equipped;
+            Ctx.Combat.DamageMonsterForWeapon(m, damage, source, owner, critical);
             return MathF.Max(0f, before - MathF.Max(0f, m.Hp));
         }
 

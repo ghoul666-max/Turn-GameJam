@@ -75,6 +75,8 @@ namespace Turn.View
         public ProjectileTuning laser = new ProjectileTuning { projectileSpeed = 12f, damage = 38f };
         public UpgradeSettings upgrades = new UpgradeSettings();
         public ExperienceSettings experience = new ExperienceSettings();
+        /// <summary>祭坛刷新、试炼与本局奖励配置；缺失的旧存档使用默认值。</summary>
+        public AltarConfig altar = new AltarConfig();
         /// <summary>只有明确捕获或编辑战斗词条数值后才覆盖 Inspector；旧存档为 0。</summary>
         public int battleVersion;
         public MonsterSettings monster = new MonsterSettings();
@@ -108,6 +110,7 @@ namespace Turn.View
             UpgradeManager upgrade = null, CameraFollow camera = null)
         {
             var d = new TurnTuningData();
+            if (GameManager.Instance != null) d.altar = Copy(GameManager.Instance.AltarSettings);
             if (camera != null && camera.Settings != null) d.camera = camera.Settings.Clone();
             if (player != null && player.Art != null) d.playerArt = player.Art.Clone();
             if (player != null)
@@ -154,6 +157,7 @@ namespace Turn.View
         public void ApplyTo(TurnConfig c)
         {
             if (c == null) return;
+            c.Altar = Copy(altar);
             if (player != null) c.Player = player.ToConfig();
             if (roll != null) c.Roll = roll.ToConfig();
             if (weapon != null) c.Weapon = weapon.ToConfig();
@@ -192,6 +196,11 @@ namespace Turn.View
         public bool MigrateWorld()
         {
             bool changed = false;
+            if (altar == null)
+            {
+                altar = new AltarConfig();
+                changed = true;
+            }
             if (roll == null || roll.version < 2)
             {
                 var fresh = new RollSettings();
@@ -249,6 +258,7 @@ namespace Turn.View
             monster = src.monster;
             upgrades = src.upgrades;
             experience = src.experience;
+            altar = Copy(src.altar);
             arsenal = src.arsenal;
             horde = src.horde;
             builds = src.builds;
@@ -350,6 +360,8 @@ namespace Turn.View
                 if (file == null) return null;
                 if (file.values == null) file.values = new TurnTuningData();
                 if (file.defaults == null) file.defaults = file.values.Clone();
+                if (file.values.altar == null) file.values.altar = new AltarConfig();
+                if (file.defaults.altar == null) file.defaults.altar = new AltarConfig();
                 return file;
             }
             catch (Exception e)

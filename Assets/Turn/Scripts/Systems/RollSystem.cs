@@ -48,7 +48,7 @@ namespace Turn.Systems
             float[] list = _config.WeaponCooldowns;
             int i = (int)weapon;
             float cd = list != null && i >= 0 && i < list.Length ? list[i] : _config.Cooldown;
-            return MathF.Max(0f, cd);
+            return MathF.Max(0f, cd) * (_ctx.Altars != null ? _ctx.Altars.CooldownMultiplier(weapon) : 1f);
         }
 
         public float EffectiveInvincibleTime { get { return SubspaceDurationFor(_ctx.Loadout.Equipped); } }
@@ -65,15 +65,22 @@ namespace Turn.Systems
             get
             {
                 PlayerState s = _ctx.Player.State;
-                if (_ctx.Session.Phase != RunPhase.Playing || !s.Alive || s.InSubspace) return false;
+                if (_ctx.Session.Phase != RunPhase.Playing || !s.Alive || s.InSubspace || s.IsRolling ||
+                    (_ctx.Altars != null && _ctx.Altars.ManualRollLocked)) return false;
                 return s.RollCooldownLeft <= 0f;
             }
         }
 
-        public bool TryRoll()
+        public bool TryRoll() { return TryRollInternal(false); }
+        public bool TryForcedRoll() { return TryRollInternal(true); }
+
+        private bool TryRollInternal(bool forced)
         {
             PlayerState s = _ctx.Player.State;
-            if (!CanRoll)
+            bool allowed = forced
+                ? _ctx.Session.Phase == RunPhase.Playing && s.Alive && !s.InSubspace && !s.IsRolling
+                : CanRoll;
+            if (!allowed)
             {
                 if (_ctx.Session.Phase == RunPhase.Playing && s.Alive && !s.InSubspace)
                 {
@@ -99,7 +106,7 @@ namespace Turn.Systems
             s.IsRolling = true;
             s.RollTimer = dashTime;
             s.RollDirection = dir;
-            s.RollSpeed = MathF.Max(0f, _config.Distance) / dashTime;
+            s.RollSpeed = MathF.Max(0f, _config.Distance) * (_ctx.Altars != null ? _ctx.Altars.RollDistanceMultiplier : 1f) / dashTime;
             RollCount++;
 
             // 3) 副武器：爆发前（引力黑洞拉拢）

@@ -84,6 +84,19 @@ namespace Turn.View
             }
         }
 
+        public static bool InteractPressed
+        {
+            get
+            {
+#if ENABLE_INPUT_SYSTEM
+                var kb = UnityEngine.InputSystem.Keyboard.current;
+                return kb != null && kb.eKey.wasPressedThisFrame;
+#else
+                return Input.GetKeyDown(KeyCode.E);
+#endif
+            }
+        }
+
         public static bool RollPressed
         {
             get

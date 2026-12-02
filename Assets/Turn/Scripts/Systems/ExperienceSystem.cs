@@ -84,7 +84,8 @@ namespace Turn.Systems
             PlayerState player = _ctx.Player.State;
             if (player.Alive)
             {
-                float magnet = MathF.Max(CollectRadius, _config.PickupRange);
+                float pickupMultiplier = _ctx.Altars != null ? MathF.Max(0f, _ctx.Altars.PickupMultiplier) : 1f;
+                float magnet = MathF.Max(CollectRadius, _config.PickupRange * pickupMultiplier);
                 float magnetSq = magnet * magnet;
                 float collectSq = CollectRadius * CollectRadius;
                 float speed = MathF.Max(1f, _config.MagnetSpeed);

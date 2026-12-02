@@ -61,7 +61,27 @@ namespace Turn.Systems
 
         public void DamageMonster(MonsterEntity monster, float amount, DamageSource source, bool critical = false)
         {
+            DamageMonsterForWeapon(monster, amount, source, _ctx.Loadout.Equipped, critical);
+        }
+
+        public void DamageMonsterForWeapon(MonsterEntity monster, float amount, DamageSource source, WeaponKind weapon, bool critical = false)
+        {
             if (monster == null || !monster.Alive || amount <= 0f) return;
+            bool playerDamage = IsPlayerDamage(source);
+            IAltarSystem altars = _ctx.Altars;
+            if (playerDamage && altars != null)
+            {
+                if (altars.SuppressPlayerDamage)
+                {
+                    Vec2 away = monster.Position - _ctx.Player.State.Position;
+                    Vec2 direction = away.SqrMagnitude > 0.0001f ? away.Normalized : _ctx.Player.State.Facing;
+                    if (direction.SqrMagnitude <= 0.0001f) direction = Vec2.Right;
+                    _ctx.Monsters.Knockback(monster, direction.Normalized, MathF.Max(0f, altars.TrialKnockback));
+                    return;
+                }
+                amount *= MathF.Max(0f, altars.DamageMultiplier(weapon));
+            }
+            float hpBefore = monster.Hp;
             // 引力黑洞「失衡」：被拉扯过的敌人受到本次翻滚爆发的伤害提高
             if (source == DamageSource.Burst && monster.BurstVulnerability > 0f) amount *= 1f + monster.BurstVulnerability;
             // 时间沙漏「迟滞」：敌人越慢受到的伤害越高
@@ -77,10 +97,26 @@ namespace Turn.Systems
                 Source = source,
                 Critical = critical,
             });
-            if (monster.Hp <= 0f) Kill(monster, source);
+            if (playerDamage && altars != null)
+            {
+                float dealt = MathF.Max(0f, hpBefore - MathF.Max(0f, monster.Hp));
+                if (dealt > 0f)
+                {
+                    HealPlayer(dealt * MathF.Max(0f, altars.GlobalLifesteal));
+                    float stun = altars.HitStunFor(monster.Rank);
+                    if (monster.Hp > 0f && monster.StunLeft <= 0f && stun > 0f) _ctx.Monsters.ApplyStun(monster, stun);
+                }
+            }
+            if (monster.Hp <= 0f) Kill(monster, source, weapon);
         }
 
-        private void Kill(MonsterEntity monster, DamageSource source)
+        private static bool IsPlayerDamage(DamageSource source)
+        {
+            return source == DamageSource.Weapon || source == DamageSource.Burst || source == DamageSource.SubWeapon ||
+                source == DamageSource.Burn || source == DamageSource.Shockwave;
+        }
+
+        private void Kill(MonsterEntity monster, DamageSource source, WeaponKind weapon)
         {
             monster.Hp = 0f;
             _ctx.Monsters.Despawn(monster);
@@ -94,7 +130,7 @@ namespace Turn.Systems
             if (source == DamageSource.Weapon || source == DamageSource.Burst || source == DamageSource.SubWeapon)
                 _ctx.Events.Publish(new WeaponKillConfirmedEvent
                 {
-                    MonsterId = monster.Id, Weapon = _ctx.Loadout.Equipped, Source = source, Position = monster.Position,
+                    MonsterId = monster.Id, Weapon = weapon, Source = source, Position = monster.Position,
                 });
             _ctx.Events.Publish(new MonsterDiedEvent { MonsterId = monster.Id, Position = monster.Position, Rank = monster.Rank });
         }

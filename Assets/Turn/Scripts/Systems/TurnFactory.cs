@@ -56,6 +56,7 @@ namespace Turn.Systems
             ctx.SubWeapons = new SubWeaponSystem(ctx, config.Arsenal);
             ctx.Projectiles = new ProjectileSystem(ctx);
             ctx.Experience = new ExperienceSystem(ctx, config.Experience);
+            ctx.Altars = new AltarSystem(ctx, config.Altar);
             ctx.Session = new SessionSystem(ctx);
 
             ctx.Player.Setup();

@@ -150,6 +150,8 @@ namespace Turn.Core
         /// 最大生命提高时，当前生命同步加上提高的部分。
         /// </summary>
         void SetLevelStats(float maxHp, float moveSpeed);
+        bool TrySacrificeMaxHp(float amount);
+        void ApplyAltarMaxHpPenalty(float total);
         void Tick(float dt);
     }
 
@@ -180,6 +182,7 @@ namespace Turn.Core
         float SubspaceDurationFor(WeaponKind weapon);
         int RollCount { get; }
         bool TryRoll();
+        bool TryForcedRoll();
         /// <summary>游戏时间（亚空间里已经乘过慢放倍率）：冷却、翻滚位移、调试无敌。由 SessionSystem 每步调用。</summary>
         void Tick(float dt);
         /// <summary>现实时间：亚空间计时，到点自动退出。由 SessionSystem 每步调用。</summary>
@@ -259,6 +262,7 @@ namespace Turn.Core
         void HealPlayer(float amount);
         /// <summary>对怪物造成伤害。critical 只影响表现（伤害数字 / 闪光）。</summary>
         void DamageMonster(MonsterEntity monster, float amount, DamageSource source, bool critical = false);
+        void DamageMonsterForWeapon(MonsterEntity monster, float amount, DamageSource source, WeaponKind weapon, bool critical = false);
     }
 
     /// <summary>
@@ -468,5 +472,7 @@ namespace Turn.Core
         bool IsCarried(BuildId id);
         /// <summary>调试（强化词条面板 F7）：直接把词条设成 level 层（夹在 0 ~ 最大层数），发布 UpgradeAppliedEvent。</summary>
         void DebugSetLevel(BuildId id, int level);
+        bool CanTransferBuilds(WeaponKind source, WeaponKind target);
+        bool TransferBuilds(WeaponKind source, WeaponKind target);
     }
 }

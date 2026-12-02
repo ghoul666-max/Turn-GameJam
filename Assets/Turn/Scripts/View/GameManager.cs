@@ -77,6 +77,12 @@ namespace Turn.View
         private float _accumulator;
         private bool _paused;
         private MobileControls _mobile;
+        [Header("祭坛（开局由F1配置覆盖）")]
+        [SerializeField] private AltarConfig altarSettings = new AltarConfig();
+        public AltarConfig AltarSettings { get { return altarSettings; } }
+        private AltarView _altarView;
+        private AltarRunState _nextLevelAltars;
+        private WeaponKind? _nextLevelMain;
         private bool _mobileSuspended;
         private TurnTuningPanel _tuning;
         private BuildPickerPanel _buildPicker;
@@ -161,6 +167,8 @@ namespace Turn.View
             if (_mobile == null) _mobile = gameObject.AddComponent<MobileControls>();
             _mobile.Setup(CanUseMobileGameplay, PauseFromMobile);
             TurnInput.SetMobileControls(_mobile);
+            _altarView = GetComponent<AltarView>();
+            if (_altarView == null) _altarView = gameObject.AddComponent<AltarView>();
 
             // 绘本纸片 HUD：没有手动挂就自动挂一个（运行时自己搭 UI）
             _paperHud = GetComponent<PaperHud>();
@@ -708,6 +716,8 @@ namespace Turn.View
 
         private void RestartFromFirstLevel()
         {
+            _nextLevelAltars = null;
+            _nextLevelMain = null;
             _levelPair = _firstPair;
             ResetTotals();
             StartNewRun();
@@ -748,6 +758,8 @@ namespace Turn.View
         private void BeginPageTurn()
         {
             AddTotals();
+            _nextLevelAltars = _ctx != null ? _ctx.Altars.CaptureRunState() : null;
+            _nextLevelMain = _ctx != null ? (WeaponKind?)_ctx.Loadout.Equipped : null;
             PlanePairId cleared = _levelPair;
             PlanePairId next = (PlanePairId)Mathf.Min((int)cleared + 1, PlaneIds.PairCount - 1);
             if (_audio != null) _audio.PlayPageTurn();
@@ -799,6 +811,7 @@ namespace Turn.View
             if (vfx != null) vfx.Clear();
 
             TurnConfig config = TurnConfigReader.Read(player, weapon, mapManager, worldBounds, spawnManager, upgradeManager);
+            config.Altar = TurnConfigReader.Clone(altarSettings);
             // 数值面板：有存档且启用时覆盖 Inspector 数值；第一次运行时把 Inspector 数值记成存档
             TurnTuningStore.ApplyOrCapture(config, player, weapon, spawnManager, mapManager, upgradeManager);
             if (cameraFollow != null)
@@ -816,7 +829,7 @@ namespace Turn.View
             // 出战配置 = 选择页的选择（局内不再按波次解锁）
             // 11/27：只剩「主 + 副」方案；已下架的装备退回默认（防止旧选择残留）
             ClampLoadout();
-            config.Loadout = new LoadoutConfig { Scheme = LoadoutScheme.MainAndSub, Main = _mainWeapon, SecondMain = _secondWeapon, Sub = _subWeapon };
+            config.Loadout = new LoadoutConfig { Scheme = LoadoutScheme.MainAndSub, Main = _nextLevelMain ?? _mainWeapon, SecondMain = _secondWeapon, Sub = _subWeapon };
             // 关卡：开局位面换成本关这一组的第一面（如果 Inspector 的开局位面就在这一组里，保留它，方便测试第二面）
             if (_levelChosen && PlaneIds.PairOf(config.Environment.StartPlane) != _levelPair)
             {
@@ -825,6 +838,14 @@ namespace Turn.View
             _resultShown = false;
             int seed = randomSeed != 0 ? randomSeed : System.Environment.TickCount;
             _ctx = TurnFactory.Create(config, seed);
+            if (_nextLevelAltars != null)
+            {
+                _ctx.Altars.RestoreRunState(_nextLevelAltars);
+                _ctx.Player.ApplyAltarMaxHpPenalty(_nextLevelAltars.TotalMaxHpSacrificed);
+            }
+            _nextLevelAltars = null;
+            _nextLevelMain = null;
+            if (_altarView != null) _altarView.Bind(_ctx, cameraFollow != null ? cameraFollow.GetComponent<Camera>() : Camera.main);
             if (_mobile != null) { _mobile.ResetInput(); _mobile.Bind(_ctx); }
 
             if (mapManager != null) mapManager.Bind(_ctx);
@@ -905,10 +926,11 @@ namespace Turn.View
         private bool CanUseMobileGameplay()
         {
             return !_mobileSuspended && _ctx != null && !_paused && !PanelOpen &&
+                (_altarView == null || !_altarView.BlocksGameplay) &&
                 _ctx.Session.Phase == RunPhase.Playing &&
                 (_pageTurn == null || !_pageTurn.IsPlaying) &&
                 (_flow == null || (!_flow.IsTitleOpen && !_flow.IsSelectOpen && !_flow.IsQuitOpen &&
-                    !_flow.IsVolumeOpen && !_flow.IsDisplayOpen));
+                    !_flow.IsVolumeOpen && !_flow.IsDisplayOpen && !_flow.IsHudSettingsOpen));
         }
 
         private void PauseFromMobile()
@@ -943,6 +965,22 @@ namespace Turn.View
         private void Update()
         {
             if (_ctx == null) return;
+            if (_altarView != null)
+            {
+                bool available = !_mobileSuspended && !_paused && !PanelOpen && _ctx.Session.Phase == RunPhase.Playing &&
+                    (_pageTurn == null || !_pageTurn.IsPlaying) &&
+                    (_flow == null || (!_flow.IsTitleOpen && !_flow.IsSelectOpen && !_flow.IsQuitOpen &&
+                        !_flow.IsVolumeOpen && !_flow.IsDisplayOpen && !_flow.IsHudSettingsOpen));
+                _altarView.SetGameplayAvailable(available);
+                bool wasAltarModal = _altarView.BlocksGameplay;
+                _altarView.TickInput(TurnInput.InteractPressed, TurnInput.EscapePressed);
+                if (_altarView.BlocksGameplay || wasAltarModal)
+                {
+                    _ctx.Player.SetMoveInput(Vec2.Zero);
+                    _accumulator = 0f;
+                    return;
+                }
+            }
             if (_mobileSuspended)
             {
                 _ctx.Player.SetMoveInput(Vec2.Zero);

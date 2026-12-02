@@ -24,6 +24,8 @@ namespace Turn.Systems
         private float _regenTimer;
         private TerrainType _envTerrain;
         private float _baseMoveSpeed;
+        private float _altarMaxHpPenalty;
+        private float _levelMaxHp;
         private readonly float[] _speedModifiers = new float[PlayerSpeedSources.Count];
         private float _speedMultiplier = 1f;
         /// <summary>维修机器人命中后待结算的击退（下一次 Tick 开头经遮挡物 / 边界修正后应用）。</summary>
@@ -36,7 +38,7 @@ namespace Turn.Systems
         public PlayerState State { get; private set; }
         public PlayerConfig Config { get; private set; }
 
-        public float MoveSpeed { get { return _baseMoveSpeed * _speedMultiplier; } }
+        public float MoveSpeed { get { return _baseMoveSpeed * _speedMultiplier * (_ctx.Altars != null ? _ctx.Altars.MovementMultiplier : 1f); } }
         public float SpeedMultiplier { get { return _speedMultiplier; } }
 
         public PlayerSystem(ITurnContext ctx, PlayerConfig config, EnvironmentConfig env)
@@ -76,6 +78,8 @@ namespace Turn.Systems
         {
             State = new PlayerState();
             State.MaxHp = Config.MaxHp;
+            _levelMaxHp = Config.MaxHp;
+            _altarMaxHpPenalty = 0f;
             State.Hp = Config.MaxHp;
             State.Alive = true;
             _baseMoveSpeed = Config.MoveSpeed;
@@ -112,6 +116,8 @@ namespace Turn.Systems
             PlayerState s = State;
             if (maxHp > 0f)
             {
+                _levelMaxHp = maxHp;
+                maxHp = MathF.Max(MathF.Max(1f, _ctx.Config.Altar.MinimumMaxHp), maxHp - _altarMaxHpPenalty);
                 float gained = maxHp - s.MaxHp;
                 s.MaxHp = maxHp;
                 // 只在提高时同步加血；降低时把当前生命压到新上限以内。生命的增减本应走 CombatSystem，
@@ -120,6 +126,23 @@ namespace Turn.Systems
                 if (s.Hp > s.MaxHp) s.Hp = s.MaxHp;
             }
             if (moveSpeed > 0f) _baseMoveSpeed = moveSpeed;
+        }
+
+        public bool TrySacrificeMaxHp(float amount)
+        {
+            float floor = MathF.Max(1f, _ctx.Config.Altar.MinimumMaxHp);
+            if (!State.Alive || amount <= 0f || State.MaxHp - amount < floor) return false;
+            _altarMaxHpPenalty += amount;
+            State.MaxHp -= amount;
+            State.Hp = MathF.Min(State.Hp, State.MaxHp);
+            return true;
+        }
+
+        public void ApplyAltarMaxHpPenalty(float total)
+        {
+            _altarMaxHpPenalty = MathF.Max(0f, total);
+            State.MaxHp = MathF.Max(MathF.Max(1f, _ctx.Config.Altar.MinimumMaxHp), _levelMaxHp - _altarMaxHpPenalty);
+            State.Hp = MathF.Min(State.Hp, State.MaxHp);
         }
 
         public void SetSpeedModifier(PlayerSpeedSource source, float multiplier)
@@ -179,11 +202,13 @@ namespace Turn.Systems
             }
             else
             {
-                s.MoveDir = _input;
-                if (_input.SqrMagnitude > 0.0001f)
+                Vec2 intent = _ctx.Altars != null && _ctx.Altars.ReverseMovement ? _input * -1f : _input;
+                s.MoveDir = intent;
+                if (intent.SqrMagnitude > 0.0001f)
                 {
-                    to = from + _input * (MoveSpeed * dt);
-                    s.Facing = _input.Normalized;
+                    if (_ctx.Altars == null || !_ctx.Altars.MovementLocked)
+                        to = from + intent * (MoveSpeed * dt);
+                    s.Facing = intent.Normalized;
                 }
             }
             s.Position = _ctx.Obstacles.ResolveMove(from, to, Config.Radius, ObstacleMask.Units);

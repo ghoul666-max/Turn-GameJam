@@ -133,6 +133,67 @@ namespace Turn.Systems
                 (merged && (owner == SubWeaponKind.GravityWell || owner == SubWeaponKind.Magnet)));
         }
 
+        /// <summary>换武器祭坛：只转移来源主武器层数；目标已有层数保留，目标可用容量必须足够。</summary>
+        public bool CanTransferBuilds(WeaponKind source, WeaponKind target)
+        {
+            if (!WeaponKinds.IsValid(source) || !WeaponKinds.IsValid(target) || source == target || WeaponKinds.IsRetired(target)) return false;
+            long count = 0, capacity = 0;
+            for (int i = 0; i < _levels.Length; i++)
+            {
+                BuildId id = (BuildId)i;
+                if (BuildIds.IsSub(id)) continue;
+                WeaponKind owner = BuildIds.WeaponOf(id);
+                if (owner == source) count += Math.Max(0, _levels[i]);
+                if (owner == target && TransferTarget(id)) capacity += Math.Max(0, MaxLevel(id) - _levels[i]);
+            }
+            return count <= capacity;
+        }
+
+        private bool TransferTarget(BuildId id)
+        {
+            return !BuildIds.IsSub(id) && !BuildIds.IsRetired(id) && id != BuildId.PalmAngle && id != BuildId.PalmPierce && MaxLevel(id) > 0;
+        }
+
+        public bool TransferBuilds(WeaponKind source, WeaponKind target)
+        {
+            if (!CanTransferBuilds(source, target)) return false;
+            int[] next = (int[])_levels.Clone();
+            long count = 0;
+            var candidates = new List<BuildId>();
+            for (int i = 0; i < next.Length; i++)
+            {
+                BuildId id = (BuildId)i;
+                if (BuildIds.IsSub(id)) continue;
+                WeaponKind owner = BuildIds.WeaponOf(id);
+                if (owner == source) { count += Math.Max(0, next[i]); next[i] = 0; }
+                if (owner == target && TransferTarget(id) && next[i] < MaxLevel(id)) candidates.Add(id);
+            }
+            // 把目标剩余的每一个等级视为等权槽位。仅在本地副本完成重随后才一次性提交。
+            for (long n = 0; n < count; n++)
+            {
+                long slots = 0;
+                for (int i = 0; i < candidates.Count; i++) slots += MaxLevel(candidates[i]) - next[(int)candidates[i]];
+                if (slots <= 0) return false;
+                long pick = Math.Min(slots - 1, (long)(_ctx.Random.NextDouble() * slots));
+                for (int i = 0; i < candidates.Count; i++)
+                {
+                    int index = (int)candidates[i];
+                    int free = MaxLevel(candidates[i]) - next[index];
+                    if (pick >= free) { pick -= free; continue; }
+                    next[index]++;
+                    if (next[index] >= MaxLevel(candidates[i])) candidates.RemoveAt(i);
+                    break;
+                }
+            }
+            var changed = new List<BuildId>();
+            for (int i = 0; i < next.Length; i++) if (_levels[i] != next[i]) changed.Add((BuildId)i);
+            Array.Copy(next, _levels, next.Length);
+            _options.Clear();
+            for (int i = 0; i < changed.Count; i++)
+                _ctx.Events.Publish(new UpgradeAppliedEvent { Build = changed[i], Level = _levels[(int)changed[i]], Curse = ChestCurse.None });
+            return true;
+        }
+
         public void DebugSetLevel(BuildId id, int level)
         {
             int i = (int)id;

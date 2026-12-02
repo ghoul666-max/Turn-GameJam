@@ -70,6 +70,8 @@ namespace Turn.Systems
         {
             if (!_started || Phase != RunPhase.Playing) return;
 
+            _ctx.Altars.Tick(MathF.Max(0f, dt));
+            if (_ctx.Altars.ConsumeAutoRollRequest()) _ctx.Roll.TryForcedRoll();
             bool subspace = _ctx.Player.State.InSubspace;
             float gameDt = subspace ? dt * SubspaceTimeScale : dt;
             // 12/01：亚空间里玩家（移动 / 翻滚位移 / 自身计时）照常按现实时间，世界照旧慢放 / 暂停

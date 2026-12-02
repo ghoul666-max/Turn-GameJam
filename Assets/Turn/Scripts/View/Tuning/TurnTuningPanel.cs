@@ -584,6 +584,7 @@ namespace Turn.View
                 r.pokerDurationMultiplier = F("r.pkDur", "扑克牌位移耗时倍率", r.pokerDurationMultiplier, 0.1f, 2f);
                 r.crossbowDurationMultiplier = F("r.bwDur", "弩位移耗时倍率", r.crossbowDurationMultiplier, 0.1f, 2f);
             }
+            DrawAltars(d);
             DrawCombat(d);
             if (Section("shark", "鲨鱼（海洋地图，位面机制开关打开时才有）"))
             {
@@ -619,6 +620,56 @@ namespace Turn.View
         }
 
         /// <summary>新策划案（11/24）的战斗分组：三把武器、怪物与波次、精英 / Boss、词条表、宝箱、经验。（程序B）</summary>
+        private void DrawAltars(TurnTuningData d)
+        {
+            if (!Section("altars", "祭坛 / 试炼 / 本局奖励")) return;
+            if (d.altar == null) d.altar = new AltarConfig();
+            AltarConfig a = d.altar;
+            a.Enabled = Toggle("启用随机祭坛", a.Enabled);
+            GUILayout.Label("刷新与交互（战斗有效时间；暂停 / 选卡不计时）", _hint);
+            a.SpawnInterval = F("altar.spawnInterval", "刷新间隔（秒）", a.SpawnInterval, 1f, 600f);
+            a.MaxAltars = I("altar.maxAltars", "未交互祭坛上限", a.MaxAltars, 1, 10);
+            a.SpawnDistance = F("altar.spawnDistance", "距玩家刷新距离", a.SpawnDistance, 0f, 20f);
+            a.SpawnClearance = F("altar.spawnClearance", "空地避障半径", a.SpawnClearance, 0f, 5f);
+            a.SpawnAttempts = I("altar.spawnAttempts", "寻找空地尝试次数", a.SpawnAttempts, 1, 128);
+            a.InteractRadius = F("altar.interactRadius", "交互距离", a.InteractRadius, 0f, 5f);
+            GUILayout.Label("001 反向移动", _hint);
+            a.ReverseDuration = F("altar.reverseDuration", "试炼时长（秒）", a.ReverseDuration, 0.1f, 120f);
+            a.ReverseMoveBonus = F("altar.reverseMove", "奖励：基础移速加成", a.ReverseMoveBonus, 0f, 2f);
+            a.ReverseDamageBonus = F("altar.reverseDamage", "奖励：全伤害加成", a.ReverseDamageBonus, 0f, 2f);
+            GUILayout.Label("002 仅靠翻滚移动", _hint);
+            a.RollOnlyDuration = F("altar.rollOnlyDuration", "试炼时长（秒）", a.RollOnlyDuration, 0.1f, 120f);
+            a.RollOnlyMoveBonus = F("altar.rollOnlyMove", "奖励：基础移速加成", a.RollOnlyMoveBonus, 0f, 2f);
+            a.RollOnlyDistanceBonus = F("altar.rollOnlyDistance", "奖励：翻滚距离加成", a.RollOnlyDistanceBonus, 0f, 2f);
+            a.RollOnlyLifestealBonus = F("altar.rollOnlyLifesteal", "奖励：全局吸血比例", a.RollOnlyLifestealBonus, 0f, 1f);
+            GUILayout.Label("003 强制自动翻滚", _hint);
+            a.AutoRollDuration = F("altar.autoRollDuration", "试炼时长（秒）", a.AutoRollDuration, 0.1f, 120f);
+            a.AutoRollInterval = F("altar.autoRollInterval", "自动翻滚间隔（秒）", a.AutoRollInterval, 0.1f, 30f);
+            a.AutoRollCooldownReduction = F("altar.autoRollCooldown", "奖励：翻滚冷却减免", a.AutoRollCooldownReduction, 0f, 1f);
+            GUILayout.Label("004 游走光圈（无总限时，进度满则成功）", _hint);
+            a.CircleRadius = F("altar.circleRadius", "光圈半径", a.CircleRadius, 0.1f, 20f);
+            a.CircleSpeed = F("altar.circleSpeed", "光圈移动速度", a.CircleSpeed, 0f, 10f);
+            a.CircleWanderRadius = F("altar.circleWanderRadius", "光圈离祭坛最大距离", a.CircleWanderRadius, 0f, 20f);
+            a.CircleRequiredProgress = F("altar.circleProgress", "完成所需进度", a.CircleRequiredProgress, 0.1f, 120f);
+            a.CircleGainPerSecond = F("altar.circleGain", "圈内每秒增加进度", a.CircleGainPerSecond, 0f, 10f);
+            a.CircleLossPerSecond = F("altar.circleLoss", "圈外每秒减少进度", a.CircleLossPerSecond, 0f, 10f);
+            a.CirclePickupBonus = F("altar.circlePickup", "奖励：基础经验拾取半径加成", a.CirclePickupBonus, 0f, 5f);
+            GUILayout.Label("005 零伤害强击退", _hint);
+            a.NoKillDuration = F("altar.noKillDuration", "试炼时长（秒）", a.NoKillDuration, 0.1f, 120f);
+            a.NoKillKnockback = F("altar.noKillKnockback", "试炼命中击退距离", a.NoKillKnockback, 0f, 15f);
+            a.NoKillStun = F("altar.noKillStun", "奖励：普通 / 精英僵直（秒）", a.NoKillStun, 0f, 5f);
+            a.NoKillBossStun = F("altar.noKillBossStun", "奖励：Boss僵直（秒）", a.NoKillBossStun, 0f, 5f);
+            GUILayout.Label("006 随机换武器交易", _hint);
+            a.ExchangeDamageBonus = F("altar.exchangeDamage", "奖励：换入武器伤害加成", a.ExchangeDamageBonus, 0f, 2f);
+            a.ExchangeCooldownReduction = F("altar.exchangeCooldown", "奖励：换入武器翻滚冷却减免", a.ExchangeCooldownReduction, 0f, 1f);
+            GUILayout.Label("007 生命上限换移速交易", _hint);
+            a.SacrificeMaxHp = F("altar.sacrificeHp", "扣除生命上限", a.SacrificeMaxHp, 0f, 100f);
+            a.SacrificeMoveBonus = F("altar.sacrificeMove", "奖励：基础移速加成", a.SacrificeMoveBonus, 0f, 2f);
+            a.MinimumMaxHp = F("altar.minimumHp", "交易后最低生命上限", a.MinimumMaxHp, 1f, 100f);
+            a.MaxCooldownReduction = F("altar.cooldownCap", "祭坛累计冷却减免上限", a.MaxCooldownReduction, 0f, 0.99f);
+            GUILayout.Label("百分比以小数填写：0.1 = 10%；奖励本局有效、重复领取按基础值加算。", _hint);
+        }
+
         private void DrawCombat(TurnTuningData d)
         {
             if (d.arsenal == null) d.arsenal = new ArsenalConfig();
