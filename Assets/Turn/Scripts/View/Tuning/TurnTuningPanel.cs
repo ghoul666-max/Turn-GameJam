@@ -563,6 +563,14 @@ namespace Turn.View
                 layout.PropGap = F("map.propGap", "障碍间距", layout.PropGap, 0f, 8f);
                 layout.BoneGroundDepthRatio = F("map.boneDepth", "骨架地面碰撞深度比例", layout.BoneGroundDepthRatio, 0.01f, 1f);
                 layout.PlacementAttempts = I("map.tries", "每个障碍取点尝试次数", layout.PlacementAttempts, 1, 512);
+                layout.TileWorldSize = F("map.tileSize", "世界底图单块宽度（等比平铺）", layout.TileWorldSize, 2f, 60f);
+                layout.DetailCount = I("map.details", "附带立体细节数量", layout.DetailCount, 0, 300);
+                layout.PropMinWidth = F("map.flatMin", "平面碰撞装饰最小宽", layout.PropMinWidth, 0.2f, 10f);
+                layout.PropMaxWidth = F("map.flatMax", "平面碰撞装饰最大宽", layout.PropMaxWidth, 0.2f, 10f);
+                layout.StandingMinWidth = F("map.standMin", "立体碰撞装饰最小宽", layout.StandingMinWidth, 0.2f, 12f);
+                layout.StandingMaxWidth = F("map.standMax", "立体碰撞装饰最大宽", layout.StandingMaxWidth, 0.2f, 12f);
+                layout.DetailMinWidth = F("map.detailMin", "附带细节最小宽", layout.DetailMinWidth, 0.1f, 5f);
+                layout.DetailMaxWidth = F("map.detailMax", "附带细节最大宽", layout.DetailMaxWidth, 0.1f, 5f);
             }
             if (Section("player", "主角"))
             {

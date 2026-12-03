@@ -112,6 +112,21 @@ namespace Turn.Systems
             return m;
         }
 
+        public void OnPlaneSwitched()
+        {
+            PlaneId plane = _ctx.Plane.Active;
+            for (int i = 0; i < _active.Count; i++)
+            {
+                MonsterEntity monster = _active[i];
+                if (!monster.Alive) continue;
+                monster.Form = plane;
+                Vec2 position = _ctx.Bounds.Clamp(monster.Position, monster.Radius);
+                position = _ctx.Obstacles.ResolveMove(position, position, monster.Radius, ObstacleMask.Units);
+                monster.Position = _ctx.Bounds.Clamp(position, monster.Radius);
+                monster.Terrain = _ctx.Terrain.Sample(monster.Position);
+            }
+        }
+
         public void Despawn(MonsterEntity monster)
         {
             if (monster == null || !monster.Alive) return;

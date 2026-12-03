@@ -312,6 +312,11 @@ namespace Turn.View
         private UprightView _upright;
         private bool _frozen;
         private float _punch;
+        private int _artRank;
+        private bool _worldArt;
+        private Sprite[] _shownFrames;
+        private PlaneId _artPlane;
+        private bool _artHidden;
 
         public MonsterSettings Settings { get { return settings; } }
         public int EntityId { get { return entityId; } }
@@ -332,7 +337,7 @@ namespace Turn.View
             skin = map;
             // 其他位面还没有专属皮肤：组内第一面借用火山皮、第二面借用海洋皮，避免怪物隐形（程序A 补，白模占位）
             bool firstOfPair = ((int)map & 1) == 0;
-            bool hand = _artRoot != null; // 有手绘贴图时两套白模皮肤都不显示
+            bool hand = _artRoot != null && !_artHidden; // 缺图时允许显示原占位皮肤
             if (volcanoSkin != null) volcanoSkin.SetActive(firstOfPair && !hand);
             if (oceanSkin != null) oceanSkin.SetActive(!firstOfPair && !hand);
         }
@@ -385,7 +390,7 @@ namespace Turn.View
         /// </summary>
         private void ApplyLook(MonsterEntity e)
         {
-            if (MonsterKinds.HordeIndex(e.Kind) < 0) return;
+            if (MonsterKinds.HordeIndex(e.Kind) < 0 && skin != PlaneId.Volcano && skin != PlaneId.Ocean) return;
             if (!_lookApplied)
             {
                 _lookApplied = true;
@@ -393,7 +398,7 @@ namespace Turn.View
                 if (SetupArt(e))
                 {
                     // 手绘：保留原画颜色，精英偏金、Boss 偏红
-                    c = e.Rank == 1 ? Color.Lerp(Color.white, EliteTint, 0.45f)
+                    c = _worldArt ? Color.white : e.Rank == 1 ? Color.Lerp(Color.white, EliteTint, 0.45f)
                         : e.Rank >= 2 ? Color.Lerp(Color.white, BossTint, 0.5f) : Color.white;
                 }
                 else
@@ -477,6 +482,11 @@ namespace Turn.View
         {
             if (_deathTimer >= 0f) return;
             _deathTimer = 0f;
+            if (_worldArt)
+            {
+                _deathFrames = WorldMonsterArt.DeathFrames(skin, _artKind);
+                _deathSeq = null;
+            }
             _frozen = false;
             // 死亡序列保留原色：清掉蓄力 / 眩晕留下的染色
             _stateTint = Color.white;
@@ -630,8 +640,13 @@ namespace Turn.View
         private bool SetupArt(MonsterEntity e)
         {
             MonsterArtEntry entry = art != null ? art.For(e.Kind) : null;
-            Sprite[] frames = entry != null ? LoadFrames(e.Kind) : null;
+            Sprite[] worldFrames = WorldMonsterArt.BodyFrames(skin, e.Kind, e.Rank, WorldMonsterArt.BossAlive(GameManager.Instance != null ? GameManager.Instance.Context : null));
+            Sprite[] frames = worldFrames ?? (entry != null ? LoadFrames(e.Kind) : null);
             if (frames == null) return false;
+            if (entry == null) entry = new MonsterArtEntry();
+            _worldArt = worldFrames != null;
+            _artRank = e.Rank;
+            _artPlane = skin;
 
             _frames = frames;
             _artEntry = entry;
@@ -697,17 +712,65 @@ namespace Turn.View
         /// 用 Time.deltaTime：亚空间里跟着慢放，暂停时停住；眩晕 / 定身时停帧。
         /// 状态 → 帧序列：死亡 / 蓄力 / 冲锋有独立序列就播序列，没有就回退主循环。
         /// </summary>
+        private void SetArtVisible(bool visible)
+        {
+            _artHidden = !visible;
+            if (_artRoot != null) _artRoot.gameObject.SetActive(visible);
+            if (_footShadow != null) _footShadow.gameObject.SetActive(visible);
+            Transform oldShadow = transform.Find("Shadow");
+            if (oldShadow != null) oldShadow.gameObject.SetActive(!visible);
+            SetSkin(skin);
+        }
+
         private void AnimateArt(float dt)
         {
             if (_artRoot == null || _frames == null || _artEntry == null) return;
             MonsterArtEntry a = _artEntry;
 
-            // 选帧：该状态有独立序列就用它，否则用主循环
+            bool dying = _deathTimer >= 0f;
+            if (!dying)
+            {
+                Sprite[] world = WorldMonsterArt.BodyFrames(skin, _artKind, _artRank,
+                    WorldMonsterArt.BossAlive(GameManager.Instance != null ? GameManager.Instance.Context : null));
+                if (world != null)
+                {
+                    _worldArt = true;
+                    _frames = world;
+                    if (_artHidden) SetArtVisible(true);
+                }
+                else if (_artPlane != skin || _artHidden)
+                {
+                    Sprite[] legacy = LoadFrames(_artKind);
+                    _worldArt = false;
+                    _deathSeq = a.SequenceFor(MonsterArtState.Death);
+                    _deathFrames = LoadSequenceFrames(_deathSeq);
+                    if (legacy != null)
+                    {
+                        _frames = legacy;
+                        if (_artHidden) SetArtVisible(true);
+                    }
+                    else if (!_artHidden) SetArtVisible(false);
+                }
+                _artPlane = skin;
+            }
+            if (_artHidden) return;
+            // 选帧：新世界专属帧优先，缺图才沿用原有状态帧。
             MonsterArtState want;
-            MonsterArtSequence seq = TryDesiredState(out want) ? a.SequenceFor(want) : null;
+            MonsterArtSequence seq = TryDesiredState(out want) && !_worldArt ? a.SequenceFor(want) : null;
             Sprite[] frames = _frames;
             float fps = a.fps;
             bool once = false;
+            if (_worldArt && dying && _deathFrames != null && _deathFrames.Length > 0)
+            {
+                frames = _deathFrames;
+                fps = frames.Length / Mathf.Max(DeathTime, a.deathTime);
+                once = true;
+            }
+            else if (_worldArt && !dying && _artKind == MonsterKind.Charger && attackPhase == 2)
+            {
+                Sprite[] charge = WorldMonsterArt.ChargeFrames(skin, _artKind);
+                if (charge != null && charge.Length > 0) { frames = charge; once = true; }
+            }
             if (seq != null)
             {
                 Sprite[] seqFrames = LoadSequenceFrames(seq);
@@ -719,14 +782,16 @@ namespace Turn.View
                 }
                 else seq = null; // 序列文件夹不存在：回退主循环
             }
-            if (seq != _currentSeq)
+            if (seq != _currentSeq || !ReferenceEquals(frames, _shownFrames))
             {
+                _shownFrames = frames;
+                Vector3 sourceSize = frames[0].bounds.size;
+                _artScale = a.size / Mathf.Max(0.01f, Mathf.Max(sourceSize.x, sourceSize.y));
                 _currentSeq = seq;
                 _framePos = 0f;
                 _frameIndex = -1;
             }
 
-            bool dying = _deathTimer >= 0f;
             bool windup = !dying && want == MonsterArtState.Windup && !_frozen;
             bool charging = !dying && want == MonsterArtState.Charge && !_frozen;
             float speedMul = dying ? 1f : _frozen ? 0f : seq != null ? 1f : charging ? 2.2f : windup ? 1.6f : 1f;

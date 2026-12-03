@@ -15,5 +15,10 @@ namespace Turn.Core
         public float PropGap = 1.5f;
         public float BoneGroundDepthRatio = 0.35f;
         public int PlacementAttempts = 128;
+        public float TileWorldSize = 20f;
+        public int DetailCount = 60;
+        public float PropMinWidth = 1.5f, PropMaxWidth = 3f;
+        public float StandingMinWidth = 2f, StandingMaxWidth = 4f;
+        public float DetailMinWidth = 0.4f, DetailMaxWidth = 1.2f;
     }
 }

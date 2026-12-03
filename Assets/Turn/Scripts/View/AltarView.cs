@@ -12,8 +12,15 @@ namespace Turn.View
         {
             public GameObject Root;
             public SpriteRenderer Ring;
+            public GameObject Body;
+            public Sprite BodySprite;
+            public float BodyWidth;
+            public Transform Label;
+            public float BodyHeight;
         }
 
+        [Tooltip("两世界祭坛任务地点贴图的世界宽度；只影响显示，不改变交互半径")]
+        [SerializeField, Min(0.1f)] private float themedWidth = 2f;
         private ITurnContext _ctx;
         private Camera _camera;
         private readonly Dictionary<int, Marker> _markers = new Dictionary<int, Marker>();
@@ -304,9 +311,6 @@ namespace Turn.View
                     Color color = Color.HSVToRGB(((int)a.Kind - 1) / 7f, .55f, .95f);
                     SpriteRenderer ring = WorldSprite("Rune circle", root.transform, PaperUI.Prim("circle_line"), color, ViewMath.OrbOrder - 1);
                     Size(ring, 1.8f, 1.8f);
-                    SpriteRenderer plinth = WorldSprite("Paper pedestal", root.transform, PaperUI.Prim("card_fill"), PaperUI.Paper, ViewMath.OrbOrder);
-                    Size(plinth, 1.05f, .7f);
-                    plinth.transform.localRotation = Quaternion.Euler(0, 0, 12f * (int)a.Kind);
                     var label = new GameObject("Kind ID");
                     label.transform.SetParent(root.transform, false);
                     var text = label.AddComponent<TextMesh>();
@@ -316,10 +320,18 @@ namespace Turn.View
                     text.anchor = TextAnchor.MiddleCenter; text.color = PaperUI.Ink;
                     var renderer = text.GetComponent<MeshRenderer>(); renderer.sortingOrder = ViewMath.OrbOrder + 1;
                     if (text.font != null) renderer.sharedMaterial = text.font.material;
-                    marker = new Marker { Root = root, Ring = ring };
+                    marker = new Marker { Root = root, Ring = ring, Label = label.transform };
                     _markers.Add(a.Id, marker);
                 }
                 marker.Root.transform.position = ViewMath.ToWorld(a.Position);
+                UpdateMarkerBody(marker, a.Kind);
+                if (marker.Label != null)
+                {
+                    marker.Label.position = marker.BodySprite != null
+                        ? CameraRig.Above(marker.Root.transform.position, marker.BodyHeight + 0.25f)
+                        : marker.Root.transform.position;
+                    marker.Label.rotation = marker.BodySprite != null ? CameraRig.Upright : Quaternion.identity;
+                }
                 marker.Ring.transform.localRotation = Quaternion.Euler(0, 0, Time.unscaledTime * 12f);
             }
             _stale.Clear();
@@ -329,6 +341,47 @@ namespace Turn.View
                 Destroy(_markers[_stale[i]].Root);
                 _markers.Remove(_stale[i]);
             }
+        }
+
+        private Sprite ThemedAltarSprite()
+        {
+            if (_ctx == null) return null;
+            if (_ctx.Plane.Active == PlaneId.Volcano)
+                return WorldArtResources.Load("1世界/地图装饰（立体）/任务地点");
+            if (_ctx.Plane.Active == PlaneId.Ocean)
+                return WorldArtResources.Load("2世界/地图装饰（立体）/任务地点");
+            return null;
+        }
+
+        private void UpdateMarkerBody(Marker marker, AltarKind kind)
+        {
+            Sprite sprite = ThemedAltarSprite();
+            float width = Mathf.Max(0.1f, themedWidth);
+            if (marker.Body != null && marker.BodySprite == sprite && Mathf.Approximately(marker.BodyWidth, width)) return;
+            if (marker.Body != null)
+            {
+                marker.Body.SetActive(false);
+                Destroy(marker.Body);
+            }
+            marker.BodySprite = sprite;
+            marker.BodyWidth = width;
+            marker.BodyHeight = 0f;
+            if (sprite == null)
+            {
+                SpriteRenderer fallback = WorldSprite("Paper pedestal", marker.Root.transform, PaperUI.Prim("card_fill"), PaperUI.Paper, ViewMath.OrbOrder);
+                Size(fallback, 1.05f, .7f);
+                fallback.transform.localRotation = Quaternion.Euler(0, 0, 12f * (int)kind);
+                marker.Body = fallback.gameObject;
+                return;
+            }
+            SpriteRenderer body = WorldSprite("World task altar", marker.Root.transform, sprite, Color.white, ViewMath.OrbOrder);
+            float scale = width / Mathf.Max(.001f, sprite.bounds.size.x);
+            body.transform.localScale = Vector3.one * scale;
+            marker.BodyHeight = sprite.bounds.size.y * scale;
+            marker.Body = body.gameObject;
+            // Only the art is stood up: the marker root stays at the simulation position.
+            // No Obstacle or Collider is added; altar interaction/placement rules remain unchanged.
+            body.gameObject.AddComponent<StandUpSprite>();
         }
 
         private void SyncCircle(AltarTrialState trial)

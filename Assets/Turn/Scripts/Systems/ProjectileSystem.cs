@@ -91,6 +91,13 @@ namespace Turn.Systems
             return p;
         }
 
+        public void OnPlaneSwitched()
+        {
+            PlaneId plane = _ctx.Plane.Active;
+            for (int i = 0; i < _active.Count; i++)
+                if (_active[i].Alive) _active[i].Form = plane;
+        }
+
         public void Tick(float dt)
         {
             int count = _active.Count; // 回调里可能生成新子弹，本步只推进已有的

@@ -318,8 +318,12 @@ namespace Turn.View
         {
             settings = settings ?? layoutSettings;
             int actualSeed = settings.Seed != 0 ? settings.Seed : seed;
-            VolcanoBoulders.Rebuild(this, settings, actualSeed);
-            BoneStandees.Spawn(this, settings, actualSeed);
+            if (ThemedWorldArt.HasThemeAssets()) ThemedWorldArt.PrepareLayout(this, settings, actualSeed);
+            else
+            {
+                VolcanoBoulders.Rebuild(this, settings, actualSeed);
+                BoneStandees.Spawn(this, settings, actualSeed);
+            }
         }
 
         // ---------------- 绑定 ----------------
@@ -392,6 +396,7 @@ namespace Turn.View
                 if (root != null && root != target) root.SetActive(false);
             }
             if (target != null) target.SetActive(true);
+            if (_paperStrokes != null) _paperStrokes.enabled = !ThemedWorldArt.HasThemeAssets(map);
         }
 
         // ---------------- 纸面风格（11/28） ----------------
@@ -406,7 +411,7 @@ namespace Turn.View
             {
                 var plane = (PlaneId)i;
                 SpriteRenderer ground = GetGround(plane);
-                if (ground != null) ground.color = PaperGround;
+                if (ground != null) ground.color = ThemedWorldArt.HasThemeAssets(plane) ? Color.white : PaperGround;
                 GameObject root = GetRoot(plane);
                 if (root == null) continue;
                 SpriteRenderer[] renderers = root.GetComponentsInChildren<SpriteRenderer>(true);
@@ -448,6 +453,7 @@ namespace Turn.View
                 _paperStrokes.transform.rotation = Quaternion.identity;
                 _paperStrokes.transform.localScale = Vector3.one;
                 _paperStrokes.size = new Vector2(worldBounds.Size.x, worldBounds.Size.y);
+                _paperStrokes.enabled = !ThemedWorldArt.HasThemeAssets(activeMap);
             }
         }
 
@@ -458,7 +464,11 @@ namespace Turn.View
         {
             for (int i = 0; i < PlaneIds.Count; i++) ResetTransform(GetRoot((PlaneId)i));
             if (worldBounds == null) return;
-            for (int i = 0; i < PlaneIds.Count; i++) FitGround(GetGround((PlaneId)i), worldBounds);
+            for (int i = 0; i < PlaneIds.Count; i++)
+            {
+                PlaneId plane = (PlaneId)i;
+                if (!ThemedWorldArt.ApplyGround(this, plane)) FitGround(GetGround(plane), worldBounds);
+            }
         }
 
         private static void ResetTransform(GameObject root)

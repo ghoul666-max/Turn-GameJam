@@ -9,6 +9,7 @@ namespace Turn.Systems
     /// TryRoll（一次调用里按顺序原子完成）：
     ///   1) 进入亚空间：PlayerState.InSubspace = true，全程无敌（CombatSystem 只看 PlayerState.Invincible）；
     ///   2) 翻滚位移：沿移动方向（没有输入时沿朝向）冲出 RollConfig.Distance，位移本身按游戏时间推进（亚空间里是慢放的）；
+    ///   2b) 切到同组另一位面，同步存活怪物外观位面并修正新地图碰撞；不改变怪物种类、等级与AI。
     ///   3) 副武器 BeforeBurst(翻滚前站位)：例如引力黑洞先把怪拉拢；
     ///   4) 爆发：发布 SubspaceEnteredEvent —— 当前主武器的全图印记 / 痕迹同步爆发（武器订阅结算）；
     ///   5) 副武器 AfterBurst：例如空间锚回溯 + 连线斩击；
@@ -22,7 +23,7 @@ namespace Turn.Systems
     /// 任意弹药状态都能翻滚；冷却中 / 亚空间中 / 非 Playing 阶段 / 已死亡时 TryRoll 返回 false（冷却中会发布 RollRejectedEvent）。
     ///
     /// 写 PlayerState 的 IsRolling / RollTimer / RollDirection / RollSpeed / RollCooldownLeft / InvincibleLeft / InSubspace / SubspaceLeft。
-    /// 旧方案的切位面、怪物偏移换皮、惩罚刷怪、B13/B14/B15/B17/B18 翻滚词条已从这里移除（旧代码见 _backup_20261124_subspace）。
+    /// 已恢复组内切位面与怪物外观同步；不恢复旧版怪物空间偏移、换种类、惩罚刷怪或旧翻滚词条。
     /// </summary>
     public sealed class RollSystem : IRollSystem
     {
@@ -90,6 +91,7 @@ namespace Turn.Systems
             }
 
             WeaponKind weapon = _ctx.Loadout.Equipped;
+            PlaneId fromPlane = _ctx.Plane.Active;
             float duration = SubspaceDurationFor(weapon);
             Vec2 origin = s.Position;
 
@@ -109,6 +111,12 @@ namespace Turn.Systems
             s.RollSpeed = MathF.Max(0f, _config.Distance) * (_ctx.Altars != null ? _ctx.Altars.RollDistanceMultiplier : 1f) / dashTime;
             RollCount++;
 
+            // 每次成功翻滚翻到同组另一世界；状态与爆发仍在本次原子调用里完成。
+            _ctx.Plane.Switch();
+            _ctx.Monsters.OnPlaneSwitched();
+            _ctx.Projectiles.OnPlaneSwitched();
+            _ctx.Player.Teleport(s.Position); // 只修正新世界障碍重叠，不额外增加位移距离。
+
             // 3) 副武器：爆发前（引力黑洞拉拢）
             int ammo = _ctx.Weapons.Ammo;
             _ctx.SubWeapons.BeforeBurst(origin);
@@ -125,17 +133,19 @@ namespace Turn.Systems
 
             // 5) 副武器：爆发后（空间锚回溯 + 斩击）
             _ctx.SubWeapons.AfterBurst(origin);
+            _ctx.Environment.OnPlaneEntered(_ctx.Plane.Active);
+            _ctx.Sharks.SyncWithPlane();
 
             // 6) 方案 A：切到另一把主武器（弹药在退出亚空间时补满）
             if (_ctx.Loadout.Scheme == LoadoutScheme.DualMain) _ctx.Loadout.SwapMains();
 
-            // 7) 翻滚表现（音效 / 传送门）。不切位面、不刷怪、不在这里装填。
+            // 7) 翻滚表现（音效 / 传送门）；不刷怪、不在这里装填。
             PlaneId plane = _ctx.Plane.Active;
             _ctx.Events.Publish(new RollPerformedEvent
             {
                 Position = s.Position,
                 Direction = dir,
-                FromPlane = plane,
+                FromPlane = fromPlane,
                 ToPlane = plane,
                 AmmoBefore = ammo,
                 AmmoAfter = ammo,

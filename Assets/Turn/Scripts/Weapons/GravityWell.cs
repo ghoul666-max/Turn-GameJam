@@ -21,7 +21,7 @@ namespace Turn.Weapons
         public GravityWellSubWeapon(WeaponKit kit) : base(kit)
         {
             // 亚空间退出是每次翻滚的收尾，不是离开战斗位面，不能在此清掉永久洞。
-            Kit.Ctx.Events.Subscribe<PlaneSwitchedEvent>(_ => Clear());
+            Kit.Ctx.Events.Subscribe<PlaneSwitchedEvent>(evt => { if (PlaneIds.PairOf(evt.From) != PlaneIds.PairOf(evt.To)) Clear(); });
             Kit.Ctx.Events.Subscribe<RunStartedEvent>(_ => Clear());
             Kit.Ctx.Events.Subscribe<LevelClearedEvent>(_ => Clear());
             Kit.Ctx.Events.Subscribe<PlayerDiedEvent>(_ => Clear());

@@ -282,6 +282,8 @@ namespace Turn.Core
         MonsterEntity SpawnKind(Vec2 position, MonsterKind kind, int rank);
         /// <summary>标记死亡。只应由 CombatSystem 调用；实体在下一次 Tick 开头移出列表。毒腐体在这里留下毒潭。</summary>
         void Despawn(MonsterEntity monster);
+        /// <summary>翻滚切换位面后更新存活怪物的外观位面，并修正新地图遮挡重叠；不改变种类、等级、生命或AI。</summary>
+        void OnPlaneSwitched();
         /// <summary>施加 / 刷新灼烧。每秒伤害取较大值，持续时间重置。</summary>
         void ApplyBurn(MonsterEntity monster, float dps, float duration);
         /// <summary>对怪物施加速度倍率（0.7 表示减速 30%）并刷新持续时间。</summary>
@@ -416,6 +418,8 @@ namespace Turn.Core
         ProjectileEntity SpawnSubWeapon(SubWeaponKind sub, Vec2 position, Vec2 velocity, float radius, float damage, float maxDistance);
         /// <summary>敌方弹幕：命中玩家（经 ICombatSystem）后消失。</summary>
         ProjectileEntity SpawnEnemy(Vec2 position, Vec2 velocity, float radius, float damage, float lifetime, float maxDistance, EnemyProjectileKind kind);
+        /// <summary>切换世界时迁移存活弹体的显示位面，保留位置、速度、命中记录与伤害状态。</summary>
+        void OnPlaneSwitched();
         void Tick(float dt);
     }
 

@@ -27,13 +27,13 @@ namespace Turn.Weapons
 
         public SpearWeapon(WeaponKit kit) : base(kit)
         {
-            Kit.Ctx.Events.Subscribe<PlaneSwitchedEvent>(_ => _ground.Clear());
+            Kit.Ctx.Events.Subscribe<PlaneSwitchedEvent>(evt => { if (PlaneIds.PairOf(evt.From) != PlaneIds.PairOf(evt.To)) _ground.Clear(); });
             Kit.Ctx.Events.Subscribe<RunStartedEvent>(_ => _ground.Clear());
             Kit.Ctx.Events.Subscribe<LevelClearedEvent>(_ => _ground.Clear());
             Kit.Ctx.Events.Subscribe<PlayerDiedEvent>(_ => _ground.Clear());
         }
 
-        /// <summary>当前留在地面的矛总数；回收消费，切位面或本局结束时清空。</summary>
+        /// <summary>当前留在地面的矛总数；回收消费，跨位面组或本局结束时清空。</summary>
         public int GroundSpearCount
         {
             get

@@ -71,11 +71,10 @@ namespace Turn.View
                 // Collider is a dedicated child so standing/turning effects cannot distort it.
                 var collision = new GameObject("GroundCollision");
                 collision.transform.SetParent(container.transform, false);
-                float depth = Mathf.Max(.1f, item.Height * Mathf.Clamp(config.BoneGroundDepthRatio, 0.01f, 1f));
-                collision.transform.position = new Vector3(visual.center.x, visual.yMin + depth * .5f, 0f);
+                go.transform.position = new Vector3(visual.center.x, visual.center.y, 0f);
+                float depth = item.Height;
+                collision.transform.position = new Vector3(visual.center.x, visual.center.y, 0f);
                 collision.AddComponent<Obstacle>().Configure(ObstacleKind.Solid, ObstacleShape.Box, .5f, new Vector2(item.Width, depth));
-                go.AddComponent<StandUpSprite>();
-                go.AddComponent<BoneDecor>();
             }
         }
     }

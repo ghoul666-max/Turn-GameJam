@@ -107,6 +107,7 @@ namespace Turn.Systems
             Vec2 to = _ctx.Bounds.Clamp(position, Config.Radius);
             to = _ctx.Bounds.Clamp(_ctx.Obstacles.ResolveMove(to, to, Config.Radius, ObstacleMask.Units), Config.Radius);
             s.Position = to;
+            s.Terrain = _ctx.Terrain.Sample(to);
             _pendingKnockback = Vec2.Zero;
             _ctx.Events.Publish(new PlayerTeleportedEvent { From = from, To = to });
         }

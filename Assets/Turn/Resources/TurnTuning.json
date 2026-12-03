@@ -1974,7 +1974,15 @@
             "PlacementAttempts": 128,
             "SpawnSafeRadius": 6.0,
             "PropGap": 1.5,
-            "BoneGroundDepthRatio": 0.35
+            "BoneGroundDepthRatio": 0.35,
+            "TileWorldSize": 20.0,
+            "DetailCount": 60,
+            "PropMinWidth": 1.5,
+            "PropMaxWidth": 3.0,
+            "StandingMinWidth": 2.0,
+            "StandingMaxWidth": 4.0,
+            "DetailMinWidth": 0.4,
+            "DetailMaxWidth": 1.2
         }
     },
     "defaults": {
@@ -3948,7 +3956,15 @@
             "PlacementAttempts": 128,
             "SpawnSafeRadius": 6.0,
             "PropGap": 1.5,
-            "BoneGroundDepthRatio": 0.35
+            "BoneGroundDepthRatio": 0.35,
+            "TileWorldSize": 20.0,
+            "DetailCount": 60,
+            "PropMinWidth": 1.5,
+            "PropMaxWidth": 3.0,
+            "StandingMinWidth": 2.0,
+            "StandingMaxWidth": 4.0,
+            "DetailMinWidth": 0.4,
+            "DetailMaxWidth": 1.2
         }
     }
 }

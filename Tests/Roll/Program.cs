@@ -67,7 +67,7 @@ internal static class Program
         Check(invincibleAtBurst && ctx.Player.State.InSubspace && ctx.Roll.InSubspace, "in subspace + invincible");
         Check(evt.Weapon == WeaponKind.WaterGun, "burst uses the equipped weapon (water gun at start)");
         Check(Near(evt.Duration, 1f) && Near(evt.TimeScale, .3f), "duration 1 s, time scale 0.3");
-        Check(ctx.Plane.Active == plane, "roll no longer switches plane");
+        Check(ctx.Plane.Active == PlaneIds.Other(plane), "successful roll switches to the other world in the same pair");
         Check(!ctx.Combat.DamagePlayer(50f, DamageSource.Monster), "no damage in subspace");
         Check(Near(ctx.Player.State.Hp, ctx.Player.State.MaxHp), "hp untouched");
     }
