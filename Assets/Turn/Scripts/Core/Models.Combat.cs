@@ -76,8 +76,8 @@ namespace Turn.Core
         public int Ammo = 25;
         public float FireInterval = 0.5f;
         public float Damage = 6f;
-        /// <summary>剑气弹飞行速度（单位/秒）。11/27 剑气改弹幕后新增，暂定 12。</summary>
-        public float WaveSpeed = 12f;
+        /// <summary>剑气弹飞行速度（单位/秒）。11/27 剑气改弹幕后新增；12/02 下调 20%（12 → 9.6）。</summary>
+        public float WaveSpeed = 9.6f;
         /// <summary>剑气弹判定半宽（单位，月牙的宽度一半）；「开阖」「长刀」按比例加宽。暂定 0.6。</summary>
         public float WaveHalfWidth = 0.6f;
         /// <summary>旧扇形剑气的总角度（度）。11/27 剑气改弹幕后不再使用，字段保留以兼容存档。</summary>

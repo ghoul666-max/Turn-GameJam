@@ -18,7 +18,7 @@ Check(LoreCopy.GameTitle=="绘有救的！","official title");Check(LoreCopy.Ope
 foreach(var line in LoreCopy.OpeningLines)Check(!string.IsNullOrWhiteSpace(line)&&!line.Contains('`')&&!line.Contains("原始人"),"sanitized opening lines");
 foreach(var w in WeaponKinds.SelectOrder)Check(!string.IsNullOrEmpty(LoreCopy.MainFlavor(w)),"each selectable main has flavor");
 foreach(var sub in SubWeaponKinds.SelectOrder)Check(!string.IsNullOrEmpty(LoreCopy.SubFlavor(sub)),"each selectable sub has flavor");
-Check(WeaponKinds.DisplayName(WeaponKind.Sword)=="鲨壁","display-only rename");
+Check(WeaponKinds.DisplayName(WeaponKind.Sword)=="鲨臂","display-only rename");
 Check(LoreCopy.MainFlavor(WeaponKind.Spear)=="慢拔out","preserves deliberate flavor");
 Check(LoreCopy.RollTutorial(false).Contains("空格")&&!LoreCopy.RollTutorial(true).Contains("空格"),"desktop/mobile correct input copy");
 Check(LoreCopy.MainFlavor(WeaponKind.Palm)==""&&LoreCopy.SubFlavor(SubWeaponKind.None)=="","retired/none not invented");

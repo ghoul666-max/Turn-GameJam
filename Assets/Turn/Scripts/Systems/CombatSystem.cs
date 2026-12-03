@@ -121,11 +121,7 @@ namespace Turn.Systems
             monster.Hp = 0f;
             _ctx.Monsters.Despawn(monster);
             _ctx.Experience.SpawnOrb(monster.Position, monster.XpValue);
-            if (monster.Rank > 0)
-            {
-                _ctx.Experience.SpawnChest(monster.Position, monster.Rank);
-                _ctx.Experience.SpawnHealthPack(monster.Position, monster.Rank);
-            }
+            if (monster.Rank > 0) _ctx.Experience.SpawnChest(monster.Position, monster.Rank);
             _ctx.Progression.AddKill();
             if (source == DamageSource.Weapon || source == DamageSource.Burst || source == DamageSource.SubWeapon)
                 _ctx.Events.Publish(new WeaponKillConfirmedEvent

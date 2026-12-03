@@ -18,6 +18,7 @@ internal static class Program
     }
     private static void Drops()
     {
+        // 12/02：怪物死亡不再掉血包（只剩宝箱 / 经验球）；血包系统本身保留，仍可用 SpawnHealthPack 直接生成。
         var ctx=World();int spawned=0, chestEvents=0;var events=new List<HealthPackSpawnedEvent>();
         ctx.Events.Subscribe<HealthPackSpawnedEvent>(e=>{spawned++;events.Add(e);});
         ctx.Events.Subscribe<ChestSpawnedEvent>(_=>chestEvents++);
@@ -27,17 +28,11 @@ internal static class Program
             var m=ctx.Monsters.SpawnKind(new Vec2(5+rank,0),MonsterKind.Walker,rank);m.XpValue=7+rank;
             ctx.Combat.DamageMonster(m,100000,DamageSource.Weapon);
             Check(!m.Alive,"monster dead");
-            Check(ctx.Experience.HealthPacks.Count==packs+(rank>0?1:0),$"rank{rank} exact health drop");
+            Check(ctx.Experience.HealthPacks.Count==packs,$"rank{rank} no health drop");
             Check(ctx.Experience.Chests.Count==chests+(rank>0?1:0),$"rank{rank} chest preserved");
             Check(ctx.Experience.Active.Count==orbs+1 && ctx.Experience.Active[^1].Value==7+rank,$"rank{rank} XP preserved");
-            ctx.Combat.DamageMonster(m,100000,DamageSource.Weapon);
-            Check(ctx.Experience.HealthPacks.Count==packs+(rank>0?1:0),"repeat dead damage no duplicate pack");
-            Check(ctx.Experience.Chests.Count==chests+(rank>0?1:0) && ctx.Experience.Active.Count==orbs+1,"repeat dead damage no duplicate rewards");
         }
-        Check(spawned==2 && chestEvents==2,"one pack and chest event each elite/boss");
-        Check(events[0].Rank==1 && Near(events[0].HealAmount,5),"elite event5");
-        Check(events[1].Rank==2 && Near(events[1].HealAmount,10),"boss event10");
-        Check(events[0].PackId!=events[1].PackId,"distinct IDs");
+        Check(spawned==0 && chestEvents==2,"no health-pack events; chest event each elite/boss");
     }
     private static void Pickup()
     {

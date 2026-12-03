@@ -417,17 +417,43 @@ namespace Turn.View
             }
         }
 
+        // ---------------- 跟随玩家的物件（12/02） ----------------
+
+        private Vec2 _followAnchor;
+        private bool _followAnchored;
+
+        /// <summary>
+        /// 亚空间里模拟层暂停 tick（SessionSystem 只在常态空间 Tick 主 / 副武器），玩家却按现实时间移动，
+        /// 于是浮游炮、环绕手里剑会留在原地。这里用「玩家相对进入亚空间时的位移」做纯表现补偿。
+        /// </summary>
+        private Vec2 FollowOffset()
+        {
+            if (_ctx == null || !_ctx.Player.State.InSubspace) { _followAnchored = false; return Vec2.Zero; }
+            Vec2 p = _ctx.Player.State.Position;
+            if (!_followAnchored) { _followAnchor = p; _followAnchored = true; return Vec2.Zero; }
+            return p - _followAnchor;
+        }
+
+        /// <summary>跟随物件排在主角下面：倾斜时主角在 SortingGroup 里（组顺序 = MonsterOrder），所以再低一格。</summary>
+        private static int FollowerOrder()
+        {
+            return CameraRig.DepthSort ? ViewMath.MonsterOrder - 1 : ViewMath.PlayerOrder - 1;
+        }
+
         /// <summary>浮游炮（环绕的小圆点）与空间锚的锚点（菱形，最新的更亮）。</summary>
         private void SyncSubWeapon()
         {
             IReadOnlyList<Vec2> sats = _ctx.SubWeapons.Satellites;
-            SetCount(_drones, sats.Count, "Drone", ViewMath.PlayerOrder + 1);
+            Vec2 follow = FollowOffset();
+            int followerOrder = FollowerOrder();
+            SetCount(_drones, sats.Count, "Drone", followerOrder);
             Color dc = ViewMath.SubWeaponColor(SubWeaponKind.Drones);
             for (int i = 0; i < sats.Count; i++)
             {
-                _drones[i].transform.position = ViewMath.ToWorld(sats[i]);
+                _drones[i].transform.position = ViewMath.ToWorld(sats[i] + follow);
                 _drones[i].transform.localScale = Vector3.one * 0.28f;
                 _drones[i].color = dc;
+                _drones[i].sortingOrder = followerOrder;
             }
 
             IReadOnlyList<Vec2> anchors = _ctx.SubWeapons.Anchors;
@@ -471,7 +497,9 @@ namespace Turn.View
                     if (k == WeaponFieldKind.OrbitShuriken) { orbiting++; guard = fields[i].Radius; }
                 }
             }
-            SetCount(_stars, stars, "Shuriken", ViewMath.PlayerOrder + 1, starArt != null ? starArt : Square());
+            Vec2 follow = FollowOffset();
+            int followerOrder = FollowerOrder();
+            SetCount(_stars, stars, "Shuriken", followerOrder, starArt != null ? starArt : Square());
             SetCount(_groundSpears, groundSpears, "GroundSpear", ViewMath.ShadowOrder + 2, spearArt);
             SetCount(_locks, locks, "ShurikenLock", ViewMath.VfxOrder + 2, Square());
             SyncOrbitRing(orbiting, guard);
@@ -521,7 +549,10 @@ namespace Turn.View
                 else
                 {
                     SpriteRenderer r = _stars[si++];
-                    r.transform.position = ViewMath.ToWorld(f.Position);
+                    // 环绕中的手里剑在亚空间里跟着玩家走（模拟层暂停 tick 时它不会自己更新位置）
+                    Vec2 starPos = f.Kind == WeaponFieldKind.OrbitShuriken ? f.Position + follow : f.Position;
+                    r.transform.position = ViewMath.ToWorld(starPos);
+                    r.sortingOrder = followerOrder;
                     r.transform.rotation = Quaternion.Euler(0f, 0f, Time.time * 720f + i * 17f);
                     bool orbit = f.Kind == WeaponFieldKind.OrbitShuriken;
                     if (starArt != null)
@@ -583,11 +614,11 @@ namespace Turn.View
         }
 
         /// <summary>牌在世界里的高度（单位）。</summary>
-        private const float CardHeight = 0.46f;
+        private const float CardHeight = 0.92f;
         /// <summary>手牌中心离地面的高度（沿立起方向）。</summary>
-        private const float HandLift = 1.25f;
+        private const float HandLift = 1.45f;
         /// <summary>相邻两张牌的间距 / 每张往外多转的角度。</summary>
-        private const float CardStep = 0.24f;
+        private const float CardStep = 0.48f;
         private const float CardFan = 6f;
         /// <summary>抽牌翻面 / 出牌飞走的时长（现实时间）。</summary>
         private const float CardFlipTime = 0.24f;
@@ -657,7 +688,7 @@ namespace Turn.View
                     float pop = 1f + 0.12f * Mathf.Sin(k * Mathf.PI);
                     float scale = CardScale(v.Renderer.sprite) * pop;
                     v.Renderer.transform.localScale = new Vector3(scale * sx, scale, 1f);
-                    Vector3 local = new Vector3(t * CardStep, -Mathf.Abs(t) * 0.035f + bob - (1f - k) * 0.12f, 0f);
+                    Vector3 local = new Vector3(t * CardStep, -Mathf.Abs(t) * 0.07f + bob - (1f - k) * 0.2f, 0f);
                     v.Renderer.transform.position = anchor + up * local;
                     v.Renderer.transform.rotation = up * Quaternion.Euler(0f, 0f, -t * CardFan);
                     v.Renderer.sortingOrder = ViewMath.VfxOrder + 5 + i;

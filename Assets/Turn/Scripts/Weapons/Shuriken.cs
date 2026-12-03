@@ -305,7 +305,7 @@ namespace Turn.Weapons
                 s.NextHit[m.Id] = _clock + MathF.Max(0.05f, Cfg.RehitInterval);
                 float damage = baseDamage * Falloff(s.LegHits) * Ramp(s, m);
                 s.LegHits++;
-                Kit.Lifesteal(Kit.Hit(m, damage, DamageSource.Weapon), BuildId.ShurikenDrain);
+                Kit.Hit(m, damage, DamageSource.Weapon);
                 if (!m.Alive && Kit.Chance(killTrack)) s.Bonus++; // 「猎杀」
             }
             _query.Clear();
@@ -354,7 +354,7 @@ namespace Turn.Weapons
                 _query.Clear();
             }
             float damage = Cfg.GuardDamage * (1f + Kit.Value(BuildId.ShurikenGuardDamage));
-            foreach (MonsterEntity m in _guardHit) Kit.Lifesteal(Kit.Hit(m, damage, DamageSource.Weapon), BuildId.ShurikenDrain);
+            foreach (MonsterEntity m in _guardHit) Kit.Hit(m, damage, DamageSource.Weapon);
             _guardHit.Clear();
 
             float slow = Kit.Value(BuildId.ShurikenGuardSlow);
@@ -392,7 +392,7 @@ namespace Turn.Weapons
             for (int i = 0; i < _stabQuery.Count; i++)
             {
                 if (!_stabQuery[i].Alive) continue;
-                Kit.Lifesteal(Kit.Hit(_stabQuery[i], damage, DamageSource.Weapon), BuildId.ShurikenDrain);
+                Kit.Hit(_stabQuery[i], damage, DamageSource.Weapon);
                 hits++;
             }
             _stabQuery.Clear();

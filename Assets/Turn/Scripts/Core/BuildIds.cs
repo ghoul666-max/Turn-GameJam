@@ -127,6 +127,15 @@ namespace Turn.Core
             }
         }
 
+        /// <summary>
+        /// 12/03：不下架、但不再进 build 候选池的词条 —— F1 词条表 / F7 面板里仍然显示，也能手动加层数。
+        /// 强磁铁（11/27 已下架）的 10 条词条从池子里摘掉；配置与编号保留。
+        /// </summary>
+        public static bool ExcludedFromPool(BuildId id)
+        {
+            return id >= BuildId.MagnetPathDamage && id <= BuildId.MagnetThroughWalls;
+        }
+
         /// <summary>是不是副武器的词条。</summary>
         public static bool IsSub(BuildId id)
         {

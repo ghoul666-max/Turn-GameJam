@@ -419,7 +419,7 @@ namespace Turn.View
                     card.Lines = new[]
                     {
                         Line("伏笔", "自动射水弹，命中或落地留持久水渍", false),
-                        Line("爆发", "全图水渍同时喷发喷泉（每滩 " + Num(a.WaterGun.FountainDamage) + "），重叠处伤害叠加", true),
+                        Line("爆发", "全图水渍同时喷发喷泉，重叠处伤害叠加", true),
                     };
                     break;
                 case WeaponKind.Spear:
@@ -427,48 +427,47 @@ namespace Turn.View
                     card.Lines = new[]
                     {
                         Line("伏笔", "投矛插在敌人身上叠层，击杀则连同原矛留在原地", false),
-                        Line("爆", "翻滚将全场长矛高速抽回，穿刺沿途（每根 " + Num(a.Spear.RecallDamage) + "）；回收击杀再播 " + a.Spear.RecallKillSpearCount + " 根新矛", true),
+                        Line("爆", "翻滚将全场长矛高速抽回，穿刺沿途；回收途中击杀敌人会再补出新的长矛", true),
                     };
                     break;
                 case WeaponKind.Blade:
                     card.Stats = new[] { Stat(a.Blade.Ammo.ToString(), "弹药"), Stat(Sec(a.Blade.FireInterval), "攻击间隔"), Stat(Num(a.Blade.Damage), "伤害"), roll };
                     card.Lines = new[]
                     {
-                        Line("铺垫", "朝最近的敌人发射月牙剑气弹，穿透沿途所有敌人，每个都叠 1 层剑气印记", false),
-                        Line("爆发", "横贯全图的一刀斩（" + Num(a.Blade.SlashDamage) + "），全场每层印记 +" + Pct(a.Blade.MarkBonus), true),
+                        Line("铺垫", "朝最近的敌人发射月牙剑气弹，穿透沿途所有敌人，每个都叠上剑气印记", false),
+                        Line("爆发", "横贯全图的一刀斩，印记越多伤害越高", true),
                     };
                     break;
                 case WeaponKind.Palm:
                     card.Stats = new[] { Stat(a.Palm.Ammo.ToString(), "弹药"), Stat(Sec(a.Palm.FireInterval), "攻击间隔"), Stat(Num(a.Palm.Damage), "伤害"), roll };
                     card.Lines = new[]
                     {
-                        Line("铺垫", "朝面向方向 " + Num(a.Palm.Angle) + "° 扇形掌击，击退敌人（冲锋中的免疫），命中叠 1 层掌印", false),
-                        Line("爆发", "以自身为中心的天降掌（" + Num(a.Palm.SkyDamage) + "），每层掌印 +" + Pct(a.Palm.MarkBonus), true),
+                        Line("铺垫", "朝面向方向的扇形掌击，击退敌人（冲锋中的免疫），命中叠上掌印", false),
+                        Line("爆发", "以自身为中心的天降掌，掌印越多伤害越高", true),
                     };
                     break;
                 case WeaponKind.Poker:
                     card.Stats = new[] { Stat(a.Poker.HandSize.ToString(), "手牌上限"), Stat(Sec(a.Poker.DrawInterval), "抽牌间隔"), roll };
                     card.Lines = new[]
                     {
-                        Line("伏笔", "常态不攻击，头顶 1 张牌每 " + Num(a.Poker.DrawInterval) + " 秒自动翻面轮换", false),
-                        Line("爆", "翻滚拍出当前牌：♥追踪爆弹（每点 " + a.Poker.HeartsPerPoint + " 发） / ♠聚怪连炸 / ♦护盾 / ♣引力裂隙；" +
-                                      "小王 / 大王增幅 +" + Pct(a.Poker.SmallJokerBonus) + " / +" + Pct(a.Poker.BigJokerBonus) + "（本局有效，切换主武器清零）", true),
+                        Line("伏笔", "常态不攻击，头顶的牌会定时自动翻面轮换", false),
+                        Line("爆", "翻滚拍出当前牌：♥追踪爆弹 / ♠聚怪连炸 / ♦护盾 / ♣引力裂隙；小王 / 大王提供额外增幅（本局有效，切换主武器清零）", true),
                     };
                     break;
                 case WeaponKind.Shuriken:
                     card.Stats = new[] { Stat(a.Shuriken.Count.ToString(), "环绕"), Stat(Sec(a.Shuriken.ThrowInterval), "抛出间隔"), Stat(Num(a.Shuriken.PathDamage), "路径伤害"), roll };
                     card.Lines = new[]
                     {
-                        Line("铺垫", a.Shuriken.Count + " 枚环绕守护，每 " + Num(a.Shuriken.ThrowInterval) + " 秒抛出一枚追踪随机敌人，每锁定一个目标记一次追踪计数（上限 " + a.Shuriken.TrackCap + "）", false),
-                        Line("爆发", "收回全部手里剑，每枚按追踪计数再追踪同等数量的敌人（每段 " + Num(a.Shuriken.BurstDamage) + "），然后回到环绕", true),
+                        Line("铺垫", "数枚环绕守护，定时抛出一枚追踪随机敌人，每锁定一个目标记一次追踪计数", false),
+                        Line("爆发", "收回全部手里剑，每枚按追踪计数再追踪同等数量的敌人，然后回到环绕", true),
                     };
                     break;
                 case WeaponKind.Stapler:
                     card.Stats = new[] { Stat(a.Stapler.Ammo.ToString(), "弹药"), Stat(Sec(a.Stapler.FireInterval), "攻击间隔"), Stat(Num(a.Stapler.Damage), "伤害"), roll };
                     card.Lines = new[]
                     {
-                        Line("铺垫", "订书钉击退敌人；撞到别的怪就把沿途的钉合成一组（叠钉痕 + 减速，最多 " + a.Stapler.GroupMax + " 只）", false),
-                        Line("爆发", "每只带钉痕的怪向四周散射 " + a.Stapler.SecondaryCount + " 枚次级钉，钉痕越多越痛", true),
+                        Line("铺垫", "订书钉击退敌人；撞到别的怪就把沿途的钉合成一组（叠钉痕 + 减速）", false),
+                        Line("爆发", "每只带钉痕的怪向四周散射次级钉，钉痕越多越痛", true),
                     };
                     break;
                 case WeaponKind.Sword:
@@ -476,25 +475,23 @@ namespace Turn.View
                     card.Lines = new[]
                     {
                         Line("铺垫", "朝面向方向突进刺击（突进中无敌），路径留下剑痕", false),
-                        Line("爆", "翻滚唤出影子，以 " + Num(a.Sword.ShadowSpeed) + " 倍速沿全部剑痕复刻刺击（" + Num(a.Sword.ShadowDamage) + "）；影刺每击杀 " + Num(a.Sword.KillsPerCharge) + " 名敌人，突进上限永久 +1", true),
+                        Line("爆", "翻滚唤出影子，沿着全部剑痕快速复刻刺击；影刺击杀敌人会永久提高突进上限", true),
                     };
                     break;
                 case WeaponKind.Lightning:
                     card.Stats = new[] { Stat(a.Lightning.Ammo.ToString(), "弹药"), Stat(Sec(a.Lightning.FireInterval), "攻击间隔"), Stat(Num(a.Lightning.Damage), "伤害"), roll };
                     card.Lines = new[]
                     {
-                        Line("铺垫", "闪电在怪物之间连锁跳跃（一道最多 " + a.Lightning.ChainCount + " 只），命中的怪物叠 1 层雷痕", false),
-                        Line("爆发", "引爆全场雷痕（每层 " + Num(a.Lightning.DetonateDamage) + "）；【传染】被炸死的怪会向最近的敌人再射出一道和你一样的闪电，叠上雷痕接着引爆，一路连环", true),
+                        Line("铺垫", "闪电在怪物之间连锁跳跃，命中的怪物叠上雷痕", false),
+                        Line("爆发", "引爆全场雷痕；【传染】被炸死的怪会向最近的敌人再射出一道和你一样的闪电，叠上雷痕接着引爆，一路连环", true),
                     };
                     break;
                 default:
                     card.Stats = new[] { Stat(a.Crossbow.Ammo.ToString(), "弹药"), Stat(Num(a.Crossbow.Damage), "伤害"), Stat("∞", "穿透"), roll };
                     card.Lines = new[]
                     {
-                        Line("常态", "重型弩箭无限穿透并击退，每穿一只伤害 −" + Pct(a.Crossbow.PierceFalloff) + "（最低 " + Pct(a.Crossbow.MinPierceDamage) +
-                                     "）；本局每击杀 " + a.Crossbow.KillsPerSizeStep + " 只，尺寸增加基础的 " + Pct(a.Crossbow.SizePerKillStep) + "（最高 " + Num(a.Crossbow.MaxSizeMultiplier) + " 倍）", false),
-                        Line("翻滚", "把身后的怪物拉到翻滚反方向的一条线上，之后的弩箭优先顺着这条线射穿；亚空间只有 " +
-                                     Num(_ctx.Roll.SubspaceDurationFor(WeaponKind.Crossbow)) + " 秒，冷却特别短", true),
+                        Line("常态", "重型弩箭无限穿透并击退，穿得越多伤害越低；本局击杀越多，弩箭越大", false),
+                        Line("翻滚", "把身后的怪物拉到翻滚反方向的一条线上，之后的弩箭优先顺着这条线射穿；亚空间持续时间很短，冷却也短", true),
                     };
                     break;
             }
@@ -522,8 +519,7 @@ namespace Turn.View
                     card.Lines = new[]
                     {
                         Line("常态", "环绕你飞行、自动攻击的小炮台", false),
-                        Line("翻滚", "盲盒：" + Pct(a.Drones.SplitChance) + " 分裂（+" + a.Drones.SplitAdd + " 台），否则合体（−" + a.Drones.MergeRemove +
-                                     " 台，最少 " + Mathf.Max(1, a.Drones.MinCount) + " 台" + (a.Drones.MaxCount > 0 ? "，上限 " + a.Drones.MaxCount + " 台" : "，无台数上限") + "）", true),
+                        Line("翻滚", "盲盒：有概率分裂（增加台数），否则合体（减少台数，但不会低于下限）", true),
                     };
                     break;
                 case SubWeaponKind.GravityWell:
@@ -539,7 +535,7 @@ namespace Turn.View
                     card.Stats = new[] { Stat(Pct(a.Hourglass.FloorSpeed), "敌人最低移速") };
                     card.Lines = new[]
                     {
-                        Line("常态", "全场敌人在 " + Num(a.Hourglass.SecondsToFloor) + " 秒内渐缓至 " + Pct(a.Hourglass.FloorSpeed) + " 移速", false),
+                        Line("常态", "全场敌人的移速会持续下降，直到下限", false),
                         Line("翻滚", "重置敌速；本次爆发仍享受重置前的减速增伤，回到常态后重新减速", true),
                     };
                     break;
@@ -547,7 +543,7 @@ namespace Turn.View
                     card.Stats = new[] { Stat(Num(a.Wasd.Damage), "伤害"), Stat(Num(a.Wasd.BurstDamage), "四向齐发") };
                     card.Lines = new[]
                     {
-                        Line("常态", "按住移动键时，对应方向生成按键判定区（最多同时 2 个方向）", false),
+                        Line("常态", "按住移动键时，对应方向生成按键判定区", false),
                         Line("翻滚", "W / A / S / D 四向齐发", true),
                     };
                     break;
@@ -556,7 +552,7 @@ namespace Turn.View
                     card.Lines = new[]
                     {
                         Line("常态", "没有常态效果", false),
-                        Line("翻滚", "首次翻滚定下选区一角，走位拉出矩形；后续翻滚将框内及边缘敌人压扁贴地，造成伤害并定身 " + Num(a.Cursor.PinTime) + " 秒，再开始下一轮绘制", true),
+                        Line("翻滚", "首次翻滚定下选区一角，走位拉出矩形；后续翻滚将框内及边缘敌人压扁贴地，造成伤害并短暂定身，再开始下一轮绘制", true),
                     };
                     break;
                 default:
@@ -675,7 +671,6 @@ namespace Turn.View
             }
 
             // 宝箱代价
-            BuildConfig bc = _ctx.Config.Builds;
             Color curseColor = new Color(0.75f, 0.22f, 0.2f, 1f);
             bool curseHeader = false;
             for (int c = 1; c < ChestCurses.Count; c++)
@@ -691,9 +686,9 @@ namespace Turn.View
                 string name, cost;
                 switch (curse)
                 {
-                    case ChestCurse.Frail: name = "血契"; cost = "最大生命 −" + Mathf.RoundToInt(bc.FrailMaxHp * stacks); break;
-                    case ChestCurse.Fury: name = "狂怒"; cost = "怪物伤害 +" + Mathf.RoundToInt(bc.FuryDamage * 100f * stacks) + "%"; break;
-                    default: name = "疾行"; cost = "怪物移速 +" + Mathf.RoundToInt(bc.HasteSpeed * 100f * stacks) + "%"; break;
+                    case ChestCurse.Frail: name = "血契"; cost = "最大生命降低"; break;
+                    case ChestCurse.Fury: name = "狂怒"; cost = "怪物伤害提高"; break;
+                    default: name = "疾行"; cost = "怪物移速提高"; break;
                 }
                 entries.Add(new FlowUI.BuildEntry
                 {

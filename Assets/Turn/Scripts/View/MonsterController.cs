@@ -5,6 +5,30 @@ using Turn.Core;
 
 namespace Turn.View
 {
+    /// <summary>额外状态帧的种类：蓄力 / 冲锋 / 死亡。主循环（待机 / 行走）不在这里。</summary>
+    public enum MonsterArtState
+    {
+        Death = 0,
+        Windup = 1,
+        Charge = 2,
+    }
+
+    /// <summary>
+    /// 「状态 → 帧序列」映射：folder 指向 Resources/Monsters/&lt;folder&gt;（与主循环同级，不能放子目录，
+    /// 否则 Resources.LoadAll 会把子目录一起读进来）。folder 为空 = 该状态没有独立美术，回退主循环帧。
+    /// </summary>
+    [Serializable]
+    public sealed class MonsterArtSequence
+    {
+        public MonsterArtState state = MonsterArtState.Death;
+        [Tooltip("Resources/Monsters/ 下的文件夹名；空 = 回退主循环")]
+        public string folder = "";
+        [Tooltip("这个序列自己的帧率；<= 0 时用主循环的 fps")]
+        [Min(0f)] public float fps = 0f;
+        [Tooltip("只播一次并停在最后一帧（死亡 / 冲锋）；关 = 循环播放")]
+        public bool once = true;
+    }
+
     /// <summary>单种怪物的手绘外观参数。</summary>
     [Serializable]
     public sealed class MonsterArtEntry
@@ -21,6 +45,26 @@ namespace Turn.View
         [Min(0f)] public float tilt = 5f;
         [Tooltip("浮动 / 摇摆的速度（弧度 / 秒）")]
         [Min(0f)] public float swaySpeed = 4f;
+        [Tooltip("脚踩地：走路时一颠一颠（游荡尸 / 毒腐体 / 狙击械）。关 = 飞行漂浮（弹幕孢 / 疾冲兽）")]
+        public bool walkStyle = false;
+        [Tooltip("蓄力 / 冲锋时压低身子发抖、拉长前倾（疾冲兽）")]
+        public bool chargePose = false;
+        [Tooltip("额外状态帧（死亡 / 蓄力 / 冲锋）：找不到对应序列就回退主循环")]
+        public MonsterArtSequence[] sequences = new MonsterArtSequence[0];
+        [Tooltip("有死亡序列时的死亡动画时长（秒），播完才销毁")]
+        [Min(0.05f)] public float deathTime = 0.45f;
+
+        /// <summary>找该状态的帧序列；没有配置返回 null（调用方回退主循环）。</summary>
+        public MonsterArtSequence SequenceFor(MonsterArtState state)
+        {
+            if (sequences == null) return null;
+            for (int i = 0; i < sequences.Length; i++)
+            {
+                MonsterArtSequence seq = sequences[i];
+                if (seq != null && seq.state == state && !string.IsNullOrEmpty(seq.folder)) return seq;
+            }
+            return null;
+        }
 
         public MonsterArtEntry() { }
 
@@ -37,13 +81,50 @@ namespace Turn.View
     [Serializable]
     public sealed class MonsterArtSettings
     {
-        public MonsterArtEntry walker = new MonsterArtEntry(1.3f, 0.15f, 8f, 0.06f, 6f, 5f);
+        public MonsterArtEntry walker = new MonsterArtEntry(1.3f, 0.15f, 8f, 0.06f, 6f, 5f) { walkStyle = true };
         public MonsterArtEntry spore = new MonsterArtEntry(1.8f, 0.3f, 10f, 0.08f, 3f, 3f);
-        public MonsterArtEntry charger = new MonsterArtEntry(1.9f, 0.28f, 12f, 0.05f, 3f, 4f);
+        public MonsterArtEntry charger = new MonsterArtEntry(1.9f, 0.28f, 12f, 0.05f, 3f, 4f) { chargePose = true };
+        public MonsterArtEntry rotter = new MonsterArtEntry(1.12f, 0.084f, 8f, 0.05f, 4f, 4f)
+        {
+            walkStyle = true,
+            deathTime = 0.55f,
+            sequences = new[]
+            {
+                new MonsterArtSequence { state = MonsterArtState.Death, folder = "RotterDeath", fps = 12f, once = true },
+            },
+        };
+        public MonsterArtEntry sniper = new MonsterArtEntry(1.33f, 0.126f, 6f, 0.04f, 3f, 3f) { walkStyle = true };
         [Tooltip("圆形阴影的不透明度")]
         [Range(0f, 1f)] public float shadowAlpha = 0.5f;
         [Tooltip("受击白闪的不透明度")]
         [Range(0f, 1f)] public float flashAlpha = 0.85f;
+        [Tooltip("数据版本：老 Prefab 没有新字段时，第一次用到会按版本补一次默认值")]
+        [HideInInspector] public int version;
+
+        /// <summary>
+        /// 老 Prefab 兼容：序列化下来的数据里没有 walkStyle / chargePose / rotter / sniper，
+        /// 这里按版本补一次默认值（每个实例只跑一次，幂等）。
+        /// </summary>
+        public void Normalize()
+        {
+            if (rotter == null)
+            {
+                rotter = new MonsterArtEntry(1.12f, 0.084f, 8f, 0.05f, 4f, 4f)
+                {
+                    walkStyle = true,
+                    deathTime = 0.55f,
+                    sequences = new[]
+                    {
+                        new MonsterArtSequence { state = MonsterArtState.Death, folder = "RotterDeath", fps = 12f, once = true },
+                    },
+                };
+            }
+            if (sniper == null) sniper = new MonsterArtEntry(1.33f, 0.126f, 6f, 0.04f, 3f, 3f) { walkStyle = true };
+            if (version >= 1) return;
+            version = 1;
+            if (walker != null) walker.walkStyle = true;   // 游荡尸：一颠一颠
+            if (charger != null) charger.chargePose = true; // 疾冲兽：蓄力发抖 / 冲锋前倾
+        }
 
         public MonsterArtEntry For(MonsterKind kind)
         {
@@ -52,6 +133,8 @@ namespace Turn.View
                 case MonsterKind.Walker: return walker ?? new MonsterArtEntry();
                 case MonsterKind.Spore: return spore ?? new MonsterArtEntry();
                 case MonsterKind.Charger: return charger ?? new MonsterArtEntry();
+                case MonsterKind.Rotter: return rotter ?? new MonsterArtEntry();
+                case MonsterKind.Sniper: return sniper ?? new MonsterArtEntry();
                 default: return null;
             }
         }
@@ -168,7 +251,7 @@ namespace Turn.View
         [Header("怪物参数（读的是 Prefab 上这一份）")]
         [SerializeField] private MonsterSettings settings = new MonsterSettings();
 
-        [Header("手绘外观（游荡尸 / 弹幕孢 / 疾冲兽；其余种类还是白模）")]
+        [Header("手绘外观（游荡尸 / 弹幕孢 / 疾冲兽 / 毒腐体 / 狙击械；其余种类还是白模）")]
         [SerializeField] private MonsterArtSettings art = new MonsterArtSettings();
 
         [Header("两套外观（生成器自动拖好）")]
@@ -205,7 +288,7 @@ namespace Turn.View
         // 手绘外观（有贴图的种类才会创建）
         private static readonly Color EliteTint = new Color(1f, 0.85f, 0.35f, 1f);
         private static readonly Color BossTint = new Color(1f, 0.45f, 0.45f, 1f);
-        private static readonly Dictionary<MonsterKind, Sprite[]> FrameCache = new Dictionary<MonsterKind, Sprite[]>();
+        private static readonly Dictionary<string, Sprite[]> FrameCache = new Dictionary<string, Sprite[]>();
         private static Sprite _shadowSprite;
         private static bool _shadowTried;
         private static Material _flashMaterial;
@@ -216,6 +299,9 @@ namespace Turn.View
         private SpriteRenderer _flashRenderer;
         private SpriteRenderer _footShadow;
         private Sprite[] _frames;
+        private MonsterArtSequence _deathSeq;
+        private Sprite[] _deathFrames;
+        private MonsterArtSequence _currentSeq;
         private MonsterArtEntry _artEntry;
         private MonsterKind _artKind;
         private float _artScale = 1f;
@@ -233,6 +319,7 @@ namespace Turn.View
         public void Init(int id, PlaneId map)
         {
             entityId = id;
+            if (art != null) art.Normalize();
             if (volcanoRenderer != null) _volcanoColor = volcanoRenderer.color;
             if (oceanRenderer != null) _oceanColor = oceanRenderer.color;
             SetSkin(map);
@@ -390,6 +477,15 @@ namespace Turn.View
         {
             if (_deathTimer >= 0f) return;
             _deathTimer = 0f;
+            _frozen = false;
+            // 死亡序列保留原色：清掉蓄力 / 眩晕留下的染色
+            _stateTint = Color.white;
+            SetTint(_volcanoColor, _oceanColor);
+            if (_deathFrames != null)
+            {
+                _framePos = 0f;
+                _frameIndex = -1;
+            }
             if (hpBar != null) hpBar.SetActive(false);
             if (burnMark != null) burnMark.enabled = false;
             if (_markLabel != null) _markLabel.text = "";
@@ -400,12 +496,26 @@ namespace Turn.View
             if (_deathTimer >= 0f)
             {
                 _deathTimer += Time.deltaTime;
-                float t = Mathf.Clamp01(_deathTimer / DeathTime);
-                transform.localScale = Vector3.one * (_baseScale * (1f + t * 0.5f));
-                Color fade = _artRoot != null ? new Color(_volcanoColor.r, _volcanoColor.g, _volcanoColor.b, 1f - t) : new Color(1f, 1f, 1f, 1f - t);
-                SetTint(fade, fade);
+                bool exploded = _deathFrames != null && _deathFrames.Length > 0;
+                // 只有死亡序列才用 entry.deathTime；没有序列的怪沿用原来的 0.2 秒淡出
+                float duration = exploded
+                    ? Mathf.Max(DeathTime, _artEntry != null ? _artEntry.deathTime : DeathTime)
+                    : DeathTime;
+                if (exploded)
+                {
+                    // 有死亡序列：播爆炸帧，播完直接销毁（不缩小、不淡出）
+                    AnimateArt(Time.deltaTime);
+                    transform.localScale = Vector3.one * _baseScale;
+                }
+                else
+                {
+                    float t = Mathf.Clamp01(_deathTimer / duration);
+                    transform.localScale = Vector3.one * (_baseScale * (1f + t * 0.5f));
+                    Color fade = _artRoot != null ? new Color(_volcanoColor.r, _volcanoColor.g, _volcanoColor.b, 1f - t) : new Color(1f, 1f, 1f, 1f - t);
+                    SetTint(fade, fade);
+                }
                 if (_flashRenderer != null) _flashRenderer.enabled = false;
-                if (_deathTimer >= DeathTime) Destroy(gameObject);
+                if (_deathTimer >= duration) Destroy(gameObject);
                 return;
             }
 
@@ -442,32 +552,41 @@ namespace Turn.View
 
         // ---------------- 手绘外观 ----------------
 
-        /// <summary>该种类的序列帧（Resources/Monsters/&lt;种类&gt;/，按文件名排序）；没有贴图返回 null。</summary>
+        /// <summary>该种类的主循环帧（Resources/Monsters/&lt;种类&gt;/，按文件名排序）；没有贴图返回 null。</summary>
         public static Sprite[] LoadFrames(MonsterKind kind)
         {
-            Sprite[] frames;
-            if (FrameCache.TryGetValue(kind, out frames) && (frames == null || frames[0] != null)) return frames;
-            frames = null;
-            string folder = ArtFolder(kind);
-            if (folder != null)
+            return LoadFramesFrom(ArtFolder(kind));
+        }
+
+        /// <summary>额外状态序列的帧（Resources/Monsters/&lt;folder&gt;）；没配置或没贴图返回 null。</summary>
+        public static Sprite[] LoadSequenceFrames(MonsterArtSequence seq)
+        {
+            return seq != null ? LoadFramesFrom(seq.folder) : null;
+        }
+
+        private static Sprite[] LoadFramesFrom(string folder)
+        {
+            if (string.IsNullOrEmpty(folder)) return null;
+            Sprite[] cached;
+            if (FrameCache.TryGetValue(folder, out cached)) return cached;
+
+            Sprite[] frames = Resources.LoadAll<Sprite>("Monsters/" + folder);
+            if (frames == null || frames.Length == 0)
             {
-                frames = Resources.LoadAll<Sprite>("Monsters/" + folder);
-                if (frames == null || frames.Length == 0)
+                // 贴图没按 Sprite 导入时兜底：直接用纹理现做 Sprite
+                Texture2D[] textures = Resources.LoadAll<Texture2D>("Monsters/" + folder);
+                frames = new Sprite[textures != null ? textures.Length : 0];
+                for (int i = 0; i < frames.Length; i++)
                 {
-                    // 贴图没按 Sprite 导入时兜底：直接用纹理现做 Sprite
-                    Texture2D[] textures = Resources.LoadAll<Texture2D>("Monsters/" + folder);
-                    frames = new Sprite[textures != null ? textures.Length : 0];
-                    for (int i = 0; i < frames.Length; i++)
-                    {
-                        Texture2D tex = textures[i];
-                        frames[i] = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(0.5f, 0.5f), 256f);
-                        frames[i].name = tex.name;
-                    }
+                    Texture2D tex = textures[i];
+                    frames[i] = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(0.5f, 0.5f), 256f);
+                    frames[i].name = tex.name;
                 }
-                if (frames.Length > 0) Array.Sort(frames, (a, b) => string.CompareOrdinal(a.name, b.name));
-                else frames = null;
             }
-            FrameCache[kind] = frames;
+            if (frames.Length > 0) Array.Sort(frames, (a, b) => string.CompareOrdinal(a.name, b.name));
+            else frames = null;
+
+            FrameCache[folder] = frames;
             return frames;
         }
 
@@ -478,6 +597,8 @@ namespace Turn.View
                 case MonsterKind.Walker: return "Walker";
                 case MonsterKind.Spore: return "Spore";
                 case MonsterKind.Charger: return "Charger";
+                case MonsterKind.Rotter: return "Rotter";
+                case MonsterKind.Sniper: return "Sniper";
                 default: return null;
             }
         }
@@ -515,6 +636,8 @@ namespace Turn.View
             _frames = frames;
             _artEntry = entry;
             _artKind = e.Kind;
+            _deathSeq = entry.SequenceFor(MonsterArtState.Death);
+            _deathFrames = LoadSequenceFrames(_deathSeq);
             _framePos = UnityEngine.Random.value * frames.Length; // 每只怪错开，不要整齐划一
             _swayTime = UnityEngine.Random.value * 10f;
 
@@ -572,30 +695,68 @@ namespace Turn.View
         /// <summary>
         /// 晃动动画：序列帧（翅膀 / 尾巴摆动 + 线条抖动）+ 浮动、摇摆、挤压拉伸。
         /// 用 Time.deltaTime：亚空间里跟着慢放，暂停时停住；眩晕 / 定身时停帧。
-        /// 疾冲兽蓄力时原地发抖、冲锋时拉长前倾。
+        /// 状态 → 帧序列：死亡 / 蓄力 / 冲锋有独立序列就播序列，没有就回退主循环。
         /// </summary>
         private void AnimateArt(float dt)
         {
             if (_artRoot == null || _frames == null || _artEntry == null) return;
             MonsterArtEntry a = _artEntry;
-            bool windup = _artKind == MonsterKind.Charger && attackPhase == 1 && !_frozen;
-            bool charging = _artKind == MonsterKind.Charger && attackPhase == 2 && !_frozen;
 
-            float speedMul = _frozen ? 0f : charging ? 2.2f : windup ? 1.6f : 1f;
-            _framePos += dt * a.fps * speedMul;
-            if (_framePos >= _frames.Length) _framePos -= _frames.Length * Mathf.Floor(_framePos / _frames.Length);
-            int frame = Mathf.Clamp((int)_framePos, 0, _frames.Length - 1);
+            // 选帧：该状态有独立序列就用它，否则用主循环
+            MonsterArtState want;
+            MonsterArtSequence seq = TryDesiredState(out want) ? a.SequenceFor(want) : null;
+            Sprite[] frames = _frames;
+            float fps = a.fps;
+            bool once = false;
+            if (seq != null)
+            {
+                Sprite[] seqFrames = LoadSequenceFrames(seq);
+                if (seqFrames != null && seqFrames.Length > 0)
+                {
+                    frames = seqFrames;
+                    fps = seq.fps > 0f ? seq.fps : a.fps;
+                    once = seq.once;
+                }
+                else seq = null; // 序列文件夹不存在：回退主循环
+            }
+            if (seq != _currentSeq)
+            {
+                _currentSeq = seq;
+                _framePos = 0f;
+                _frameIndex = -1;
+            }
+
+            bool dying = _deathTimer >= 0f;
+            bool windup = !dying && want == MonsterArtState.Windup && !_frozen;
+            bool charging = !dying && want == MonsterArtState.Charge && !_frozen;
+            float speedMul = dying ? 1f : _frozen ? 0f : seq != null ? 1f : charging ? 2.2f : windup ? 1.6f : 1f;
+
+            _framePos += dt * fps * speedMul;
+            if (frames.Length <= 1) _framePos = 0f;
+            else if (once) { if (_framePos > frames.Length - 1) _framePos = frames.Length - 1; }
+            else if (_framePos >= frames.Length) _framePos -= frames.Length * Mathf.Floor(_framePos / frames.Length);
+
+            int frame = Mathf.Clamp((int)_framePos, 0, frames.Length - 1);
             if (frame != _frameIndex)
             {
                 _frameIndex = frame;
-                _artRenderer.sprite = _frames[frame];
-                if (_flashRenderer != null) _flashRenderer.sprite = _frames[frame];
+                _artRenderer.sprite = frames[frame];
+                if (_flashRenderer != null) _flashRenderer.sprite = frames[frame];
+            }
+
+            if (dying)
+            {
+                // 死亡序列：原地播放，不摇不晃、不缩不淡（销毁时机在 Update 里）
+                _artRoot.localPosition = new Vector3(0f, a.hover, 0f);
+                _artRoot.localRotation = Quaternion.identity;
+                _artRoot.localScale = Vector3.one * _artScale;
+                return;
             }
 
             _swayTime += dt * a.swaySpeed * (_frozen ? 0f : 1f);
             float s = Mathf.Sin(_swayTime);
             float bob, tilt;
-            if (_artKind == MonsterKind.Walker)
+            if (a.walkStyle)
             {
                 bob = Mathf.Abs(s) * a.bob * 1.6f - a.bob * 0.5f;                  // 一颠一颠
                 tilt = s * a.tilt;                                                  // 左右摇头晃脑
@@ -609,7 +770,7 @@ namespace Turn.View
             Vector3 scale = new Vector3(1f + squash, 1f - squash, 1f);
             Vector3 jitter = Vector3.zero;
 
-            if (windup)
+            if (a.chargePose && windup)
             {
                 // 蓄力：压低身子原地发抖
                 jitter = new Vector3(UnityEngine.Random.Range(-0.04f, 0.04f), UnityEngine.Random.Range(-0.03f, 0.03f), 0f);
@@ -617,7 +778,7 @@ namespace Turn.View
                 bob = -a.hover * 0.3f;
                 tilt = 0f;
             }
-            else if (charging)
+            else if (a.chargePose && charging)
             {
                 // 冲锋：拉长、前倾
                 scale = new Vector3(1.18f, 0.88f, 1f);
@@ -632,6 +793,16 @@ namespace Turn.View
             _artRoot.localPosition = new Vector3(jitter.x, a.hover + bob + jitter.y, 0f);
             _artRoot.localRotation = Quaternion.Euler(0f, 0f, tilt);
             _artRoot.localScale = scale * (_artScale * punch);
+        }
+
+        /// <summary>当前该播哪个状态：死亡优先，其次蓄力（AiPhase = 1）/ 冲锋（AiPhase = 2）。没有状态返回 false。</summary>
+        private bool TryDesiredState(out MonsterArtState state)
+        {
+            if (_deathTimer >= 0f) { state = MonsterArtState.Death; return true; }
+            if (attackPhase == 1) { state = MonsterArtState.Windup; return true; }
+            if (attackPhase == 2) { state = MonsterArtState.Charge; return true; }
+            state = MonsterArtState.Death;
+            return false;
         }
     }
 }

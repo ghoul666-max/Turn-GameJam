@@ -1,4 +1,3 @@
-using System;
 using Turn.Core;
 
 namespace Turn.Weapons
@@ -27,7 +26,7 @@ namespace Turn.Weapons
             d[11] = B(2, 0.4f, 0f); // 水压冲击
             d[12] = B(3, 0.08f, 3f); // 潮汐
             d[13] = B(3, 0.25f, 2.5f); // 余波
-            d[14] = B(3, 0.03f, 0f); // 甘泉
+            d[14] = B(3, 0.01f, 0f); // 甘泉
             d[15] = B(2, 1f, 0f); // 应激
             d[16] = B(2, 0.3f, 0f); // 回流
             d[17] = B(5, 0.15f, 0f); // 矛囊
@@ -43,7 +42,7 @@ namespace Turn.Weapons
             d[27] = B(3, 0.1f, 0f); // 串刺
             d[28] = B(3, 0.08f, 3f); // 矛阵
             d[29] = B(3, 0.25f, 2.5f); // 回旋
-            d[30] = B(3, 0.03f, 0f); // 饮血
+            d[30] = B(3, 0.01f, 0f); // 饮血
             d[31] = B(2, 2f, 0f); // 反刺
             d[32] = B(5, 0.15f, 0f); // 刀意
             d[33] = B(5, 0.1f, 0f); // 快刀
@@ -74,7 +73,7 @@ namespace Turn.Weapons
             d[58] = B(1, 0.5f, 0.3f); // 二重掌
             d[59] = B(3, 0.08f, 3f); // 掌风
             d[60] = B(3, 0.25f, 2.5f); // 余势
-            d[61] = B(3, 0.03f, 0f); // 纳气
+            d[61] = B(3, 0.01f, 0f); // 纳气
             d[62] = B(1, 1f, 0f); // 反掌
             d[63] = B(2, 0.3f, 0f); // 回气
             d[64] = B(5, 0.15f, 0f); // 重矢
@@ -127,7 +126,7 @@ namespace Turn.Weapons
             d[110] = B(5, 0.1f, 0f); // 深渊
             d[111] = B(3, 0.25f, 0f); // 长夜
             d[112] = B(3, 0.15f, 0f); // 王炸
-            d[113] = B(3, 0.03f, 0f); // 抽成
+            d[113] = B(3, 0.01f, 0f); // 抽成
             d[114] = B(5, 0.1f, 0f); // 疾风
             d[115] = B(1, 1f, 0f); // 双飞
             d[116] = B(5, 0.1f, 0f); // 远掷
@@ -139,7 +138,7 @@ namespace Turn.Weapons
             d[122] = B(3, 0.08f, 3f); // 影袭
             d[123] = B(2, 0.5f, 2.5f); // 连掷
             d[124] = B(3, 0.25f, 0f); // 护身
-            d[125] = B(3, 0.03f, 0f); // 饮刃
+            d[125] = B(3, 0.01f, 0f); // 饮刃
             d[126] = B(5, 0.15f, 0f); // 流沙
             d[127] = B(1, 0.1f, 0f); // 凝滞
             d[128] = B(3, 0.04f, 3f); // 时之刃
@@ -187,7 +186,7 @@ namespace Turn.Weapons
             d[170] = B(2, 0.4f, 0f); // 钉住
             d[171] = B(3, 0.08f, 3f); // 钉阵
             d[172] = B(2, 0.5f, 2.5f); // 连发
-            d[173] = B(3, 0.03f, 0f); // 吸钉
+            d[173] = B(3, 0.01f, 0f); // 吸钉
             d[174] = B(5, 0.15f, 0f); // 剑匣
             d[175] = B(5, 0.1f, 0f); // 疾刺
             d[176] = B(5, 0.1f, 0f); // 长驱
@@ -214,7 +213,7 @@ namespace Turn.Weapons
             d[196] = B(2, 0.4f, 0f); // 麻痹
             d[197] = B(3, 0.25f, 0f); // 重雷
             d[198] = B(3, 0.25f, 2.5f); // 余电
-            d[199] = B(3, 0.03f, 0f); // 汲电
+            d[199] = B(3, 0.01f, 0f); // 汲电
             // ---- 手里剑（11/29 重做；策划给了词条内容没给数值，以下为暂定）----
             d[200] = B(2, 2f, 0f); // 千刃：手里剑 +2 枚
             d[201] = B(5, 0.15f, 0f); // 锋芒：路径伤害
@@ -231,9 +230,9 @@ namespace Turn.Weapons
             d[212] = B(3, 0.05f, 0f); // 刃甲：环绕时减伤
             d[213] = B(1, 1f, 0f); // 穿影：追加追踪穿障碍
             d[214] = B(2, 1f, 1.5f); // 绝杀：满额刺击（Value2 = 半径）
-            d[(int)BuildId.BladeLifesteal] = B(3, 0.03f, 0f);
-            d[(int)BuildId.BowLifesteal] = B(3, 0.03f, 0f);
-            d[(int)BuildId.ShurikenDrain] = B(3, 0.03f, 0f);
+            d[(int)BuildId.BladeLifesteal] = B(3, 0.01f, 0f);
+            d[(int)BuildId.BowLifesteal] = B(3, 0.01f, 0f);
+            d[(int)BuildId.ShurikenDrain] = B(3, 0.01f, 0f);
             // 保留旧 ID / 数组索引兼容存档，但这些追加免费伤害词条不再进入升级池。
             DisableRollDamageBuilds(d);
             return d;
@@ -499,237 +498,232 @@ namespace Turn.Weapons
         {
             switch (id)
             {
-                case BuildId.BladeLifesteal: return "剑气与翻滚斩击实际伤害的 {p} 转为生命";
-                case BuildId.BowLifesteal: return "弩箭实际伤害的 {p} 转为生命";
-                case BuildId.ShurikenDrain: return "手里剑环绕、追踪、刺击与回收实际伤害的 {p} 转为生命";
-                case BuildId.WaterAmmo: return "弹药上限 +{p}";
-                case BuildId.WaterRate: return "自动攻击攻速 +{p}";
-                case BuildId.WaterSpread: return "每次多发射 {n} 枚散射水弹";
-                case BuildId.WaterBulletSpeed: return "子弹飞行速度 +{p}";
+                case BuildId.BladeLifesteal: return "剑气与翻滚斩击实际伤害的一部分转为生命";
+                case BuildId.BowLifesteal: return "弩箭实际伤害的一部分转为生命";
+                case BuildId.ShurikenDrain: return "手里剑收回时实际伤害的一部分转为生命";
+                case BuildId.WaterAmmo: return "弹药上限提高";
+                case BuildId.WaterRate: return "自动攻击攻速提高";
+                case BuildId.WaterSpread: return "每次额外发射散射水弹";
+                case BuildId.WaterBulletSpeed: return "子弹飞行速度提高";
                 case BuildId.WaterPierce: return "子弹穿透敌人，只在首个命中的单位 / 地面留下水渍";
-                case BuildId.WaterPuddleSize: return "水渍基础范围 +{p}";
-                case BuildId.WaterFountainDamage: return "喷泉单次伤害 +{p}";
-                case BuildId.WaterFountainArea: return "喷泉爆炸范围 +{p}";
-                case BuildId.WaterFountainSlow: return "喷泉命中的敌人减速 {p}，持续 {v2} 秒";
-                case BuildId.WaterFountainCrit: return "喷泉伤害有 {p} 概率暴击";
-                case BuildId.WaterOverlap: return "重叠水渍的伤害加成：每多一滩重叠 +{p}";
-                case BuildId.WaterFountainStun: return "喷泉击中的敌人眩晕 {n} 秒";
-                case BuildId.WaterBurstRing: return "翻滚爆发时，对周围 {v2} 单位内敌人造成 {p} 最大生命的伤害";
-                case BuildId.WaterPostHaste: return "翻滚结束后 {v2} 秒内攻速 +{p}";
-                case BuildId.WaterLifesteal: return "喷泉造成伤害的 {p} 转为生命";
-                case BuildId.WaterHurtPuddle: return "受到伤害时，在脚下生成 {n} 滩水渍";
-                case BuildId.WaterKillRefund: return "常态击杀敌人有 {p} 概率补充 1 颗子弹";
-                case BuildId.SpearAmmo: return "弹药上限 +{p}";
-                case BuildId.SpearRate: return "投掷攻速 +{p}";
-                case BuildId.SpearDouble: return "每次多投 {n} 根散射长矛，可分别命中不同敌人叠层";
-                case BuildId.SpearFalloff: return "穿透后的伤害衰减比例 −{p}";
-                case BuildId.SpearChainMark: return "命中时有 {p} 概率在相邻 1 名敌人身上也叠 1 层矛";
-                case BuildId.SpearRecallDamage: return "长矛回收基础伤害 +{p}";
-                case BuildId.SpearStackBonus: return "敌人身上每多一层矛，其每根矛的回收伤害 +{p}";
-                case BuildId.SpearRecallWidth: return "回收路径判定宽度 +{p}";
-                case BuildId.SpearCrit: return "回收伤害有 {p} 概率暴击";
-                case BuildId.SpearStun: return "回收长矛命中的敌人眩晕 {n} 秒";
-                case BuildId.SpearPathRamp: return "单根长矛回收路径上每多命中 1 名敌人，伤害 +{p}（递增）";
-                case BuildId.SpearBurstRing: return "翻滚爆发时，对周身 {v2} 单位内敌人造成 {p} 最大生命的穿刺伤害";
-                case BuildId.SpearPostHaste: return "翻滚结束后 {v2} 秒内投掷攻速 +{p}";
-                case BuildId.SpearLifesteal: return "回收伤害的 {p} 转为生命";
-                case BuildId.SpearHurtMarks: return "受到伤害时，在最近的敌人身上叠加 {n} 层矛";
-                case BuildId.BladeAmmo: return "弹药上限 +{p}";
-                case BuildId.BladeRate: return "剑气发射攻速 +{p}";
-                case BuildId.BladeAngle: return "月牙剑气的宽度 +{p}";
-                case BuildId.BladeRange: return "扇形剑气的攻击距离 +{p}";
-                case BuildId.BladePierce: return "剑气可多穿透 {n} 名敌人";
-                case BuildId.BladeLength: return "武器长度 +{p}：同时提升剑气宽度与射程";
-                case BuildId.BladeMarkBonus: return "每层剑气印记的增伤 +{p}";
-                case BuildId.BladeSlashWidth: return "横向斩击的有效宽度 +{p}";
-                case BuildId.BladeCrit: return "斩击伤害有 {p} 概率暴击";
-                case BuildId.BladeStun: return "一刀斩命中的敌人眩晕 {n} 秒";
-                case BuildId.BladeExecute: return "一刀斩直接斩杀生命低于 {p} 的敌人";
-                case BuildId.BladeBurstRing: return "翻滚爆发时，对周身 {v2} 单位内敌人造成 {p} 最大生命的斩击伤害";
-                case BuildId.BladePostHaste: return "翻滚结束后 {v2} 秒内剑气发射攻速 +{p}";
-                case BuildId.BladeHurtMarks: return "受到伤害时，在最近的 {v2} 名敌人身上各叠加 {n} 层剑气印记";
-                case BuildId.PalmAmmo: return "弹药上限 +{p}";
-                case BuildId.PalmRate: return "掌击释放攻速 +{p}";
-                case BuildId.PalmAngle: return "扇形掌击的展开角度 +{p}";
-                case BuildId.PalmRange: return "扇形掌击的有效攻击距离 +{p}";
-                case BuildId.PalmExtraMark: return "每次掌击命中额外叠加 {n} 层掌印";
-                case BuildId.PalmKnockback: return "掌击退力度 +{p}（冲锋中的敌人仍免疫击退）";
-                case BuildId.PalmPierce: return "掌击可多穿透 {n} 名敌人（向纵深多推进一圈）";
-                case BuildId.PalmSkyDamage: return "天降掌基础伤害 +{p}";
-                case BuildId.PalmMarkBonus: return "每层掌印的伤害加成 +{p}";
-                case BuildId.PalmSkyArea: return "天降掌的圆形作用范围 +{p}";
-                case BuildId.PalmCrit: return "天降掌伤害有 {p} 概率暴击";
-                case BuildId.PalmStun: return "天降掌命中的敌人眩晕 {n} 秒";
-                case BuildId.PalmDoubleDrop: return "天降掌分两段落下，第二段伤害为第一段的 {p}";
-                case BuildId.PalmBurstRing: return "翻滚爆发时，对周身 {v2} 单位内敌人造成 {p} 最大生命的伤害";
-                case BuildId.PalmPostHaste: return "翻滚结束后 {v2} 秒内掌击攻速 +{p}";
-                case BuildId.PalmLifesteal: return "天降掌伤害的 {p} 转为生命";
+                case BuildId.WaterPuddleSize: return "水渍基础范围提高";
+                case BuildId.WaterFountainDamage: return "喷泉单次伤害提高";
+                case BuildId.WaterFountainArea: return "喷泉爆炸范围提高";
+                case BuildId.WaterFountainSlow: return "喷泉命中的敌人减速，持续更久";
+                case BuildId.WaterFountainCrit: return "喷泉伤害有概率暴击";
+                case BuildId.WaterOverlap: return "重叠水渍的伤害加成提高：每多一滩重叠都会叠加";
+                case BuildId.WaterFountainStun: return "喷泉击中的敌人会被眩晕";
+                case BuildId.WaterBurstRing: return "翻滚爆发时，对周围一定范围内的敌人造成基于其最大生命的伤害";
+                case BuildId.WaterPostHaste: return "翻滚结束后短时间内攻速提高";
+                case BuildId.WaterLifesteal: return "喷泉造成伤害的一部分转为生命";
+                case BuildId.WaterHurtPuddle: return "受到伤害时，在脚下生成水渍";
+                case BuildId.WaterKillRefund: return "常态击杀敌人时有概率补充子弹";
+                case BuildId.SpearAmmo: return "弹药上限提高";
+                case BuildId.SpearRate: return "投掷攻速提高";
+                case BuildId.SpearDouble: return "每次额外投出散射长矛，可分别命中不同敌人叠层";
+                case BuildId.SpearFalloff: return "穿透后的伤害衰减比例降低";
+                case BuildId.SpearChainMark: return "命中时有概率在相邻敌人身上也叠一层矛";
+                case BuildId.SpearRecallDamage: return "长矛回收基础伤害提高";
+                case BuildId.SpearStackBonus: return "敌人身上每多一层矛，其每根矛的回收伤害提高";
+                case BuildId.SpearRecallWidth: return "回收路径判定宽度提高";
+                case BuildId.SpearCrit: return "回收伤害有概率暴击";
+                case BuildId.SpearStun: return "回收长矛命中的敌人会被眩晕";
+                case BuildId.SpearPathRamp: return "单根长矛回收路径上每多命中一名敌人，伤害递增";
+                case BuildId.SpearBurstRing: return "翻滚爆发时，对周身一定范围内的敌人造成基于其最大生命的穿刺伤害";
+                case BuildId.SpearPostHaste: return "翻滚结束后短时间内投掷攻速提高";
+                case BuildId.SpearLifesteal: return "回收伤害的一部分转为生命";
+                case BuildId.SpearHurtMarks: return "受到伤害时，在最近的敌人身上叠加矛层";
+                case BuildId.BladeAmmo: return "弹药上限提高";
+                case BuildId.BladeRate: return "剑气发射攻速提高";
+                case BuildId.BladeAngle: return "月牙剑气的宽度提高";
+                case BuildId.BladeRange: return "扇形剑气的攻击距离提高";
+                case BuildId.BladePierce: return "剑气可额外穿透敌人";
+                case BuildId.BladeLength: return "武器长度提高：同时提升剑气宽度与射程";
+                case BuildId.BladeMarkBonus: return "每层剑气印记的增伤提高";
+                case BuildId.BladeSlashWidth: return "横向斩击的有效宽度提高";
+                case BuildId.BladeCrit: return "斩击伤害有概率暴击";
+                case BuildId.BladeStun: return "一刀斩命中的敌人会被眩晕";
+                case BuildId.BladeExecute: return "一刀斩可直接斩杀生命所剩无几的敌人";
+                case BuildId.BladeBurstRing: return "翻滚爆发时，对周身一定范围内的敌人造成基于其最大生命的斩击伤害";
+                case BuildId.BladePostHaste: return "翻滚结束后短时间内剑气发射攻速提高";
+                case BuildId.BladeHurtMarks: return "受到伤害时，在最近的多个敌人身上各叠加剑气印记";
+                case BuildId.PalmAmmo: return "弹药上限提高";
+                case BuildId.PalmRate: return "掌击释放攻速提高";
+                case BuildId.PalmAngle: return "扇形掌击的展开角度提高";
+                case BuildId.PalmRange: return "扇形掌击的有效攻击距离提高";
+                case BuildId.PalmExtraMark: return "每次掌击命中额外叠加掌印";
+                case BuildId.PalmKnockback: return "掌击退力度提高（冲锋中的敌人仍免疫击退）";
+                case BuildId.PalmPierce: return "掌击可额外穿透敌人（向纵深多推进一圈）";
+                case BuildId.PalmSkyDamage: return "天降掌基础伤害提高";
+                case BuildId.PalmMarkBonus: return "每层掌印的伤害加成提高";
+                case BuildId.PalmSkyArea: return "天降掌的圆形作用范围提高";
+                case BuildId.PalmCrit: return "天降掌伤害有概率暴击";
+                case BuildId.PalmStun: return "天降掌命中的敌人会被眩晕";
+                case BuildId.PalmDoubleDrop: return "天降掌分两段落下，第二段伤害低于第一段";
+                case BuildId.PalmBurstRing: return "翻滚爆发时，对周身一定范围内的敌人造成基于其最大生命的伤害";
+                case BuildId.PalmPostHaste: return "翻滚结束后短时间内掌击攻速提高";
+                case BuildId.PalmLifesteal: return "天降掌伤害的一部分转为生命";
                 case BuildId.PalmHurtStrike: return "受到伤害时，自动对周身释放一次扇形掌击并叠加掌印";
-                case BuildId.PalmKillRefund: return "常态掌击击杀敌人有 {p} 概率补充 1 颗弹药";
-                case BuildId.BowDamage: return "弩箭基础伤害 +{p}";
-                case BuildId.BowKnockback: return "弩箭击退力度 +{p}";
-                case BuildId.BowPierce: return "弩箭击退距离 +{p}";
-                case BuildId.BowFalloff: return "弩箭穿透后的伤害衰减比例 −{p}";
-                case BuildId.BowStunTime: return "敌人撞墙的眩晕时长 +{n} 秒";
-                case BuildId.BowExtraIntent: return "每次击退敌人撞墙，额外增加 {n} 点撞墙计数（用于杀气溢出）";
-                case BuildId.BowIntentBonus: return "击杀尺寸成长速率 +{p}（尺寸上限不变）";
-                case BuildId.BowCrit: return "弩箭伤害有 {p} 概率暴击";
-                case BuildId.BowSplash: return "撞墙计数 ≥ {v2} 时，弩箭命中额外造成 {p} 伤害的小范围溅射（切枪清空计数）";
-                case BuildId.BowWallHeal: return "击退敌人撞墙时回复 {n} 点生命";
+                case BuildId.PalmKillRefund: return "常态掌击击杀敌人时有概率补充弹药";
+                case BuildId.BowDamage: return "弩箭基础伤害提高";
+                case BuildId.BowKnockback: return "弩箭击退力度提高";
+                case BuildId.BowPierce: return "弩箭击退距离提高";
+                case BuildId.BowFalloff: return "弩箭穿透后的伤害衰减比例降低";
+                case BuildId.BowStunTime: return "敌人撞墙的眩晕时长延长";
+                case BuildId.BowExtraIntent: return "每次击退敌人撞墙，额外累积撞墙计数";
+                case BuildId.BowIntentBonus: return "击杀尺寸成长速率提高（尺寸上限不变）";
+                case BuildId.BowCrit: return "弩箭伤害有概率暴击";
+                case BuildId.BowSplash: return "撞墙计数足够高时，弩箭命中额外造成小范围溅射伤害（切枪清空计数）";
+                case BuildId.BowWallHeal: return "击退敌人撞墙时回复生命";
                 case BuildId.BowHurtShot: return "受到伤害时，自动向身前发射一发弩箭并击退敌人";
-                case BuildId.BowKillReload: return "弩箭常态击杀敌人有 {p} 概率直接补满弹药";
-                case BuildId.DroneDamage: return "单台浮游炮伤害 +{p}";
-                case BuildId.DroneRate: return "浮游炮攻击攻速 +{p}";
-                case BuildId.DronePierce: return "浮游炮子弹可穿透 {n} 个敌人";
-                case BuildId.DroneSplitChance: return "翻滚分裂概率 +{p}";
-                case BuildId.DronePostHaste: return "翻滚后 {v2} 秒内浮游炮攻速 +{p}";
-                case BuildId.DroneSwarmBonus: return "浮游炮数量 ≥ {v2} 台时，所有浮游炮伤害 +{p}";
-                case BuildId.DroneMinTwo: return "合体时至少保留 2 台";
-                case BuildId.DroneKillSplit: return "浮游炮击杀敌人时有 {p} 概率立即分裂一次（台数加法，同翻滚分裂）";
-                case BuildId.DroneSplitBlast: return "分裂到新的数量时，对周身 {v2} 单位内敌人造成 {n} 点伤害";
-                case BuildId.GravityRadius: return "引力场作用范围 +{p}";
-                case BuildId.GravityPull: return "怪物拉扯力度 +{p}";
+                case BuildId.BowKillReload: return "弩箭常态击杀敌人时有概率直接补满弹药";
+                case BuildId.DroneDamage: return "单台浮游炮伤害提高";
+                case BuildId.DroneRate: return "浮游炮攻击攻速提高";
+                case BuildId.DronePierce: return "浮游炮子弹可穿透更多敌人";
+                case BuildId.DroneSplitChance: return "翻滚分裂概率提高";
+                case BuildId.DronePostHaste: return "翻滚后短时间内浮游炮攻速提高";
+                case BuildId.DroneSwarmBonus: return "浮游炮数量足够多时，所有浮游炮伤害提高";
+                case BuildId.DroneMinTwo: return "合体时保底台数提高";
+                case BuildId.DroneKillSplit: return "浮游炮击杀敌人时有概率立即分裂一次（台数加法，同翻滚分裂）";
+                case BuildId.DroneSplitBlast: return "分裂到新的数量时，对周身一定范围内的敌人造成伤害";
+                case BuildId.GravityRadius: return "引力场作用范围提高";
+                case BuildId.GravityPull: return "怪物拉扯力度提高";
                 case BuildId.GravityPullCharging: return "引力场可以拉扯冲锋中的敌人";
-                case BuildId.GravityPullDamage: return "引力拉扯时造成 {p} 最大生命的伤害";
-                case BuildId.GravityBlast: return "聚拢结束时，中心点 {v2} 单位内爆炸，造成 {n} 点伤害";
-                case BuildId.GravityVulnerable: return "被拉扯过的敌人受到本次主武器爆发伤害 +{p}";
-                case BuildId.GravitySecondary: return "每次翻滚额外生成 {n} 个次级引力点，小幅拉扯周边敌人";
-                case BuildId.AnchorDamage: return "锚点连线斩击伤害 +{p}";
-                case BuildId.AnchorWidth: return "斩击路径的判定宽度 +{p}";
+                case BuildId.GravityPullDamage: return "引力拉扯时造成基于最大生命的伤害";
+                case BuildId.GravityBlast: return "聚拢结束时，中心点一定范围内爆炸并造成伤害";
+                case BuildId.GravityVulnerable: return "被拉扯过的敌人受到本次主武器爆发伤害提高";
+                case BuildId.GravitySecondary: return "每次翻滚额外生成次级引力点，小幅拉扯周边敌人";
+                case BuildId.AnchorDamage: return "锚点连线斩击伤害提高";
+                case BuildId.AnchorWidth: return "斩击路径的判定宽度提高";
                 case BuildId.AnchorThroughWalls: return "斩击穿透障碍物命中敌人";
-                case BuildId.AnchorSpeedBoost: return "回溯完成后 {v2} 秒内移动速度 +{p}";
-                case BuildId.AnchorStun: return "斩击命中的敌人眩晕 {n} 秒";
-                case BuildId.AnchorDoubleAnchor: return "可同时储存 2 个锚点，回溯时沿路径触发两段斩击";
-                case BuildId.AnchorCooldownCut: return "斩击每命中 1 名敌人，本次翻滚冷却 −{n} 秒（最多 −{v2} 秒）";
-                case BuildId.PokerTrimDeck: return "永久从牌库中移除点数最小的 {n} 张牌，提升大牌出现概率（牌库剩 6 张时不再出现）";
-                case BuildId.PokerJokerChance: return "大小王出现概率 +{p}";
-                case BuildId.PokerNumberBoost: return "每张点数牌的基础效果系数 +{p}";
-                case BuildId.PokerHeartDamage: return "红桃爱心弹基础伤害 +{p}";
-                case BuildId.PokerHeartCount: return "每点牌面对应的爱心弹数量 +{n}";
-                case BuildId.PokerHeartPierce: return "爱心弹可穿透 {n} 个敌人";
-                case BuildId.PokerSpadeDamage: return "黑桃炸弹基础伤害 +{p}";
-                case BuildId.PokerSpadeArea: return "黑桃爆炸范围 +{p}";
-                case BuildId.PokerSpadeStun: return "黑桃炸弹命中的敌人眩晕 {n} 秒";
-                case BuildId.PokerShieldBurst: return "方片护盾每碎一片，对周身 {v2} 单位内敌人造成 {n} 点伤害";
-                case BuildId.PokerClubDamage: return "梅花裂隙基础伤害 +{p}";
-                case BuildId.PokerClubPull: return "裂隙吸附范围与拉扯力度 +{p}";
-                case BuildId.PokerClubDuration: return "牌面点数对裂隙持续时间的加成倍率 +{p}";
-                case BuildId.PokerJokerBoost: return "大小王提供的永久加成幅度 +{p}";
-                case BuildId.PokerLifesteal: return "卡牌造成伤害时吸血 {p}";
-                case BuildId.ShurikenRate: return "手里剑发射攻速 +{p}";
+                case BuildId.AnchorSpeedBoost: return "回溯完成后短时间内移动速度提高";
+                case BuildId.AnchorStun: return "斩击命中的敌人会被眩晕";
+                case BuildId.AnchorDoubleAnchor: return "可同时储存两个锚点，回溯时沿路径触发两段斩击";
+                case BuildId.AnchorCooldownCut: return "斩击每命中敌人，缩短本次翻滚冷却（有上限）";
+                case BuildId.PokerTrimDeck: return "永久从牌库中移除点数最小的牌，提升大牌出现概率";
+                case BuildId.PokerJokerChance: return "大小王出现概率提高";
+                case BuildId.PokerNumberBoost: return "每张点数牌的基础效果系数提高";
+                case BuildId.PokerHeartDamage: return "红桃爱心弹基础伤害提高";
+                case BuildId.PokerHeartCount: return "每点牌面对应的爱心弹数量提高";
+                case BuildId.PokerHeartPierce: return "爱心弹可穿透更多敌人";
+                case BuildId.PokerSpadeDamage: return "黑桃炸弹基础伤害提高";
+                case BuildId.PokerSpadeArea: return "黑桃爆炸范围提高";
+                case BuildId.PokerSpadeStun: return "黑桃炸弹命中的敌人会被眩晕";
+                case BuildId.PokerShieldBurst: return "方片护盾每碎一片，对周身一定范围内的敌人造成伤害";
+                case BuildId.PokerClubDamage: return "梅花裂隙基础伤害提高";
+                case BuildId.PokerClubPull: return "裂隙吸附范围与拉扯力度提高";
+                case BuildId.PokerClubDuration: return "牌面点数对裂隙持续时间的加成倍率提高";
+                case BuildId.PokerJokerBoost: return "大小王提供的永久加成幅度提高";
+                case BuildId.PokerLifesteal: return "卡牌造成伤害时吸血";
+                case BuildId.ShurikenRate: return "手里剑发射攻速提高";
                 case BuildId.ShurikenDouble: return "一次发射两枚散射手里剑";
-                case BuildId.ShurikenRange: return "手里剑飞行距离 +{p}";
-                case BuildId.ShurikenSpinDamage: return "手里剑旋转的基础伤害 +{p}";
-                case BuildId.ShurikenSpinArea: return "手里剑旋转的判定范围 +{p}";
-                case BuildId.ShurikenRecallDamage: return "手里剑回收基础伤害 +{p}";
-                case BuildId.ShurikenRecallWidth: return "回收路径的判定宽度 +{p}";
-                case BuildId.ShurikenCrit: return "回收伤害有 {p} 概率暴击";
-                case BuildId.ShurikenBurstRing: return "翻滚爆发时，对周围 {v2} 单位内敌人造成 {p} 最大生命的穿刺伤害";
-                case BuildId.ShurikenPostHaste: return "翻滚结束后 {v2} 秒内手里剑发射攻速 +{p}";
-                case BuildId.ShurikenOrbitBonus: return "环绕状态下手里剑旋转伤害 +{p}";
-                case BuildId.ShurikenLifesteal: return "回收爆发造成伤害时吸血 {p}";
-                case BuildId.HourglassDecay: return "敌人移速的衰减速率 +{p}";
-                case BuildId.HourglassFloor: return "敌人最低移速下限降低 {p}（基础 50% → 40%）";
-                case BuildId.HourglassResetBlast: return "翻滚重置移速的瞬间，对周身 {v2} 单位内敌人造成 {p} 最大生命的伤害";
-                case BuildId.HourglassPostSlow: return "翻滚结束后 {v2} 秒内敌人移速额外降低 {p}";
-                case BuildId.HourglassVulnerable: return "敌人移速越低受到的伤害越高（降到一半移速时 +{p}）";
-                case BuildId.WasdDamage: return "单方向按键基础伤害 +{p}";
-                case BuildId.WasdArea: return "按键判定的作用范围 +{p}";
-                case BuildId.WasdSpeedBonus: return "移动速度越快按键伤害越高（基础移速时 +{p}）";
+                case BuildId.ShurikenRange: return "手里剑飞行距离提高";
+                case BuildId.ShurikenSpinDamage: return "手里剑旋转的基础伤害提高";
+                case BuildId.ShurikenSpinArea: return "手里剑旋转的判定范围提高";
+                case BuildId.ShurikenRecallDamage: return "手里剑回收基础伤害提高";
+                case BuildId.ShurikenRecallWidth: return "回收路径的判定宽度提高";
+                case BuildId.ShurikenCrit: return "回收伤害有概率暴击";
+                case BuildId.ShurikenBurstRing: return "翻滚爆发时，对周围一定范围内的敌人造成基于其最大生命的穿刺伤害";
+                case BuildId.ShurikenPostHaste: return "翻滚结束后短时间内手里剑发射攻速提高";
+                case BuildId.ShurikenOrbitBonus: return "环绕状态下手里剑旋转伤害提高";
+                case BuildId.ShurikenLifesteal: return "回收爆发造成伤害时吸血";
+                case BuildId.HourglassDecay: return "敌人移速的衰减速率提高";
+                case BuildId.HourglassFloor: return "敌人最低移速的下限降低";
+                case BuildId.HourglassResetBlast: return "翻滚重置移速的瞬间，对周身一定范围内的敌人造成基于其最大生命的伤害";
+                case BuildId.HourglassPostSlow: return "翻滚结束后短时间内敌人移速额外降低";
+                case BuildId.HourglassVulnerable: return "敌人移速越低，受到的伤害越高";
+                case BuildId.WasdDamage: return "单方向按键基础伤害提高";
+                case BuildId.WasdArea: return "按键判定的作用范围提高";
+                case BuildId.WasdSpeedBonus: return "移动速度越快，按键伤害越高";
                 case BuildId.WasdDiagonal: return "斜向移动时额外触发对角线方向的伤害判定";
-                case BuildId.WasdBurstDamage: return "四向齐发的基础伤害 +{p}";
-                case BuildId.WasdBurstArea: return "四向齐发的作用范围 +{p}";
-                case BuildId.WasdBurstStun: return "四向齐发命中的敌人眩晕 {n} 秒";
-                case BuildId.WasdBurstCrit: return "四向齐发有 {p} 概率暴击";
+                case BuildId.WasdBurstDamage: return "四向齐发的基础伤害提高";
+                case BuildId.WasdBurstArea: return "四向齐发的作用范围提高";
+                case BuildId.WasdBurstStun: return "四向齐发命中的敌人会被眩晕";
+                case BuildId.WasdBurstCrit: return "四向齐发有概率暴击";
                 case BuildId.WasdHurtStrike: return "受到伤害时，自动在四个方向各触发一次按键伤害";
-                case BuildId.MagnetPathDamage: return "磁极对撞的路径基础伤害 +{p}";
-                case BuildId.MagnetPathWidth: return "对撞路径的判定宽度 +{p}";
-                case BuildId.MagnetBlastDamage: return "中心爆炸基础伤害 +{p}";
-                case BuildId.MagnetBlastArea: return "中心爆炸作用范围 +{p}";
-                case BuildId.MagnetStun: return "爆炸眩晕时长 +{n} 秒";
-                case BuildId.MagnetHitRamp: return "对撞路径上每命中 1 名敌人，爆炸伤害 +{p}";
-                case BuildId.MagnetPathPull: return "对撞时把路径两侧敌人向中心拉近 {n} 单位";
-                case BuildId.MagnetVulnerable: return "被爆炸命中的敌人受到本次主武器爆发伤害 +{p}";
-                case BuildId.MagnetSpawnPull: return "磁极生成时，把周身敌人向磁极拉近 {n} 单位";
+                case BuildId.MagnetPathDamage: return "磁极对撞的路径基础伤害提高";
+                case BuildId.MagnetPathWidth: return "对撞路径的判定宽度提高";
+                case BuildId.MagnetBlastDamage: return "中心爆炸基础伤害提高";
+                case BuildId.MagnetBlastArea: return "中心爆炸作用范围提高";
+                case BuildId.MagnetStun: return "爆炸眩晕时长延长";
+                case BuildId.MagnetHitRamp: return "对撞路径上每命中一名敌人，爆炸伤害提高";
+                case BuildId.MagnetPathPull: return "对撞时把路径两侧的敌人向中心拉近";
+                case BuildId.MagnetVulnerable: return "被爆炸命中的敌人受到本次主武器爆发伤害提高";
+                case BuildId.MagnetSpawnPull: return "磁极生成时，把周身敌人向磁极拉近";
                 case BuildId.MagnetThroughWalls: return "对撞与爆炸穿透障碍物，不受地形遮挡";
-                case BuildId.CursorDamage: return "降维打击基础伤害 +{p}";
-                case BuildId.CursorArea: return "光标选区的最大覆盖范围 +{p}";
-                case BuildId.CursorPinTime: return "定身时长 +{n} 秒";
-                case BuildId.CursorThickness: return "打击判定的边界厚度 +{p}（避免漏怪）";
-                case BuildId.CursorCrowdBonus: return "选区内每有 1 名敌人，打击伤害 +{p}";
-                case BuildId.CursorCrit: return "降维打击有 {p} 概率暴击";
-                case BuildId.CursorAfterSlow: return "打击结束后选区内敌人移速降低 {p}，持续 {v2} 秒";
-                case BuildId.CursorDrawHaste: return "光标绘制过程中玩家移动速度 +{p}";
-                case BuildId.CursorPinVulnerable: return "定身期间敌人受到的所有伤害 +{p}";
-                case BuildId.StaplerAmmo: return "弹药上限 +{p}";
-                case BuildId.StaplerRate: return "订书钉发射攻速 +{p}";
+                case BuildId.CursorDamage: return "降维打击基础伤害提高";
+                case BuildId.CursorArea: return "光标选区的最大覆盖范围提高";
+                case BuildId.CursorPinTime: return "定身时长延长";
+                case BuildId.CursorThickness: return "打击判定的边界厚度提高（避免漏怪）";
+                case BuildId.CursorCrowdBonus: return "选区内每有一名敌人，打击伤害提高";
+                case BuildId.CursorCrit: return "降维打击有概率暴击";
+                case BuildId.CursorAfterSlow: return "打击结束后选区内敌人移速降低，持续更久";
+                case BuildId.CursorDrawHaste: return "光标绘制过程中玩家移动速度提高";
+                case BuildId.CursorPinVulnerable: return "定身期间敌人受到的所有伤害提高";
+                case BuildId.StaplerAmmo: return "弹药上限提高";
+                case BuildId.StaplerRate: return "订书钉发射攻速提高";
                 case BuildId.StaplerDouble: return "一次发射两枚散射订书钉";
-                case BuildId.StaplerKnockback: return "订书钉击退力度 +{p}（冲锋中的敌人仍免疫）";
-                case BuildId.StaplerPierce: return "订书钉可穿透敌人数量 +{n}";
-                case BuildId.StaplerSlow: return "钉合后的怪物减速幅度 +{p}";
-                case BuildId.StaplerGroupSize: return "单次钉合的最大怪物数量 +{n}";
-                case BuildId.StaplerScatterDamage: return "次级钉基础伤害 +{p}";
-                case BuildId.StaplerMarkBonus: return "每层钉痕提供的散射伤害加成 +{p}";
-                case BuildId.StaplerScatterCount: return "每只钉痕怪散射出的次级钉数量 +{n}";
-                case BuildId.StaplerCrit: return "散射伤害有 {p} 概率暴击";
-                case BuildId.StaplerStun: return "次级钉命中的敌人眩晕 {n} 秒";
-                case BuildId.StaplerBurstRing: return "翻滚爆发时，对周围 {v2} 单位内敌人造成 {p} 最大生命的穿刺伤害";
-                case BuildId.StaplerPostHaste: return "翻滚结束后 {v2} 秒内订书钉发射攻速 +{p}";
-                case BuildId.StaplerLifesteal: return "散射爆发造成伤害时吸血 {p}";
-                case BuildId.SwordAmmo: return "弹药上限 +{p}";
-                case BuildId.SwordRate: return "突进刺击攻速 +{p}";
-                case BuildId.SwordRange: return "单次突进的有效距离 +{p}";
-                case BuildId.SwordWidth: return "突进刺击的判定宽度 +{p}";
-                case BuildId.SwordHitRamp: return "突进路径上每多命中 1 名敌人，伤害 +{p}";
-                case BuildId.SwordShadowDamage: return "影子复刻基础伤害 +{p}";
-                case BuildId.SwordTrailBonus: return "每条剑痕对应的影刺伤害加成 +{p}";
-                case BuildId.SwordCrit: return "影刺伤害有 {p} 概率暴击";
-                case BuildId.SwordStun: return "影刺命中的敌人眩晕 {n} 秒";
-                case BuildId.SwordKillThreshold: return "影刺击杀叠加突进次数的阈值 −{p}";
-                case BuildId.SwordBurstRing: return "翻滚爆发时，对周围 {v2} 单位内敌人造成 {p} 最大生命的斩击伤害";
-                case BuildId.SwordPostHaste: return "翻滚结束后 {v2} 秒内突进刺击攻速 +{p}";
-                case BuildId.SwordLifesteal: return "影刺爆发造成伤害时吸血 {p}";
+                case BuildId.StaplerKnockback: return "订书钉击退力度提高（冲锋中的敌人仍免疫）";
+                case BuildId.StaplerPierce: return "订书钉可穿透的敌人数量提高";
+                case BuildId.StaplerSlow: return "钉合后的怪物减速幅度提高";
+                case BuildId.StaplerGroupSize: return "单次钉合的最大怪物数量提高";
+                case BuildId.StaplerScatterDamage: return "次级钉基础伤害提高";
+                case BuildId.StaplerMarkBonus: return "每层钉痕提供的散射伤害加成提高";
+                case BuildId.StaplerScatterCount: return "每只钉痕怪散射出的次级钉数量提高";
+                case BuildId.StaplerCrit: return "散射伤害有概率暴击";
+                case BuildId.StaplerStun: return "次级钉命中的敌人会被眩晕";
+                case BuildId.StaplerBurstRing: return "翻滚爆发时，对周围一定范围内的敌人造成基于其最大生命的穿刺伤害";
+                case BuildId.StaplerPostHaste: return "翻滚结束后短时间内订书钉发射攻速提高";
+                case BuildId.StaplerLifesteal: return "散射爆发造成伤害时吸血";
+                case BuildId.SwordAmmo: return "弹药上限提高";
+                case BuildId.SwordRate: return "突进刺击攻速提高";
+                case BuildId.SwordRange: return "单次突进的有效距离提高";
+                case BuildId.SwordWidth: return "突进刺击的判定宽度提高";
+                case BuildId.SwordHitRamp: return "突进路径上每多命中一名敌人，伤害提高";
+                case BuildId.SwordShadowDamage: return "影子复刻基础伤害提高";
+                case BuildId.SwordTrailBonus: return "每条剑痕对应的影刺伤害加成提高";
+                case BuildId.SwordCrit: return "影刺伤害有概率暴击";
+                case BuildId.SwordStun: return "影刺命中的敌人会被眩晕";
+                case BuildId.SwordKillThreshold: return "影刺击杀叠加突进次数的阈值降低";
+                case BuildId.SwordBurstRing: return "翻滚爆发时，对周围一定范围内的敌人造成基于其最大生命的斩击伤害";
+                case BuildId.SwordPostHaste: return "翻滚结束后短时间内突进刺击攻速提高";
+                case BuildId.SwordLifesteal: return "影刺爆发造成伤害时吸血";
                 case BuildId.SwordHurtDash: return "受到伤害时，自动向后突进一段距离并留下剑痕";
-                case BuildId.SwordKillRefund: return "常态突进击杀敌人有 {p} 概率补充 1 颗弹药";
-                case BuildId.LightningAmmo: return "弹药上限 +{p}";
-                case BuildId.LightningRate: return "闪电发射攻速 +{p}";
-                case BuildId.LightningJumps: return "每道闪电多连锁 {n} 只敌人";
-                case BuildId.LightningJumpRange: return "连锁跳跃距离 +{p}";
-                case BuildId.LightningDamage: return "闪电命中伤害 +{p}";
-                case BuildId.LightningDetonateDamage: return "雷痕引爆伤害 +{p}";
-                case BuildId.LightningCrit: return "引爆伤害有 {p} 概率暴击";
-                case BuildId.LightningStun: return "引爆后没死的敌人眩晕 {n} 秒";
-                case BuildId.LightningExtraMark: return "闪电命中有 {p} 概率多叠 1 层雷痕";
-                case BuildId.LightningPostHaste: return "翻滚结束后 {v2} 秒内闪电攻速 +{p}";
-                case BuildId.LightningLifesteal: return "雷痕引爆造成伤害时吸血 {p}";
-                case BuildId.ShurikenCount: return "手里剑数量 +{n} 枚";
-                case BuildId.ShurikenPathDamage: return "手里剑飞行路径伤害 +{p}";
-                case BuildId.ShurikenTrackCap: return "单枚手里剑最多可追踪目标数 +{n}";
-                case BuildId.ShurikenHuntSpeed: return "手里剑追踪敌人时飞行速度 +{p}";
-                case BuildId.ShurikenGuardDamage: return "环绕守护的近身伤害 +{p}";
-                case BuildId.ShurikenGuardSlow: return "环绕守护范围内的敌人减速 {p}";
-                case BuildId.ShurikenThrowRate: return "抛出间隔缩短（抛出速度 +{p}）";
+                case BuildId.SwordKillRefund: return "常态突进击杀敌人时有概率补充弹药";
+                case BuildId.LightningAmmo: return "弹药上限提高";
+                case BuildId.LightningRate: return "闪电发射攻速提高";
+                case BuildId.LightningJumps: return "每道闪电可额外连锁敌人";
+                case BuildId.LightningJumpRange: return "连锁跳跃距离提高";
+                case BuildId.LightningDamage: return "闪电命中伤害提高";
+                case BuildId.LightningDetonateDamage: return "雷痕引爆伤害提高";
+                case BuildId.LightningCrit: return "引爆伤害有概率暴击";
+                case BuildId.LightningStun: return "引爆后没死的敌人会被眩晕";
+                case BuildId.LightningExtraMark: return "闪电命中有概率多叠一层雷痕";
+                case BuildId.LightningPostHaste: return "翻滚结束后短时间内闪电攻速提高";
+                case BuildId.LightningLifesteal: return "雷痕引爆造成伤害时吸血";
+                case BuildId.ShurikenCount: return "手里剑数量提高";
+                case BuildId.ShurikenPathDamage: return "手里剑飞行路径伤害提高";
+                case BuildId.ShurikenTrackCap: return "单枚手里剑可追踪的目标数上限提高";
+                case BuildId.ShurikenHuntSpeed: return "手里剑追踪敌人时飞行速度提高";
+                case BuildId.ShurikenGuardDamage: return "环绕守护的近身伤害提高";
+                case BuildId.ShurikenGuardSlow: return "环绕守护范围内的敌人减速幅度提高";
+                case BuildId.ShurikenThrowRate: return "抛出间隔缩短（抛出速度提高）";
                 case BuildId.ShurikenNoFalloff: return "手里剑穿过多个敌人时路径伤害不再衰减";
-                case BuildId.ShurikenBurstMark: return "翻滚追加追踪命中的敌人 {v2} 秒内受到的伤害 +{p}";
-                case BuildId.ShurikenFocusRamp: return "同一枚手里剑反复命中同一个敌人时，每次伤害再 +{p}";
-                case BuildId.ShurikenRecallCut: return "翻滚回收手里剑时，回收路径造成 {p} 路径伤害";
-                case BuildId.ShurikenKillTrack: return "手里剑击杀敌人时，{p} 概率追踪计数 +1（本轮有效，可以超过上限）";
-                case BuildId.ShurikenGuardArmor: return "有手里剑环绕时，受到的伤害 -{p}";
+                case BuildId.ShurikenBurstMark: return "翻滚追加追踪命中的敌人短时间内受到的伤害提高";
+                case BuildId.ShurikenFocusRamp: return "同一枚手里剑反复命中同一个敌人时，每次伤害递增";
+                case BuildId.ShurikenRecallCut: return "翻滚回收手里剑时，回收路径也会造成伤害";
+                case BuildId.ShurikenKillTrack: return "手里剑击杀敌人时有概率增加追踪计数（本轮有效，可以超过上限）";
+                case BuildId.ShurikenGuardArmor: return "有手里剑环绕时受到的伤害降低";
                 case BuildId.ShurikenPhase: return "翻滚追加追踪的手里剑可以穿过障碍物";
-                case BuildId.ShurikenFullStab: return "单枚手里剑追踪计数满额时，追加一次 {v2} 范围的爆发刺击（伤害 ×{n}）";
+                case BuildId.ShurikenFullStab: return "单枚手里剑追踪计数满额时，追加一次范围爆发刺击（伤害更高）";
                 default: return "";
             }
         }
 
-        /// <summary>选到这一层后的效果说明（总效果 = 层数 × 每层数值）。</summary>
+        /// <summary>选到这一层后的效果说明（12/02：卡片不再显示具体数值，只描述效果本身）。</summary>
         public static string Describe(BuildId id, BuildDef def, int toLevel)
         {
-            if (def == null) return Template(id);
-            float total = def.Value * Math.Max(1, toLevel);
-            string percent = MathF.Round(total * 100f).ToString("0") + "%";
-            string number = MathF.Abs(total - MathF.Round(total)) < 0.01f ? MathF.Round(total).ToString("0") : total.ToString("0.0");
-            string v2 = MathF.Abs(def.Value2 - MathF.Round(def.Value2)) < 0.01f ? MathF.Round(def.Value2).ToString("0") : def.Value2.ToString("0.0");
-            return Template(id).Replace("{p}", percent).Replace("{n}", number).Replace("{v2}", v2);
+            return Template(id);
         }
     }
 }

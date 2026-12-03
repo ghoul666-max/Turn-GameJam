@@ -82,7 +82,7 @@ namespace Turn.Systems
         public int MaxLevel(BuildId id)
         {
             int i = (int)id;
-            if (BuildIds.IsRetired(id)) return 0; // 11/29 已删除的词条：不进候选池、宝箱、代价选项
+            if (BuildIds.IsRetired(id) || BuildIds.ExcludedFromPool(id)) return 0; // 已删除 / 已从池子里摘掉的词条：不进候选池、宝箱、代价选项
             return i >= 0 && i < _defs.Length ? Math.Max(0, _defs[i].MaxLevel) : 0;
         }
 
@@ -337,7 +337,7 @@ namespace Turn.Systems
                 FromLevel = from,
                 ToLevel = to,
                 Name = BuildCatalog.Name(id),
-                Description = BuildCatalog.Describe(id, _defs[(int)id], to) + (to - from > 1 ? "（一次 +" + (to - from) + " 层）" : ""),
+                Description = BuildCatalog.Describe(id, _defs[(int)id], to) + (to - from > 1 ? "（一次升多级）" : ""),
                 Tag = tag + "·" + BuildIds.OwnerName(id),
             };
         }
@@ -350,15 +350,15 @@ namespace Turn.Systems
             {
                 case ChestCurse.Frail:
                     name = "血契";
-                    cost = "最大生命 −" + MathF.Round(_builds.FrailMaxHp).ToString("0");
+                    cost = "最大生命降低";
                     break;
                 case ChestCurse.Fury:
                     name = "狂怒";
-                    cost = "怪物伤害 +" + MathF.Round(_builds.FuryDamage * 100f).ToString("0") + "%";
+                    cost = "怪物伤害提高";
                     break;
                 default:
                     name = "疾行";
-                    cost = "怪物移速 +" + MathF.Round(_builds.HasteSpeed * 100f).ToString("0") + "%";
+                    cost = "怪物移速提高";
                     break;
             }
             int bonus = Math.Max(1, _builds.CurseBonusLevels);
@@ -368,7 +368,7 @@ namespace Turn.Systems
                 Curse = curse,
                 BonusLevels = bonus,
                 Name = name,
-                Description = "随机获得 " + bonus + " 层强化（" + LoadoutName() + "）；代价：" + cost + "（本局永久，可叠加）",
+                Description = "随机获得额外强化层数（" + LoadoutName() + "）；代价：" + cost + "（本局永久，可叠加）",
                 Tag = "代价",
                 FromLevel = CurseStacks(curse),
                 ToLevel = CurseStacks(curse) + 1,

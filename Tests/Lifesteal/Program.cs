@@ -32,8 +32,8 @@ internal static class Program
         foreach (var entry in NewBuilds)
         {
             int i=(int)entry.Id;
-            Check(defaults[i].MaxLevel==3 && Near(defaults[i].Value,.03f), "default3 levels at3percent");
-            Check(normalized[i].MaxLevel==3 && Near(normalized[i].Value,.03f), "short config receives appended defaults");
+            Check(defaults[i].MaxLevel==3 && Near(defaults[i].Value,.01f), "default3 levels at1percent");
+            Check(normalized[i].MaxLevel==3 && Near(normalized[i].Value,.01f), "short config receives appended defaults");
             Check(BuildIds.WeaponOf(entry.Id)==entry.Weapon && !BuildIds.IsSub(entry.Id) && !BuildIds.IsRetired(entry.Id), "correct active main owner");
             var ctx=World(entry.Weapon);
             Check(ctx.Progression.IsCarried(entry.Id) && ctx.Progression.MaxLevel(entry.Id)==3, "available for carried weapon");
@@ -50,7 +50,7 @@ internal static class Program
             var migrated = BuildCatalog.Normalize(legacy);
             Check(migrated.Length == 218, $"legacy length{length} expands to218");
             if (length > 0) Check(Near(migrated[0].Value, .123f), $"legacy length{length} preserves saved first value");
-            foreach (var entry in NewBuilds) Check(migrated[(int)entry.Id].MaxLevel == 3 && Near(migrated[(int)entry.Id].Value, .03f), $"legacy length{length} gets new defaults");
+            foreach (var entry in NewBuilds) Check(migrated[(int)entry.Id].MaxLevel == 3 && Near(migrated[(int)entry.Id].Value, .01f), $"legacy length{length} gets new defaults");
         }
         Check(BuildIds.IsRetired(BuildId.ShurikenLifesteal), "legacy shuriken drain remains retired");
     }
@@ -67,14 +67,14 @@ internal static class Program
             Check(dealt>0,"contract damages target");
             if (baselineDamage.HasValue) Check(Near(dealt, baselineDamage.Value), "drain level does not alter outgoing damage");
             else baselineDamage = dealt;
-            Check(Near(ctx.Player.State.Hp-before,dealt*.03f*level),"actual dealt scales with level or no build gives no heal");
+            Check(Near(ctx.Player.State.Hp-before,dealt*.01f*level),"actual dealt scales with level or no build gives no heal");
         }
         var cap=World(kind);cap.Progression.DebugSetLevel(id,3);cap.Player.State.Hp=cap.Player.State.MaxHp-.1f;
         Hit(kind,cap,Spawn(cap,new Vec2(2,0),1000),20);
         Check(Near(cap.Player.State.Hp,cap.Player.State.MaxHp),"heal caps at maxHP");
         var over=World(kind);over.Progression.DebugSetLevel(id,1);var victim=Spawn(over,new Vec2(2,0),2);float start=over.Player.State.Hp;
         Hit(kind,over,victim,10000);
-        Check(Near(over.Player.State.Hp-start,.06f),"overkill heals only actual2HP");
+        Check(Near(over.Player.State.Hp-start,.02f),"overkill heals only actual2HP");
         float after=over.Player.State.Hp;Hit(kind,over,victim,10000);
         Check(Near(over.Player.State.Hp,after),"dead target hit cannot heal again");
         var zero=World(kind);zero.Progression.DebugSetLevel(id,3);float z=zero.Player.State.Hp;
@@ -88,9 +88,14 @@ internal static class Program
         else if(kind==WeaponKind.Crossbow)new CrossbowWeapon(kit).OnHit(new ProjectileEntity{Damage=damage,Velocity=Vec2.Right},target);
         else
         {
-            // Public guard path gives an isolated damage event without using private helpers.
-            var c=ctx.Config.Arsenal.Shuriken;c.GuardDamage=damage;c.GuardRadius=3;c.OrbitRadius=0;c.OrbitSpeed=0;
-            new ShurikenWeapon(kit).TickAlways(.01f);
+            // 12/02：吸血只作用于「收回」爆发，用 抛出 → 收回 的路径做隔离伤害（环绕 / 刺击不再吸血）
+            var c=ctx.Config.Arsenal.Shuriken;
+            c.Count=1;c.OrbitSpeed=0;c.OrbitRadius=0;c.GuardRadius=0;c.GuardDamage=0;c.PathDamage=0;c.StabDamage=0;
+            c.BurstDamage=damage;c.TrackCap=1;c.HuntSpeed=10;
+            var star=new ShurikenWeapon(kit);
+            star.TickAlways(.01f);
+            star.Fire(Vec2.Zero,target);
+            star.Burst();
         }
     }
     private static void BladeBurst(bool execute)
@@ -100,7 +105,7 @@ internal static class Program
         var m=Spawn(ctx,new Vec2(3,0),execute?2:1000);if(execute)m.MaxHp=1000;
         float before=ctx.Player.State.Hp,hp=m.Hp;
         new BladeWeapon(new WeaponKit(ctx,ctx.Config.Arsenal)).Burst();
-        Check(Near(ctx.Player.State.Hp-before,(hp-MathF.Max(0,m.Hp))*.06f),execute?"blade execute heals actual damage":"blade slash heals actual damage");
+        Check(Near(ctx.Player.State.Hp-before,(hp-MathF.Max(0,m.Hp))*.02f),execute?"blade execute heals actual damage":"blade slash heals actual damage");
     }
     private static void ShurikenPath(string path,int level)
     {
@@ -131,7 +136,10 @@ internal static class Program
         }
         float dealt=hp-MathF.Max(0,target.Hp);
         Check(dealt>0,$"shuriken {path} path actually deals damage");
-        Check(Near(ctx.Player.State.Hp-before,dealt*.03f*level),$"shuriken {path} drains exact actual damage level{level}");
+        // 12/02：吸血只作用于「收回」爆发（回收路径 + 回收后的追加追踪），环绕 / 抛出 / 刺击不再吸血
+        bool burst = path=="recall"||path=="chase";
+        float expect = burst ? dealt*.01f*level : 0f;
+        Check(Near(ctx.Player.State.Hp-before,expect),$"shuriken {path} drain level{level}");
     }
     private static ITurnContext World(WeaponKind kind)
     {
