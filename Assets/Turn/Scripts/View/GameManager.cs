@@ -814,6 +814,16 @@ namespace Turn.View
             }
             if (vfx != null) vfx.Clear();
 
+            int seed = randomSeed != 0 ? randomSeed : System.Environment.TickCount;
+            TurnTuningFile worldTuning = TurnTuningStore.Load();
+            if (worldBounds != null && worldTuning != null && worldTuning.useTuning && worldTuning.values != null)
+                worldBounds.SizeMultiplier = Mathf.Max(0.1f, worldTuning.values.mapSizeMultiplier);
+            if (mapManager != null)
+            {
+                MapLayoutConfig layout = worldTuning != null && worldTuning.useTuning && worldTuning.values != null
+                    ? worldTuning.values.mapLayout : mapManager.LayoutSettings;
+                mapManager.PrepareLayout(layout, seed);
+            }
             TurnConfig config = TurnConfigReader.Read(player, weapon, mapManager, worldBounds, spawnManager, upgradeManager);
             config.Altar = TurnConfigReader.Clone(altarSettings);
             // 数值面板：有存档且启用时覆盖 Inspector 数值；第一次运行时把 Inspector 数值记成存档
@@ -840,7 +850,6 @@ namespace Turn.View
                 config.Environment.StartPlane = PlaneIds.First(_levelPair);
             }
             _resultShown = false;
-            int seed = randomSeed != 0 ? randomSeed : System.Environment.TickCount;
             _ctx = TurnFactory.Create(config, seed);
             if (_nextLevelAltars != null)
             {

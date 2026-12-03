@@ -25,6 +25,8 @@ namespace Turn.View
         [Min(1f)] public float distance = 10f;
         [Tooltip("注视点相对玩家往地图上方（+Y）偏移：倾斜后让玩家落在画面偏下、多看一点前方")]
         public float lookAhead = 0f;
+        [Tooltip("相机可看见地图外的黑色留白宽度（世界单位）；0 = 原来的地图内限制。只影响镜头，不扩大玩家活动边界")]
+        [Min(0f)] public float edgePadding = 3f;
         [Tooltip("倾斜时玩家 / 怪物立起来面向镜头（关 = 和地面一样平躺，会被压扁）")]
         public bool standUp = true;
         [Tooltip("立起来的玩家 / 怪物离地高度（世界单位）。0 = 贴图中心就在真实位置；脚下阴影始终留在真实位置")]
@@ -161,7 +163,7 @@ namespace Turn.View
     }
 
     /// <summary>
-    /// 相机跟随玩家，并把视野限制在 WorldBounds 内（地图比屏幕大时不露出边界外）。
+    /// 相机跟随玩家，并把视野限制在 WorldBounds 加 edgePadding 的视觉范围内；可在地图外露出黑色留白。
     /// 支持 2.5D：相机绕 X 轴倾斜 pitch 度斜看 Z = 0 的地面（正交 / 透视可选），
     /// 玩家 / 怪物由 <see cref="UprightView"/> 立起来面向镜头。玩法坐标全在模拟层，相机怎么转都不影响判定。
     /// 参数来源优先级：F1 面板打开时的实时预览 → F1 存档（开局 ApplySettings）→ Inspector 上这一份。
@@ -179,6 +181,9 @@ namespace Turn.View
         private CameraRigSettings _applied;
         private Vector3 _focus;
         private bool _hasFocus;
+        private Color _mapBackground;
+        private CameraClearFlags _mapClearFlags;
+        private bool _hasMapBackground;
 
         /// <summary>F1 面板打开时每帧写入当前编辑中的参数（实时预览）；关闭面板时置空。</summary>
         public static CameraRigSettings Preview { get; set; }
@@ -199,7 +204,34 @@ namespace Turn.View
         private void Awake()
         {
             _camera = GetComponent<Camera>();
+            CaptureMapBackground();
             ApplyProjection(Current);
+        }
+
+        /// <summary>地图风格指定的普通背景；黑边开启时暂时覆盖，关闭后恢复这份颜色。</summary>
+        public void SetMapBackground(Color color)
+        {
+            if (_camera == null) _camera = GetComponent<Camera>();
+            CaptureMapBackground();
+            _mapBackground = color;
+            ApplyBackground(Current);
+        }
+
+        private void CaptureMapBackground()
+        {
+            if (_hasMapBackground || _camera == null) return;
+            _mapBackground = _camera.backgroundColor;
+            _mapClearFlags = _camera.clearFlags;
+            _hasMapBackground = true;
+        }
+
+        private void ApplyBackground(CameraRigSettings s)
+        {
+            if (_camera == null) return;
+            CaptureMapBackground();
+            bool blackBorder = s.edgePadding > 0f;
+            _camera.backgroundColor = blackBorder ? Color.black : _mapBackground;
+            _camera.clearFlags = blackBorder ? CameraClearFlags.SolidColor : _mapClearFlags;
         }
 
         /// <summary>开局时用 F1 存档里的相机参数；传 null = 用 Inspector 上的参数。</summary>
@@ -228,6 +260,8 @@ namespace Turn.View
                 // 游戏暂停（F1 面板）时也要能预览：用现实时间。相机跟的是玩家：用「玩家时间」（12/01：亚空间里玩家照常，相机不能落后）
                 float dt = Time.timeScale > 0.01f ? PlayerClock.DeltaTime : Time.unscaledDeltaTime;
                 _focus = _hasFocus && !s.hardFollow ? Vector3.Lerp(_focus, goal, 1f - Mathf.Exp(-s.sharpness * dt)) : goal;
+                // 缩放窗口或实时缩小黑边时，旧的平滑焦点也必须立刻回到新的视觉边界。
+                _focus = Clamp(_focus, s);
                 _hasFocus = true;
             }
             Place(s);
@@ -243,6 +277,7 @@ namespace Turn.View
         {
             CameraRig.Set(s);
             if (_camera == null) return;
+            ApplyBackground(s);
             _camera.orthographic = !s.perspective;
             _camera.orthographicSize = Mathf.Max(1f, s.orthographicSize);
             _camera.fieldOfView = Mathf.Clamp(s.fieldOfView, 10f, 90f);
@@ -300,6 +335,8 @@ namespace Turn.View
             float halfW, below, above;
             Footprint(s, out halfW, out below, out above);
             Rect r = bounds.Rect;
+            float padding = Mathf.Max(0f, s.edgePadding);
+            r = Rect.MinMaxRect(r.xMin - padding, r.yMin - padding, r.xMax + padding, r.yMax + padding);
             float x = r.width <= halfW * 2f ? r.center.x : Mathf.Clamp(p.x, r.xMin + halfW, r.xMax - halfW);
             float y;
             if (r.height <= below + above) y = r.center.y - (above - below) * 0.5f;

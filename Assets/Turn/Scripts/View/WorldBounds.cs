@@ -17,22 +17,27 @@ namespace Turn.View
         [SerializeField] private Vector2 center = Vector2.zero;
         [Tooltip("地图尺寸 = 移动边界尺寸（世界单位）。两张地图完全一致。")]
         [SerializeField] private Vector2 size = new Vector2(40f, 24f);
+        [Tooltip("实际地图宽、高的倍率；基础40×24在倍率3时为120×72，不拉伸障碍素材")]
+        [Min(0.1f)] [SerializeField] private float sizeMultiplier = 3f;
+        public float SizeMultiplier { get { return sizeMultiplier; } set { sizeMultiplier = Mathf.Max(0.1f, value); SyncHelpers(); } }
 
         [Header("可视化（生成器自动拖好）")]
         [SerializeField] private BoxCollider2D boundsCollider;
         [SerializeField] private LineRenderer boundsDebug;
         [SerializeField] private Color debugColor = new Color(1f, 0.9f, 0.3f, 0.9f);
         [SerializeField] private float debugWidth = 0.12f;
+        [Tooltip("仅用于调试，正式游戏默认隐藏地图边缘线")]
+        [SerializeField] private bool showBoundaryLine;
 
         public Vector2 Center { get { return center; } }
-        public Vector2 Size { get { return size; } }
-        public Rect Rect { get { return new Rect(center - size * 0.5f, size); } }
+        public Vector2 Size { get { return size * Mathf.Max(0.1f, sizeMultiplier); } }
+        public Rect Rect { get { return new Rect(center - Size * 0.5f, Size); } }
         /// <summary>边界线的材质（遮挡物调试线复用它）。</summary>
         public Material DebugLineMaterial { get { return boundsDebug != null ? boundsDebug.sharedMaterial : null; } }
 
         public BoundsRect ToData()
         {
-            return new BoundsRect(ViewMath.ToVec2(center), ViewMath.ToVec2(size));
+            return new BoundsRect(ViewMath.ToVec2(center), ViewMath.ToVec2(Size));
         }
 
         private void OnEnable()
@@ -58,12 +63,13 @@ namespace Turn.View
             {
                 boundsCollider.isTrigger = true;
                 boundsCollider.offset = center;
-                boundsCollider.size = size;
+                boundsCollider.size = Size;
             }
 
             if (boundsDebug != null)
             {
-                Vector2 h = size * 0.5f;
+                boundsDebug.enabled = showBoundaryLine;
+                Vector2 h = Size * 0.5f;
                 boundsDebug.useWorldSpace = true;
                 boundsDebug.loop = true;
                 boundsDebug.positionCount = 4;
@@ -82,7 +88,7 @@ namespace Turn.View
         private void OnDrawGizmos()
         {
             Gizmos.color = debugColor;
-            Gizmos.DrawWireCube(new Vector3(center.x, center.y, 0f), new Vector3(size.x, size.y, 0f));
+            Gizmos.DrawWireCube(new Vector3(center.x, center.y, 0f), new Vector3(Size.x, Size.y, 0f));
         }
     }
 }

@@ -65,6 +65,8 @@ namespace Turn.View
     public sealed class TurnTuningData
     {
         public PlayerSettings player = new PlayerSettings();
+        public float mapSizeMultiplier = 3f;
+        public MapLayoutConfig mapLayout = new MapLayoutConfig();
         public RollSettings roll = new RollSettings();
         public WeaponSettings weapon = new WeaponSettings();
         public ProjectileTuning fireball = new ProjectileTuning();
@@ -110,6 +112,11 @@ namespace Turn.View
             UpgradeManager upgrade = null, CameraFollow camera = null)
         {
             var d = new TurnTuningData();
+            if (map != null)
+            {
+                if (map.Bounds != null) d.mapSizeMultiplier = map.Bounds.SizeMultiplier;
+                d.mapLayout = Copy(map.LayoutSettings);
+            }
             if (GameManager.Instance != null) d.altar = Copy(GameManager.Instance.AltarSettings);
             if (camera != null && camera.Settings != null) d.camera = camera.Settings.Clone();
             if (player != null && player.Art != null) d.playerArt = player.Art.Clone();

@@ -560,6 +560,8 @@ namespace Turn.Core
         public int MaxAlive = 160;
         /// <summary>从地图边缘往里缩多少刷新（单位）。</summary>
         public float EdgeInset = 0.6f;
+        public bool SpawnAcrossMap = true;
+        public int SpawnPointAttempts = 48;
         /// <summary>刷新点离玩家的最小距离（太近就重新随机）。</summary>
         public float MinPlayerDistance = 6f;
         public float Radius = 0.4f;

@@ -180,6 +180,9 @@ namespace Turn.View
         [Tooltip("勾选：运行时把地面改成和 Figma 预设 HUD 一样的绘本纸面（奶油纸地面 #E8D9BA + 牛皮纸笔触 / 淡色晕斑），" +
                  "边框、装饰、相机背景一起换色。只改运行时，不改场景；取消勾选就是原来的白模颜色。遮挡物颜色不动")]
         [SerializeField] private bool paperStyle = true;
+        [Header("整图随机障碍 / 装饰（开局读取）")]
+        [SerializeField] private MapLayoutConfig layoutSettings = new MapLayoutConfig();
+        public MapLayoutConfig LayoutSettings { get { return layoutSettings; } }
 
         [Header("运行时只读")]
         [SerializeField] private PlaneId activeMap;
@@ -310,11 +313,13 @@ namespace Turn.View
         }
 #endif
 
-        private void Awake()
+        /// <summary>GameManager应用地图尺寸和存档后、读取碰撞数据前调用。</summary>
+        public void PrepareLayout(MapLayoutConfig settings, int seed)
         {
-            // 先重建火山巨石（多边形判定），保证 TurnConfigReader 读配置时拿到的是新障碍
-            VolcanoBoulders.Rebuild(this);
-            BoneStandees.Spawn(this);
+            settings = settings ?? layoutSettings;
+            int actualSeed = settings.Seed != 0 ? settings.Seed : seed;
+            VolcanoBoulders.Rebuild(this, settings, actualSeed);
+            BoneStandees.Spawn(this, settings, actualSeed);
         }
 
         // ---------------- 绑定 ----------------
@@ -416,7 +421,12 @@ namespace Turn.View
             }
 
             Camera cam = Camera.main;
-            if (cam != null) cam.backgroundColor = PaperTable;
+            if (cam != null)
+            {
+                CameraFollow follow = cam.GetComponent<CameraFollow>();
+                if (follow != null) follow.SetMapBackground(PaperTable);
+                else cam.backgroundColor = PaperTable;
+            }
 
             if (_paperStrokes == null)
             {

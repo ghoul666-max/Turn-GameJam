@@ -5,11 +5,9 @@ using Turn.Monsters;
 namespace Turn.Systems
 {
     /// <summary>
-    /// 刷怪（新策划案 11/24）：
-    ///   · 常规：每 SpawnInterval 秒从地图边缘随机位置刷一批，每批数量 = BaseCount + CountPerWave × (波次 − 1)（线性，小数部分累积），
-    ///     存活上限 MaxAlive；种类从已解锁的里面按权重随机（游荡尸第 1 波、弹幕孢第 3 波、疾冲兽第 5 波、毒腐体第 7 波、狙击械第 10 波）；
-    ///   · 每波开始：第 EliteFromWave 波起刷 1 只精英；每 BossEveryWaves 波刷 1 只 Boss（精英 / Boss 死亡掉宝箱）。
-    /// 只通过 IMonsterSystem 生成。亚空间里 SessionSystem 不调用 Tick。
+    /// 刷怪：默认在当前完整地图内均匀采样，保留按边长加权的边缘模式供配置切换。
+    /// 所有生成路径按实际怪物体型避开边界、玩家和障碍；无有效点时跳过，绝不以无效回退点强行生成。
+    /// 亚空间内由 SessionSystem 暂停 Tick。
     /// </summary>
     public sealed class SpawnSystem : ISpawnSystem
     {
@@ -25,10 +23,12 @@ namespace Turn.Systems
             _horde = horde ?? new HordeConfig();
         }
 
+        private bool AtCapacity { get { return _ctx.Monsters.AliveCount >= Math.Max(0, _horde.MaxAlive); } }
+
         public void SpawnInitial()
         {
             int count = Math.Max(0, (int)MathF.Floor(_horde.BaseCount));
-            for (int i = 0; i < count; i++) _ctx.Monsters.Spawn(EdgePoint(), false);
+            for (int i = 0; i < count && !AtCapacity; i++) SpawnRandom(1, 0, false);
             _timer = MathF.Max(0.1f, _horde.SpawnInterval);
         }
 
@@ -41,63 +41,94 @@ namespace Turn.Systems
                 OnWaveStarted(_handledWave);
             }
 
-            _timer -= dt;
+            _timer -= MathF.Max(0f, dt);
             if (_timer > 0f) return;
             _timer += MathF.Max(0.1f, _horde.SpawnInterval);
 
             float exact = MathF.Max(0f, _horde.BaseCount + _horde.CountPerWave * (wave - 1)) + _fraction;
             int count = (int)MathF.Floor(exact);
             _fraction = exact - count;
-            for (int i = 0; i < count; i++)
-            {
-                if (_ctx.Monsters.AliveCount >= Math.Max(1, _horde.MaxAlive)) break;
-                _ctx.Monsters.Spawn(EdgePoint(), false);
-            }
+            for (int i = 0; i < count && !AtCapacity; i++) SpawnRandom(wave, 0, false);
         }
 
         private void OnWaveStarted(int wave)
         {
-            if (_horde.EliteFromWave > 0 && wave >= _horde.EliteFromWave)
-                _ctx.Monsters.SpawnKind(EdgePoint(), MonsterSpawnPool.PickUnlocked(_horde, wave, _ctx.Random), 1);
-            if (_horde.BossEveryWaves > 0 && wave % _horde.BossEveryWaves == 0)
-                _ctx.Monsters.SpawnKind(EdgePoint(), MonsterSpawnPool.PickUnlocked(_horde, wave, _ctx.Random), 2);
+            if (_horde.EliteFromWave > 0 && wave >= _horde.EliteFromWave && !AtCapacity)
+                SpawnRandom(wave, 1, false);
+            if (_horde.BossEveryWaves > 0 && wave % _horde.BossEveryWaves == 0 && !AtCapacity)
+                SpawnRandom(wave, 2, false);
+        }
+
+        private bool SpawnRandom(int wave, int rank, bool penalty)
+        {
+            if (AtCapacity) return false;
+            MonsterKind kind = rank > 0
+                ? MonsterSpawnPool.PickUnlocked(_horde, wave, _ctx.Random)
+                : MonsterSpawnPool.Pick(_horde, wave, _ctx.Random);
+            int index = MonsterKinds.HordeIndex(kind);
+            HordeKindConfig stats = index >= 0 && index < _horde.Kinds.Length ? _horde.Kinds[index] : null;
+            float radius = MathF.Max(0.1f, _horde.Radius) * (stats != null && stats.Scale > 0f ? stats.Scale : 1f);
+            if (rank == 1) radius *= MathF.Max(1f, _horde.EliteScale);
+            else if (rank >= 2) radius *= MathF.Max(1f, _horde.BossScale);
+            Vec2 position;
+            if (!TrySpawnPoint(out position, radius)) return false;
+            MonsterEntity monster = _ctx.Monsters.SpawnKind(position, kind, rank);
+            if (monster == null) return false;
+            monster.Penalty = penalty;
+            return true;
         }
 
         public int SpawnPenalty(int count)
         {
-            count = Math.Max(0, count);
-            for (int i = 0; i < count; i++) _ctx.Monsters.Spawn(EdgePoint(), true);
-            if (count > 0) _ctx.Events.Publish(new PenaltySpawnedEvent { Count = count });
-            return count;
+            int spawned = 0;
+            int wave = Math.Max(1, _ctx.Session.Wave);
+            for (int i = 0; i < Math.Max(0, count) && !AtCapacity; i++)
+                if (SpawnRandom(wave, 0, true)) spawned++;
+            if (spawned > 0) _ctx.Events.Publish(new PenaltySpawnedEvent { Count = spawned });
+            return spawned;
         }
 
-        /// <summary>地图边缘的随机点：按边长加权选一条边，离玩家太近或压在遮挡物上就重新随机（最多 12 次）。</summary>
-        public Vec2 EdgePoint()
+        /// <summary>生产生成入口。radius 是按种类和精英/Boss倍率计算的实际碰撞半径。</summary>
+        public bool TrySpawnPoint(out Vec2 position, float radius)
         {
+            position = Vec2.Zero;
             BoundsRect rect = _ctx.Bounds.Rect;
-            float inset = MathF.Max(0f, _horde.EdgeInset);
+            radius = MathF.Max(0f, radius);
+            float inset = MathF.Max(radius, MathF.Max(0f, _horde.EdgeInset));
             float minX = rect.Min.X + inset, maxX = rect.Max.X - inset;
             float minY = rect.Min.Y + inset, maxY = rect.Max.Y - inset;
-            if (maxX < minX) maxX = minX;
-            if (maxY < minY) maxY = minY;
-            float w = maxX - minX, h = maxY - minY;
+            if (maxX < minX || maxY < minY) return false;
+            float width = maxX - minX, height = maxY - minY;
             Vec2 player = _ctx.Player.State.Position;
-            float minSq = _horde.MinPlayerDistance * _horde.MinPlayerDistance;
-            Vec2 best = new Vec2(minX, minY);
-            for (int attempt = 0; attempt < 12; attempt++)
+            float distance = MathF.Max(0f, _horde.MinPlayerDistance) + radius;
+            float minSq = distance * distance;
+            for (int attempt = 0; attempt < Math.Max(0, _horde.SpawnPointAttempts); attempt++)
             {
-                float roll = (float)_ctx.Random.NextDouble() * (2f * (w + h));
-                Vec2 p;
-                if (roll < w) p = new Vec2(minX + roll, minY);
-                else if (roll < 2f * w) p = new Vec2(minX + roll - w, maxY);
-                else if (roll < 2f * w + h) p = new Vec2(minX, minY + roll - 2f * w);
-                else p = new Vec2(maxX, minY + roll - 2f * w - h);
-                best = p;
-                if (Vec2.SqrDistance(p, player) < minSq) continue;
-                if (_ctx.Obstacles.Overlaps(p, _horde.Radius, ObstacleMask.Units)) continue;
-                return p;
+                Vec2 point;
+                if (_horde.SpawnAcrossMap)
+                    point = new Vec2(minX + (float)_ctx.Random.NextDouble() * width,
+                        minY + (float)_ctx.Random.NextDouble() * height);
+                else
+                {
+                    float roll = (float)_ctx.Random.NextDouble() * (2f * (width + height));
+                    if (roll < width) point = new Vec2(minX + roll, minY);
+                    else if (roll < 2f * width) point = new Vec2(minX + roll - width, maxY);
+                    else if (roll < 2f * width + height) point = new Vec2(minX, minY + roll - 2f * width);
+                    else point = new Vec2(maxX, minY + roll - 2f * width - height);
+                }
+                if (!_ctx.Bounds.Contains(point, radius) || Vec2.SqrDistance(point, player) < minSq ||
+                    _ctx.Obstacles.Overlaps(point, radius, ObstacleMask.Units)) continue;
+                position = point;
+                return true;
             }
-            return best;
+            return false;
+        }
+
+        /// <summary>兼容旧调用方；新生成路径必须使用可报告失败的 TrySpawnPoint，不能使用此方法的回退值生成怪物。</summary>
+        public Vec2 EdgePoint()
+        {
+            Vec2 point;
+            return TrySpawnPoint(out point, MathF.Max(0.1f, _horde.Radius)) ? point : _ctx.Player.State.Position;
         }
     }
 }

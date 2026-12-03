@@ -482,6 +482,7 @@ namespace Turn.View
                 c.fieldOfView = F("cam.fov", "透视：竖直视角（度）", c.fieldOfView, 10f, 90f);
                 c.distance = F("cam.dist", "透视：相机距离（越大越远）", c.distance, 3f, 80f);
                 c.lookAhead = F("cam.ahead", "注视点往前（地图上方）偏移", c.lookAhead, -5f, 5f);
+                c.edgePadding = F("cam.edgePadding", "地图外黑边宽度（世界单位；0关闭）", c.edgePadding, 0f, 12f);
                 c.standUp = Toggle("倾斜时玩家 / 怪物立起来面向镜头", c.standUp);
                 c.standLift = F("cam.lift", "立起物体离地高度", c.standLift, -1f, 2f);
                 c.depthSort = Toggle("倾斜时按前后遮挡（画面靠下的挡住靠上的）", c.depthSort);
@@ -548,6 +549,20 @@ namespace Turn.View
                 d.level.endless = Toggle("无尽生存（永不过关）", d.level.endless);
                 d.level.waveSeconds = F("lv.wave", "每波时长（秒，0 = 永远第 1 波）", d.level.waveSeconds, 0f, 180f);
                 d.level.surviveSeconds = F("lv.survive", "旧流程：每关存活多少秒过关（关掉无尽才生效）", d.level.surviveSeconds, 0f, 900f);
+            }
+            if (Section("mapBounds", "地图尺寸 / 随机布局（保存并重开生效）"))
+            {
+                d.mapSizeMultiplier = F("map.sizeMultiplier", "地图宽高倍率（基础尺寸 ×）", d.mapSizeMultiplier, 0.1f, 6f);
+                if (d.mapLayout == null) d.mapLayout = new MapLayoutConfig();
+                MapLayoutConfig layout = d.mapLayout;
+                layout.Randomize = Toggle("整图随机障碍布局", layout.Randomize);
+                layout.BoulderCount = I("map.boulders", "带碰撞巨石数量", layout.BoulderCount, 0, 200);
+                layout.BoneCount = I("map.bones", "带碰撞骨架装饰数量", layout.BoneCount, 0, 200);
+                layout.Seed = I("map.layoutSeed", "布局种子（0每局随机）", layout.Seed, 0, 999999);
+                layout.SpawnSafeRadius = F("map.spawnSafe", "出生点安全半径", layout.SpawnSafeRadius, 0f, 20f);
+                layout.PropGap = F("map.propGap", "障碍间距", layout.PropGap, 0f, 8f);
+                layout.BoneGroundDepthRatio = F("map.boneDepth", "骨架地面碰撞深度比例", layout.BoneGroundDepthRatio, 0.01f, 1f);
+                layout.PlacementAttempts = I("map.tries", "每个障碍取点尝试次数", layout.PlacementAttempts, 1, 512);
             }
             if (Section("player", "主角"))
             {
@@ -957,6 +972,8 @@ namespace Turn.View
                 h.CountPerWave = F("hd.perWave", "每波每批 +", h.CountPerWave, 0f, 10f);
                 h.MaxAlive = I("hd.max", "存活上限", h.MaxAlive, 1, 500);
                 h.MinPlayerDistance = F("hd.minDist", "刷新点离玩家最小距离", h.MinPlayerDistance, 0f, 30f);
+                h.SpawnAcrossMap = Toggle("整张地图空地随机刷怪（关=地图边缘）", h.SpawnAcrossMap);
+                h.SpawnPointAttempts = I("hd.spawnAttempts", "刷怪安全取点尝试次数", h.SpawnPointAttempts, 1, 256);
                 h.Radius = F("hd.radius", "怪物碰撞半径", h.Radius, 0.05f, 2f);
                 h.SporeBulletSpeed = F("hd.sporeV", "弹幕孢：弹幕速度", h.SporeBulletSpeed, 0.1f, 20f);
                 h.ChargeSpeed = F("hd.chargeV", "疾冲兽：冲锋速度", h.ChargeSpeed, 0.5f, 30f);
