@@ -616,7 +616,7 @@ namespace Turn.View
         /// <summary>牌在世界里的高度（单位）。</summary>
         private const float CardHeight = 0.92f;
         /// <summary>手牌中心离地面的高度（沿立起方向）。</summary>
-        private const float HandLift = 1.45f;
+        private float HandLift { get { return Mathf.Max(0f, _ctx.Config.Arsenal.Poker.HandLift); } }
         /// <summary>相邻两张牌的间距 / 每张往外多转的角度。</summary>
         private const float CardStep = 0.48f;
         private const float CardFan = 6f;
@@ -653,6 +653,13 @@ namespace Turn.View
         /// </summary>
         private void SyncHand()
         {
+            if (_ctx.Weapons.Current != WeaponKind.Poker)
+            {
+                ClearHandCards();
+                if (_handLabel != null) _handLabel.text = "";
+                _handText = null;
+                return;
+            }
             if (CardSprite("back") == null)
             {
                 SyncHandText();
@@ -782,7 +789,7 @@ namespace Turn.View
                 _handText = text;
                 _handLabel.text = text;
             }
-            _handLabel.transform.position = CameraRig.Above(ViewMath.ToWorld(_ctx.Player.State.Position), 1.1f);
+            _handLabel.transform.position = CameraRig.Above(ViewMath.ToWorld(_ctx.Player.State.Position), HandLift);
             _handLabel.transform.rotation = CameraRig.Upright; // 倾斜相机时面向镜头
         }
 

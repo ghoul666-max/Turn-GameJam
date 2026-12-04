@@ -9,7 +9,7 @@ namespace Turn.View
     /// 网格覆盖整个 WorldBounds，两张地图的列数 / 行数 / 格子尺寸 / 原点完全一致，只有格子内容不同。
     /// 格子内容序列化在本组件里（cells）；可以用右键菜单“重新随机生成地形”按参数生成。
     /// 开局时 ToData() 拷贝一份纯数据交给模拟层的 TerrainSystem —— 之后 Root 是否被隐藏都不影响检测。
-    /// 显示：每格 1 像素的贴图拉伸到整张地图（Point 过滤），只画 paintType 的格子。
+    /// 浅水和岩浆只保留网格数据；其他地形按每格 1 像素绘制。
     /// </summary>
     [ExecuteAlways]
     [RequireComponent(typeof(SpriteRenderer))]
@@ -114,14 +114,6 @@ namespace Turn.View
             RefreshVisual();
         }
 
-        /// <summary>整张网格显示的透明度（岩浆喷发后淡出用；不影响数据）。</summary>
-        public void SetAlpha(float alpha)
-        {
-            var renderer = GetComponent<SpriteRenderer>();
-            if (renderer == null) return;
-            renderer.color = new Color(1f, 1f, 1f, Mathf.Clamp01(alpha));
-        }
-
         [ContextMenu("重新随机生成地形")]
         private void RegenerateFromScene()
         {
@@ -162,7 +154,14 @@ namespace Turn.View
         public void RefreshVisual()
         {
             var renderer = GetComponent<SpriteRenderer>();
-            if (renderer == null || columns <= 0 || rows <= 0 || cells == null || cells.Length != columns * rows) return;
+            if (renderer == null) return;
+            if (paintType == TerrainType.Lava || paintType == TerrainType.ShallowWater)
+            {
+                renderer.sprite = null;
+                ReleaseVisual();
+                return;
+            }
+            if (columns <= 0 || rows <= 0 || cells == null || cells.Length != columns * rows) return;
 
             ReleaseVisual();
             _texture = new Texture2D(columns, rows, TextureFormat.RGBA32, false);

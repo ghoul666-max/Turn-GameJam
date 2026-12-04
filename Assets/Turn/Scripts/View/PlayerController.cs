@@ -106,7 +106,7 @@ namespace Turn.View
 
     /// <summary>
     /// 主角手绘外观（F1「主角外观」，只影响画面）。序列帧在 Assets/Turn/Art/Resources/Player/&lt;片段&gt;/，按文件名排序播放：
-    /// Side 侧走、Front34 3/4 正面走、Back 背走、Back34 3/4 背面走、Roll 翻滚（除背走外都朝右画，朝左靠纸片翻面 / flipX）。
+    /// Idle 待机、Side 侧走、Front34 3/4 正面走、Back 背走、Back34 3/4 背面走、Roll 翻滚（除背走外都朝右画，朝左靠纸片翻面 / flipX）。
     /// 每帧画布同样大小、已按身体对齐，脚底在画布底边中点（运行时按底部中心锚点建 Sprite）。没有 Side 帧时继续用白模圆形。
     /// </summary>
     [Serializable]
@@ -118,6 +118,8 @@ namespace Turn.View
         public bool useArt = true;
         [Tooltip("帧画布高度在世界里的长度（角色几乎占满画布高度；碰撞直径 0.7，怪物贴图 1.3 ~ 1.9）")]
         [Min(0.1f)] public float height = 1.5f;
+        [Tooltip("待机帧率（11 帧）")]
+        [Min(0f)] public float idleFps = 10f;
         [Tooltip("侧走帧率（10 帧）")]
         [Min(0f)] public float sideFps = 14f;
         [Tooltip("3/4 正面走帧率（5 帧）")]
@@ -191,13 +193,14 @@ namespace Turn.View
         public const string ArtFolder = "Player/";
         private static readonly Dictionary<string, Sprite[]> ArtCache = new Dictionary<string, Sprite[]>();
         private PlayerArtSettings _appliedArt;
-        private Sprite[] _side, _front34, _back, _back34, _roll;
+        private Sprite[] _side, _front34, _back, _back34, _roll, _idle;
         private bool _artLoaded;
         private bool _artActive;
         private SpriteRenderer _artRenderer;
         private int _dir;          // 0 侧走 1 3/4 正面 2 背走 3 3/4 背面
         private bool _faceLeft;
         private float _walkTime;
+        private float _idleTime;
 
         /// <summary>F1 面板打开时每帧写入正在编辑的主角外观（实时预览）；关闭面板时置空。</summary>
         public static PlayerArtSettings ArtPreview { get; set; }
@@ -398,6 +401,7 @@ namespace Turn.View
                 _back = LoadArt("Back");
                 _back34 = LoadArt("Back34");
                 _roll = LoadArt("Roll");
+                _idle = LoadArt("Idle");
             }
             if (_side == null) return false;
             if (_artRenderer == null)
@@ -472,13 +476,20 @@ namespace Turn.View
             else if (moving && (state == PlayerAnimState.Move || state == PlayerAnimState.Hurt))
             {
                 _walkTime += dt;
+                _idleTime = 0f;
                 float fps = WalkFps(a, _dir) * (a.walkSpeed > 0f ? a.walkSpeed : 1f);
                 frame = clip[fps > 0f ? (int)(_walkTime * fps) % clip.Length : 0];
             }
             else
             {
                 _walkTime = 0f;
-                frame = clip[0];
+                if (_idle != null && _idle.Length > 0)
+                {
+                    _idleTime += dt;
+                    float idleFps = Mathf.Max(0f, a.idleFps);
+                    frame = _idle[idleFps > 0f ? (int)(_idleTime * idleFps) % _idle.Length : 0];
+                }
+                else frame = clip[0];
                 sy = 1f + Mathf.Sin(PlayerClock.Now * 4f) * a.breathe;
             }
 

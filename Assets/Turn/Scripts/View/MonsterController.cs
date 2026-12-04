@@ -87,7 +87,7 @@ namespace Turn.View
         public MonsterArtEntry rotter = new MonsterArtEntry(1.12f, 0.084f, 8f, 0.05f, 4f, 4f)
         {
             walkStyle = true,
-            deathTime = 0.55f,
+            deathTime = 0.75f,
             sequences = new[]
             {
                 new MonsterArtSequence { state = MonsterArtState.Death, folder = "RotterDeath", fps = 12f, once = true },
@@ -112,7 +112,7 @@ namespace Turn.View
                 rotter = new MonsterArtEntry(1.12f, 0.084f, 8f, 0.05f, 4f, 4f)
                 {
                     walkStyle = true,
-                    deathTime = 0.55f,
+                    deathTime = 0.75f,
                     sequences = new[]
                     {
                         new MonsterArtSequence { state = MonsterArtState.Death, folder = "RotterDeath", fps = 12f, once = true },

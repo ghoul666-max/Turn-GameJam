@@ -1208,7 +1208,9 @@ namespace Turn.View
             _foxFrames = PaperUI.Frames("Player/Side");
             Image foxShadow = PaperUI.Img(art, "狐狸影子", PaperUI.Prim("circle_fill"), PaperUI.Alpha(PaperUI.Ink, 0.16f), 270f, 506f, 140f, 26f);
             foxShadow.preserveAspect = false;
-            _titleFox = PaperUI.Icon(art, "狐狸", _foxFrames != null && _foxFrames.Length > 0 ? _foxFrames[0] : null, 340f, 380f, 320f);
+            // 12/03 新主角帧是「整张 412×388 画布」（spriteMode 1），比旧帧（裁到 313×371）画布更宽，
+            // 同样的 320 尺寸会让狐狸变小，这里放大到 380 并把脚底对齐到地面阴影上。
+            _titleFox = PaperUI.Icon(art, "狐狸", _foxFrames != null && _foxFrames.Length > 0 ? _foxFrames[0] : null, 340f, 345f, 380f);
             _title.gameObject.SetActive(false);
         }
 

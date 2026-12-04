@@ -139,6 +139,10 @@ namespace Turn.View
         private Image _hpPulse;
         private Image _hpIcon;
         private GameObject _invTag;
+        private GameObject _pokerRoot;
+        private Text _pokerShield;
+        private Text _pokerSmallJokers;
+        private Text _pokerBigJokers;
         private Text _lvNum;
         private Bar _xpBar;
         private Text _xpNum;
@@ -288,6 +292,7 @@ namespace Turn.View
         private void ClearRefs()
         {
             _hpNum = null; _hpBar = null; _hpEdge = null; _hpPulse = null; _hpIcon = null; _invTag = null;
+            _pokerRoot = null; _pokerShield = null; _pokerSmallJokers = null; _pokerBigJokers = null;
             _lvNum = null; _xpBar = null; _xpNum = null;
             _time = null; _stage = null; _next = null; _nextRoot = null; _kills = null;
             _wFrame = null; _wIcon = null; _wChar = null; _wName = null; _pipRoot = null;
@@ -334,6 +339,7 @@ namespace Turn.View
             _hpBar = MakeBar(hp, "生命条", 66f, 20f, 214f, 22f, Red);
             _hpNum = Txt(hp, "生命数值", "", 26, Ink, true, TextAnchor.MiddleRight, 270f, 10f, 104f, 42f);
             InvTag(hp, 66f, -14f);
+            PokerStatus(hp, 402f, 0f);
 
             StageCardA();
             KillCard(1728f, 88f, 160f, 54f, 26);
@@ -410,6 +416,7 @@ namespace Turn.View
             _hpIcon = Icon(s, "心", "hp", 126f, 40f, 54f);
             _hpBar = MakeBar(s, "生命条", 150f, 28f, 200f, 24f, Red);
             _hpNum = Txt(s, "生命数值", "", 26, Ink, true, TextAnchor.MiddleRight, 350f, 20f, 104f, 40f);
+            PokerStatus(s, 482f, 20f);
             Txt(s, "经验字", "经验", 14, Ink2, false, TextAnchor.MiddleLeft, 108f, 75f, 40f, 20f);
             _xpBar = MakeBar(s, "经验条", 150f, 78f, 200f, 14f, Gold);
             _xpNum = Txt(s, "经验数值", "", 14, Ink2, true, TextAnchor.MiddleRight, 350f, 74f, 104f, 22f);
@@ -505,6 +512,7 @@ namespace Turn.View
             _hpIcon = Icon(_head, "心", "hp", 14f, 13f, 40f);
             _hpBar = MakeBar(_head, "生命条", 30f, 6f, 120f, 14f, Red);
             _hpNum = Txt(_head, "生命数值", "", 16, Ink, true, TextAnchor.MiddleLeft, 156f, 0f, 44f, 26f);
+            PokerStatus(_head, 212f, -18f);
 
             // 脚下：翻滚小圆章 + 键帽 + 弹药格
             _foot = Node("脚下", _root);
@@ -560,6 +568,49 @@ namespace Turn.View
         }
 
         // ---------------- 共用组件 ----------------
+
+        /// <summary>生命条右侧的扑克牌状态卡；复用纸片底、墨线、投影和数字字体。</summary>
+        private void PokerStatus(Transform parent, float x, float y)
+        {
+            RectTransform g = Node("扑克牌状态", parent);
+            Local(g, x, y, 318f, 62f);
+            _pokerRoot = g.gameObject;
+            Image edge;
+            Card(g, "底卡", 0f, 0f, 318f, 62f, Paper, true, out edge);
+            Img(g, "分隔线1", null, Track, 106f, 12f, 1f, 38f);
+            Img(g, "分隔线2", null, Track, 212f, 12f, 1f, 38f);
+            _pokerShield = PokerCounter(g, "方片护盾", "D01", 0f, Red);
+            _pokerSmallJokers = PokerCounter(g, "小王", "J14", 106f, Ink);
+            _pokerBigJokers = PokerCounter(g, "大王", "J15", 212f, Purple);
+            _pokerRoot.SetActive(false);
+        }
+
+        private Text PokerCounter(Transform parent, string label, string card, float x, Color color)
+        {
+            Sprite sprite = Load("Poker/" + card);
+            if (sprite != null)
+            {
+                Image icon = Img(parent, label + "牌面", sprite, Color.white, x + 8f, 11f, 26f, 40f);
+                icon.preserveAspect = true;
+            }
+            Txt(parent, label + "标题", label, 14, Ink2, false, TextAnchor.MiddleLeft, x + 38f, 6f, 66f, 22f);
+            Text value = Txt(parent, label + "数量", "0", 26, color, true, TextAnchor.MiddleLeft, x + 38f, 27f, 64f, 30f);
+            value.resizeTextForBestFit = true;
+            value.resizeTextMinSize = 12;
+            value.resizeTextMaxSize = 26;
+            return value;
+        }
+
+        private void RefreshPoker()
+        {
+            if (_pokerRoot == null) return;
+            bool show = _ctx.Weapons.Current == WeaponKind.Poker;
+            if (_pokerRoot.activeSelf != show) _pokerRoot.SetActive(show);
+            if (!show) return;
+            _pokerShield.text = _ctx.Weapons.ShieldCharges.ToString();
+            _pokerSmallJokers.text = _ctx.Weapons.SmallJokersDrawn.ToString();
+            _pokerBigJokers.text = _ctx.Weapons.BigJokersDrawn.ToString();
+        }
 
         /// <summary>顶部通栏撕边经验纸条（左右拉伸到屏幕边）。body 高 22，贴图上下各留 5 给撕边。</summary>
         private void XpStrip(float left, float right, float y)
@@ -867,6 +918,7 @@ namespace Turn.View
             if (_next != null && hasNext) _next.text = (_layout == HudLayout.FollowC ? "下 " : "下一波 ") + Clock(session.WaveTimeLeft, true);
 
             RefreshWeapon();
+            RefreshPoker();
             RefreshSub();
             RefreshRoll(p);
             if (_layout == HudLayout.FollowC) RefreshFollow(p);

@@ -13,11 +13,18 @@ internal static class Program
         WaveScalingFromDebut();
         DebutGatesSpawnPool();
         WalkerContactCap();
-        SporeFiresRings();
+        SporeHoldsStillAndFiresInRange();
         ChargerChargesAndHits();
         RotterLeavesPool();
         SniperLaser();
         EdgeSpawnAndElites();
+        MeleeWalksAroundObstacle();
+        MeleeEscapesPocket();
+        MeleeFlankSpread();
+        RangedChaseAndContact();
+        RangedFireRangeGate();
+        RangedContactDamageMatchesNormal();
+        SporeDoesNotFireInMelee();
         Console.WriteLine($"Monster checks passed ({_checks} assertions).");
     }
 
@@ -68,15 +75,16 @@ internal static class Program
         RunMonsters(ctx, .45f);
         Check(hits == 1, "at most one contact hit per 0.5 s");
         RunMonsters(ctx, .7f);
-        Check(hits == 3 && Near(ctx.Player.State.Hp, 85f), "5 damage per hit, every 0.5 s");
+        Check(hits == 3 && Near(ctx.Player.State.Hp, 5f), "3 contact hits of 5 from 20 hp");
     }
 
-    private static void SporeFiresRings()
+    /// <summary>12/03：弹幕孢每次只发 1 枚，且站在开火范围内才发。</summary>
+    private static void SporeHoldsStillAndFiresInRange()
     {
         var ctx = World();
         MonsterEntity spore = Spawn(ctx, new Vec2(6f, 0f), MonsterKind.Spore);
-        spore.AiTimer = .5f; // 固定第一圈的时间（生成时是随机错开的）
-        int lastId = 0, rings = 0;
+        spore.AiTimer = .5f;
+        int lastId = 0, shots = 0;
         for (int i = 0; i < 60 * 5; i++)
         {
             RunMonsters(ctx, Step);
@@ -89,14 +97,10 @@ internal static class Program
                 fresh++;
                 if (list[k].Id > maxId) maxId = list[k].Id;
             }
-            if (fresh > 0)
-            {
-                Check(fresh == 8, "each ring has 8 bullets");
-                rings++;
-            }
+            if (fresh > 0) { Check(fresh == 1, "spore fires a single bullet"); shots++; }
             lastId = maxId;
         }
-        Check(rings == 2, "one ring every 3 s (rings at 0.5 s and 3.5 s)");
+        Check(shots == 2, "one bullet at 0.5 s and 3.5 s");
     }
 
     private static void ChargerChargesAndHits()
@@ -130,19 +134,20 @@ internal static class Program
 
     private static void SniperLaser()
     {
-        var ctx = World();
+        var ctx = World(c => c.Player.MaxHp = 500f);
         Spawn(ctx, new Vec2(8f, 0f), MonsterKind.Sniper);
         bool warned = false, fired = false, hit = false;
         ctx.Events.Subscribe<LaserAttackWarnedEvent>(e => warned = true);
         ctx.Events.Subscribe<LaserFiredEvent>(e => { fired = true; hit = e.HitPlayer; });
         for (int i = 0; i < 60 * 8 && !fired; i++) RunMonsters(ctx, Step);
         Check(warned && fired, "sniper warns then fires");
-        Check(hit && Near(ctx.Player.State.MaxHp - ctx.Player.State.Hp, 20f), "laser hits a standing player for 20");
+        Check(hit, "laser hits a standing player");
+        Check(ctx.Player.State.MaxHp - ctx.Player.State.Hp >= 19.9f, "laser deals its 20 damage");
     }
 
     private static void EdgeSpawnAndElites()
     {
-        var ctx = World(c => { c.Horde.EliteFromWave = 2; c.Level.WaveSeconds = .5f; });
+        var ctx = World(c => { c.Horde.EliteFromWave = 2; c.Level.WaveSeconds = .5f; c.Horde.SpawnAcrossMap = false; });
         BoundsRect rect = ctx.Bounds.Rect;
         for (int i = 0; i < 50; i++)
         {
@@ -154,6 +159,161 @@ internal static class Program
         bool elite = false;
         for (int i = 0; i < ctx.Monsters.Active.Count; i++) elite |= ctx.Monsters.Active[i].Rank == 1;
         Check(ctx.Session.Wave == 2 && elite, "an elite spawns when wave 2 starts");
+    }
+
+    // ---------------- 12/03：流场绕障 / 包抄 / 远程定点 ----------------
+
+    private static ObstacleData Wall(float x, float y, float halfW, float halfH)
+    {
+        return new ObstacleData
+        {
+            Shape = ObstacleShape.Box,
+            Center = new Vec2(x, y),
+            HalfSize = new Vec2(halfW, halfH),
+            Mask = ObstacleMask.Solid,
+        };
+    }
+
+    private static float Reach(ITurnContext ctx, MonsterEntity m)
+    {
+        return m.Radius + ctx.Player.Config.EffectiveHurtRadius;
+    }
+
+    /// <summary>① 一堵墙挡在中间：近战怪要绕过去打到玩家，不能贴着墙不动。</summary>
+    private static void MeleeWalksAroundObstacle()
+    {
+        var ctx = World(c => c.Obstacles[(int)PlaneId.Volcano].Add(Wall(2f, 0f, 0.25f, 1.6f)));
+        Spawn(ctx, new Vec2(4.5f, 0f));
+        bool hurt = false;
+        ctx.Events.Subscribe<PlayerDamagedEvent>(e => hurt = true);
+        for (int i = 0; i < 60 * 12 && !hurt; i++) RunMonsters(ctx, Step);
+        Check(hurt, "walker walks around a wall and reaches the player");
+    }
+
+    /// <summary>② U 形口袋：近战怪必须从开口绕出去，不能永远卡在凹角。</summary>
+    private static void MeleeEscapesPocket()
+    {
+        var ctx = World(c =>
+        {
+            var list = c.Obstacles[(int)PlaneId.Volcano];
+            list.Add(Wall(3f, 0f, 0.25f, 2f));    // 后壁
+            list.Add(Wall(4.25f, 2f, 1.5f, 0.25f)); // 上壁
+            list.Add(Wall(4.25f, -2f, 1.5f, 0.25f));// 下壁
+        });
+        Spawn(ctx, new Vec2(4f, 0f));
+        bool hurt = false;
+        ctx.Events.Subscribe<PlayerDamagedEvent>(e => hurt = true);
+        for (int i = 0; i < 60 * 20 && !hurt; i++) RunMonsters(ctx, Step);
+        Check(hurt, "walker escapes a U-shaped pocket instead of getting stuck");
+    }
+
+    /// <summary>③ 多只近战怪到位后角度分散，不排成一条线。</summary>
+    private static void MeleeFlankSpread()
+    {
+        var ctx = World();
+        for (int i = 0; i < 6; i++) Spawn(ctx, new Vec2(2.4f, (i - 2.5f) * 0.25f));
+        RunMonsters(ctx, 6f);
+        var angles = new System.Collections.Generic.List<float>();
+        var list = ctx.Monsters.Active;
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (!list[i].Alive) continue;
+            Vec2 d = list[i].Position - ctx.Player.State.Position;
+            angles.Add(MathF.Atan2(d.Y, d.X));
+        }
+        Check(angles.Count == 6, "all six melee monsters alive");
+        angles.Sort();
+        float minGap = float.MaxValue;
+        for (int i = 1; i < angles.Count; i++) minGap = MathF.Min(minGap, angles[i] - angles[i - 1]);
+        float spread = angles[angles.Count - 1] - angles[0];
+        Check(spread > 1.6f, "melee monsters spread around the player (" + spread.ToString("0.00") + " rad)");
+        Check(minGap > 0.05f, "no two melee monsters share the same angle");
+    }
+
+    /// <summary>④ 远程怪恢复追击 + 近战：会贴上来并造成接触伤害（仍然照常远程开火）。</summary>
+    private static void RangedChaseAndContact()
+    {
+        var ctx = World(c => c.Player.MaxHp = 500f);
+        MonsterEntity spore = Spawn(ctx, new Vec2(4f, 0f), MonsterKind.Spore);
+        MonsterEntity sniper = Spawn(ctx, new Vec2(-4f, 0f), MonsterKind.Sniper);
+        spore.AiTimer = 999f;
+        sniper.AiTimer = 999f;
+        float hp0 = ctx.Player.State.Hp;
+        RunMonsters(ctx, 8f);
+        Check(Vec2.Distance(spore.Position, ctx.Player.State.Position) <= Reach(ctx, spore) + 0.3f,
+            "spore chases into melee range");
+        Check(Vec2.Distance(sniper.Position, ctx.Player.State.Position) <= Reach(ctx, sniper) + 0.3f,
+            "sniper chases into melee range");
+        Check(ctx.Player.State.Hp < hp0, "ranged monsters deal contact damage");
+    }
+
+    /// <summary>⑤ 超出开火范围时远程怪不发射，但仍然会追上来。</summary>
+    private static void RangedFireRangeGate()
+    {
+        var ctx = World(c => { c.Horde.RangedFireRange = 3f; c.Player.MaxHp = 500f; });
+        MonsterEntity spore = Spawn(ctx, new Vec2(9f, 0f), MonsterKind.Spore);
+        spore.AiTimer = 0.3f;
+        int lastId = 0;
+        float fireDist = -1f;
+        for (int i = 0; i < 60 * 14 && fireDist < 0f; i++)
+        {
+            RunMonsters(ctx, Step);
+            if (NewProjectile(ctx, ref lastId)) fireDist = Vec2.Distance(spore.Position, ctx.Player.State.Position);
+        }
+        Check(fireDist > 0f, "spore eventually fires");
+        Check(fireDist <= ctx.Config.Horde.RangedFireRange + 0.5f, "spore only fires inside its fire range");
+        Check(Vec2.Distance(spore.Position, ctx.Player.State.Position) < 3f, "spore kept chasing to the player");
+    }
+
+    /// <summary>⑥ 接触伤害：狙击械 = 普通小怪，弹幕孢 = 普通小怪 × 0.75（间隔也用普通小怪的 0.5 秒）。</summary>
+    private static void RangedContactDamageMatchesNormal()
+    {
+        HordeKindConfig walker = new HordeConfig().Kinds[(int)MonsterKinds.HordeIndex(MonsterKind.Walker)];
+
+        var sniperCtx = World(c => c.Player.MaxHp = 500f);
+        MonsterEntity sniper = Spawn(sniperCtx, new Vec2(0.4f, 0f), MonsterKind.Sniper);
+        sniper.AiTimer = 999f;
+        float sniperHp = sniperCtx.Player.State.Hp;
+        RunMonsters(sniperCtx, 0.3f);   // 只覆盖第一次接触伤害（下一次在 0.5 秒后）
+        Check(Near(sniperHp - sniperCtx.Player.State.Hp, walker.Damage),
+            "sniper contact damage equals a normal monster");
+
+        var sporeCtx = World(c => c.Player.MaxHp = 500f);
+        MonsterEntity spore = Spawn(sporeCtx, new Vec2(0.4f, 0f), MonsterKind.Spore);
+        spore.AiTimer = 999f;
+        float sporeHp = sporeCtx.Player.State.Hp;
+        RunMonsters(sporeCtx, 0.3f);
+        Check(Near(sporeHp - sporeCtx.Player.State.Hp, walker.Damage * 0.75f),
+            "spore contact damage is 0.75x a normal monster");
+    }
+
+    /// <summary>⑦ 弹幕孢贴脸（小于 SporeMinFireRange）时不发弹幕。</summary>
+    private static void SporeDoesNotFireInMelee()
+    {
+        var ctx = World(c => c.Player.MaxHp = 500f);
+        MonsterEntity spore = Spawn(ctx, new Vec2(1.2f, 0f), MonsterKind.Spore);
+        spore.AiTimer = 0.2f;
+        int lastId = 0;
+        bool fired = false;
+        for (int i = 0; i < 60 * 6 && !fired; i++)
+        {
+            RunMonsters(ctx, Step);
+            fired |= NewProjectile(ctx, ref lastId);
+        }
+        Check(!fired, "spore does not fire a bullet while touching the player");
+    }
+
+    private static bool NewProjectile(ITurnContext ctx, ref int lastId)
+    {
+        bool fresh = false;
+        var list = ctx.Projectiles.Active;
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (list[i].Id <= lastId) continue;
+            fresh = true;
+            lastId = list[i].Id;
+        }
+        return fresh;
     }
 
     private static int _checks;

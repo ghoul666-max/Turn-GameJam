@@ -228,6 +228,8 @@ namespace Turn.Core
         /// <summary>手牌上限（= 弹药）。</summary>
         public int HandSize = 5;
         public float DrawInterval = 1.5f;
+        /// <summary>头顶手牌中心离地高度（沿纸片立起方向）；开局配置只读，表现层使用。</summary>
+        public float HandLift = 1.8f;
         public float JokerChanceMultiplier = 0.5f;
         public float ShieldMultiplier = 0.5f;
         public int SpadeChildCount = 4;
@@ -585,6 +587,32 @@ namespace Turn.Core
         public float SniperMaxRange = 10f;
         public float LaserWidth = 0.3f;
 
+        // ---------------- 12/03 怪物移动：近战绕障 + 包抄、远程定点 ----------------
+        /// <summary>近战怪用粗网格流场绕障碍（关 = 旧的直线追击，仍然保留）。</summary>
+        public bool FlowPathing = true;
+        /// <summary>流场格子边长（单位）。越小越精细，重算越慢；0.5~1 之间。</summary>
+        public float FlowCellSize = 0.75f;
+        /// <summary>流场重算间隔（秒）。玩家移动超过半格时会提前重算。</summary>
+        public float FlowRecomputeInterval = 0.25f;
+        /// <summary>进入这个距离后不再走流场，改为朝自己的包抄站位槽走。</summary>
+        public float FlankDistance = 3f;
+        /// <summary>包抄站位槽的半径（以玩家为圆心，略大于接触距离）。</summary>
+        public float FlankRadius = 0.95f;
+        /// <summary>站位偏向玩家两侧的程度：0 = 均匀包围，1 = 全部挤在左右两侧。</summary>
+        public float FlankBias = 0.6f;
+        /// <summary>玩家移动超过这个距离才重新分配站位角（滞后，避免左右抖）。</summary>
+        public float FlankHysteresis = 0.8f;
+        /// <summary>远程怪（弹幕孢 / 狙击械）停在原地、不再追人。</summary>
+        public bool RangedHoldStill = false;
+        /// <summary>远程怪的开火范围：离玩家超过这个距离就不攻击（防止屏幕外开火）。</summary>
+        public float RangedFireRange = 12f;
+        /// <summary>弹幕孢的接触伤害 = 普通小怪（游荡尸）的伤害 × 这个倍率。</summary>
+        public float SporeContactScale = 0.75f;
+        /// <summary>狙击械的接触伤害 = 普通小怪（游荡尸）的伤害 × 这个倍率（默认 1 = 完全一样）。</summary>
+        public float SniperContactScale = 1f;
+        /// <summary>弹幕孢离玩家小于这个距离时不发弹幕（贴脸只打接触伤害）。</summary>
+        public float SporeMinFireRange = 2.5f;
+
         // 精英 / Boss（策划书没给规则，暂定：第 2 波起每波开始时刷 1 只精英；每 10 波刷 1 只 Boss）
         public int EliteFromWave = 2;
         public float EliteHp = 5f, EliteDamage = 1.5f, EliteScale = 1.5f;
@@ -924,6 +952,10 @@ namespace Turn.Core
         public float AiTimer;
         /// <summary>MonsterSystem 写：冲锋方向。</summary>
         public Vec2 AttackDirection;
+        /// <summary>MonsterSystem 写（12/03）：包抄站位角（弧度，世界坐标）+ 分配时的玩家位置。</summary>
+        public float SlotAngle;
+        public Vec2 SlotAnchor;
+        public bool SlotAssigned;
         /// <summary>MonsterSystem 写：投石野人预警时锁定的落点，不随玩家移动。</summary>
         public Vec2 TargetPosition;
         /// <summary>MonsterSystem 写：虫崽分裂父怪 ID，其他怪为零。</summary>

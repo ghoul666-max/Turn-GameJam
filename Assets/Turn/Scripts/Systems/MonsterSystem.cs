@@ -32,6 +32,11 @@ namespace Turn.Systems
         private int _nextPoolId = 1;
         private float _poolTimer;
 
+        // 12/03：近战怪共用一张流场（按间隔重算），远程怪不再追人
+        private readonly MonsterFlowField _flow;
+        private float _flowTimer;
+        private Vec2 _flowPlayer;
+
         public IReadOnlyList<MonsterEntity> Active { get { return _active; } }
         public IReadOnlyList<PoisonPool> Pools { get { return _pools; } }
         public int AliveCount { get; private set; }
@@ -41,6 +46,7 @@ namespace Turn.Systems
             _ctx = ctx;
             _horde = horde ?? new HordeConfig();
             _horde.Kinds = MonsterCatalog.NormalizeHorde(_horde.Kinds);
+            _flow = new MonsterFlowField(ctx);
         }
 
         private HordeKindConfig Stats(MonsterKind kind)
@@ -208,6 +214,7 @@ namespace Turn.Systems
             _timeSlow = _ctx.SubWeapons != null ? MathF.Max(0f, _ctx.SubWeapons.MonsterSpeedMultiplier) : 1f;
             float speedCurse = (1f + MathF.Max(0f, builds.HasteSpeed) * _ctx.Progression.CurseStacks(ChestCurse.Haste)) * _timeSlow;
             float damageCurse = 1f + MathF.Max(0f, builds.FuryDamage) * _ctx.Progression.CurseStacks(ChestCurse.Fury);
+            UpdateFlow(dt, player);
 
             int count = _active.Count;
             for (int i = 0; i < count; i++)
@@ -223,16 +230,35 @@ namespace Turn.Systems
                 Vec2 toward = dist > 0.05f ? to / dist : Vec2.Zero;
                 float speed = MathF.Max(0f, k.Speed) * m.SlowFactor * speedCurse;
                 if (m.Rank == 0) speed *= MathF.Max(0f, _horde.NormalChaseSpeedMultiplier);
-                Vec2 velocity = toward * speed;
+                Vec2 straight = toward * speed;
+                // 12/03：远程怪恢复追击 / 近战能力，和近战怪完全同一套（流场绕障 + 包抄站位）
+                Vec2 chase = MeleeChase(m, player, toward, dist, straight);
+                Vec2 velocity = chase;
 
                 if (m.StunLeft > 0f) velocity = Vec2.Zero;
                 else if (player.Alive)
                 {
                     switch (m.Kind)
                     {
-                        case MonsterKind.Spore: TickSpore(m, k, damageCurse, dt); break;
-                        case MonsterKind.Charger: velocity = TickCharger(m, k, player, toward, dist, velocity, damageCurse, dt); break;
-                        case MonsterKind.Sniper: velocity = TickSniper(m, k, player, toward, dist, speed, damageCurse, dt); break;
+                        case MonsterKind.Spore:
+                            TickSpore(m, k, damageCurse, dt);
+                            // 和近战一样追击；可选「射程内站定」开关（默认关，直接贴上来）
+                            velocity = _horde.RangedHoldStill && dist <= MathF.Max(0f, _horde.RangedFireRange)
+                                ? Vec2.Zero : chase;
+                            break;
+                        case MonsterKind.Charger:
+                            velocity = TickCharger(m, k, player, toward, dist, chase, damageCurse, dt);
+                            break;
+                        case MonsterKind.Sniper:
+                            velocity = TickSniper(m, k, player, toward, dist, speed, damageCurse, dt);
+                            // 蓄力中站定；其余时间与近战一样追击
+                            if (m.AiPhase == 1) velocity = Vec2.Zero;
+                            else velocity = _horde.RangedHoldStill && dist <= MathF.Max(0f, _horde.RangedFireRange)
+                                ? Vec2.Zero : chase;
+                            break;
+                        default:
+                            velocity = chase;
+                            break;
                     }
                 }
 
@@ -257,7 +283,7 @@ namespace Turn.Systems
                 m.Terrain = _ctx.Terrain.Sample(m.Position);
             }
 
-            // 接触伤害（游荡尸 / 毒腐体）：每只怪每 AttackInterval 秒最多一次
+            // 接触伤害（游荡尸 / 毒腐体 / 弹幕孢 / 狙击械）：每只怪每 AttackInterval 秒最多一次
             if (player.Alive)
             {
                 float playerRadius = _ctx.Player.Config.EffectiveHurtRadius; // 12/01：受击半径
@@ -265,18 +291,133 @@ namespace Turn.Systems
                 {
                     MonsterEntity m = _active[i];
                     if (!m.Alive || m.StunLeft > 0f || m.ContactTimer > 0f) continue;
-                    if (m.Kind != MonsterKind.Walker && m.Kind != MonsterKind.Rotter) continue;
+                    if (!HasContactDamage(m.Kind)) continue;
                     float reach = m.Radius + playerRadius;
                     if (Vec2.SqrDistance(m.Position, player.Position) > reach * reach) continue;
                     HordeKindConfig k = Stats(m.Kind);
-                    m.ContactTimer = MathF.Max(0.1f, k.AttackInterval);
-                    _ctx.Combat.DamagePlayer(k.Damage * m.DamageScale * damageCurse, DamageSource.Monster);
+                    float hitDamage = k.Damage;
+                    float hitInterval = k.AttackInterval;
+                    if (m.Kind == MonsterKind.Spore || m.Kind == MonsterKind.Sniper)
+                    {
+                        // 12/03：远程怪的接触伤害统一按普通小怪（游荡尸）为基准，弹幕孢 ×0.75、狙击械 ×1
+                        HordeKindConfig normal = Stats(MonsterKind.Walker);
+                        float scale = m.Kind == MonsterKind.Spore ? _horde.SporeContactScale : _horde.SniperContactScale;
+                        hitDamage = normal.Damage * MathF.Max(0f, scale);
+                        hitInterval = normal.AttackInterval;
+                    }
+                    m.ContactTimer = MathF.Max(0.1f, hitInterval);
+                    _ctx.Combat.DamagePlayer(hitDamage * m.DamageScale * damageCurse, DamageSource.Monster);
                     if (!player.Alive) break;
                 }
             }
 
             TickPools(dt, player, damageCurse);
             TickBurn(dt);
+        }
+
+        // ---------------- 12/03：近战绕障 / 包抄，远程关卡 ----------------
+
+        /// <summary>会贴脸造成接触伤害的种类（12/03：远程怪也恢复近战能力）。</summary>
+        private static bool HasContactDamage(MonsterKind kind)
+        {
+            return kind == MonsterKind.Walker || kind == MonsterKind.Rotter
+                || kind == MonsterKind.Spore || kind == MonsterKind.Sniper;
+        }
+
+        /// <summary>按间隔重建流场；玩家挪动超过半格时也提前重建（160 只怪共用这一张表）。</summary>
+        private void UpdateFlow(float dt, PlayerState player)
+        {
+            if (!_horde.FlowPathing) return;
+            _flowTimer -= dt;
+            float cell = MathF.Max(0.25f, _horde.FlowCellSize);
+            if (_flowTimer > 0f && Vec2.SqrDistance(_flowPlayer, player.Position) <= cell * cell) return;
+            _flow.Rebuild(player.Position, cell, MathF.Max(0.05f, _horde.Radius + 0.15f));
+            _flowTimer = MathF.Max(0.05f, _horde.FlowRecomputeInterval);
+            _flowPlayer = player.Position;
+        }
+
+        /// <summary>
+        /// 近战怪的追击速度：
+        /// · 距离近且视线通畅 → 朝自己的包抄站位槽走（分散到玩家两侧，不排成一条线）；
+        /// · 否则 → 沿流场下降方向绕开遮挡物。
+        /// 结果仍然交给 ResolveMove 落地，不绕过遮挡系统。
+        /// </summary>
+        private Vec2 MeleeChase(MonsterEntity m, PlayerState player, Vec2 toward, float dist, Vec2 straight)
+        {
+            if (!_horde.FlowPathing) return straight;
+            float speed = straight.Magnitude;
+            if (speed <= 0.0001f) return straight;
+
+            // 已经贴身：停住，接触伤害交给 ContactTimer 的节奏（和旧行为一致，也不会把玩家顶开）
+            float reach = m.Radius + _ctx.Player.Config.EffectiveHurtRadius;
+            if (dist <= reach * 0.98f) return Vec2.Zero;
+
+            bool los = _flow.SegmentClear(m.Position, player.Position);
+            if (dist <= MathF.Max(0.2f, _horde.FlankDistance) && los)
+            {
+                Vec2 slot = SlotTarget(m, player);
+                Vec2 d = slot - m.Position;
+                if (d.SqrMagnitude > 0.0004f) return d.Normalized * speed;
+                return straight;
+            }
+
+            Vec2 dir = _flow.Direction(m.Position, toward);
+            return dir.SqrMagnitude > 0.0001f ? dir * speed : straight;
+        }
+
+        /// <summary>包抄站位点：带滞后的角度 + 站位被遮挡时就近换角度。</summary>
+        private Vec2 SlotTarget(MonsterEntity m, PlayerState player)
+        {
+            // 站位半径不能超过「接触距离」太多，否则到位后够不到玩家、打不出接触伤害
+            float reach = m.Radius + _ctx.Player.Config.EffectiveHurtRadius;
+            float radius = MathF.Max(0.3f, MathF.Min(_horde.FlankRadius, reach - 0.06f));
+            float hyst = MathF.Max(0f, _horde.FlankHysteresis);
+            if (!m.SlotAssigned || Vec2.Distance(m.SlotAnchor, player.Position) > hyst)
+            {
+                m.SlotAngle = PickSlotAngle(m, player, radius);
+                m.SlotAnchor = player.Position;
+                m.SlotAssigned = true;
+            }
+            return player.Position + Vec2.FromAngle(m.SlotAngle) * radius;
+        }
+
+        private float PickSlotAngle(MonsterEntity m, PlayerState player, float radius)
+        {
+            float angle = Hash01(m.Id) * MathF.PI * 2f;
+            float bias = Math.Clamp(_horde.FlankBias, 0f, 1f);
+            Vec2 move = player.MoveDir;
+            if (bias > 0f && move.SqrMagnitude > 0.01f)
+            {
+                // 垂直于移动方向的两侧（左右各分一半），按 bias 把随机角往两侧拉
+                float perp = MathF.Atan2(-move.X, move.Y) + (((m.Id & 1) == 0) ? 0f : MathF.PI);
+                angle = LerpAngle(angle, perp, bias);
+            }
+            for (int step = 0; step <= 6; step++)
+            {
+                float sign = (((m.Id + step) & 1) == 0) ? 1f : -1f;
+                float cand = step == 0 ? angle : angle + sign * step * (MathF.PI / 12f);
+                Vec2 p = player.Position + Vec2.FromAngle(cand) * radius;
+                if (!_flow.BlockedAt(p)) return cand;
+            }
+            return angle;
+        }
+
+        /// <summary>稳定的 id → [0,1)（同一只怪每次都得到同一个基础角）。</summary>
+        private static float Hash01(int id)
+        {
+            uint h = (uint)id * 2654435761u;
+            h ^= h >> 15;
+            h *= 2246822519u;
+            h ^= h >> 13;
+            return (h & 0xFFFFFFu) / 16777216f;
+        }
+
+        private static float LerpAngle(float a, float b, float t)
+        {
+            float d = b - a;
+            while (d > MathF.PI) d -= MathF.PI * 2f;
+            while (d < -MathF.PI) d += MathF.PI * 2f;
+            return a + d * t;
         }
 
         private static void TickStatus(MonsterEntity m, float dt)
@@ -297,6 +438,20 @@ namespace Turn.Systems
         {
             m.AiTimer -= dt;
             if (m.AiTimer > 0f) return;
+            // 12/03：定点远程怪，超出开火范围就不攻击（防止屏幕外冷枪）
+            float fireRange = MathF.Max(0f, _horde.RangedFireRange);
+            float toPlayer = Vec2.Distance(m.Position, _ctx.Player.State.Position);
+            if (toPlayer > fireRange)
+            {
+                m.AiTimer = 0.25f;
+                return;
+            }
+            // 12/03：贴脸（小于 SporeMinFireRange）时不发弹幕，只靠接触伤害
+            if (toPlayer < MathF.Max(0f, _horde.SporeMinFireRange))
+            {
+                m.AiTimer = 0.25f;
+                return;
+            }
             m.AiTimer = MathF.Max(0.1f, k.AttackInterval);
             Vec2 to = _ctx.Player.State.Position - m.Position;
             Vec2 dir = to.SqrMagnitude > 0.0001f ? to.Normalized : Vec2.FromAngle((float)_ctx.Random.NextDouble() * MathF.PI * 2f);
@@ -348,7 +503,10 @@ namespace Turn.Systems
             m.ChargeTravelled = 0f;
         }
 
-        /// <summary>狙击械：保持 [SniperMinRange, SniperMaxRange] 的距离；冷却好了就锁定方向蓄力，蓄力结束发射全屏激光。</summary>
+        /// <summary>
+        /// 狙击械（12/03 起定点）：不再保持距离、不再绕圈，刷出来就站桩；
+        /// 冷却好了且玩家在开火范围内就锁定方向蓄力，蓄力结束发射全屏激光。
+        /// </summary>
         private Vec2 TickSniper(MonsterEntity m, HordeKindConfig k, PlayerState player, Vec2 toward, float dist, float speed, float damageCurse, float dt)
         {
             if (m.AiPhase == 1)
@@ -362,22 +520,23 @@ namespace Turn.Systems
             }
 
             m.AiTimer -= dt;
-            if (m.AiTimer <= 0f && dist <= MathF.Max(k.Range, _horde.SniperMaxRange) + 1f)
+            if (m.AiTimer <= 0f)
             {
-                m.AiPhase = 1;
-                m.AiTimer = MathF.Max(0.01f, k.Windup);
-                m.AttackDirection = toward.SqrMagnitude > 0.5f ? toward : Vec2.Right;
-                _ctx.Events.Publish(new LaserAttackWarnedEvent
+                float fireRange = MathF.Max(0f, _horde.RangedFireRange);
+                if (dist <= fireRange)
                 {
-                    Origin = m.Position, Direction = m.AttackDirection, Plane = _ctx.Plane.Active,
-                    WarningSeconds = m.AiTimer, Range = LaserLength,
-                });
-                return Vec2.Zero;
+                    m.AiPhase = 1;
+                    m.AiTimer = MathF.Max(0.01f, k.Windup);
+                    m.AttackDirection = toward.SqrMagnitude > 0.5f ? toward : Vec2.Right;
+                    _ctx.Events.Publish(new LaserAttackWarnedEvent
+                    {
+                        Origin = m.Position, Direction = m.AttackDirection, Plane = _ctx.Plane.Active,
+                        WarningSeconds = m.AiTimer, Range = LaserLength,
+                    });
+                }
+                else m.AiTimer = 0.25f; // 超出开火范围：过一会儿再看
             }
-            if (dist < _horde.SniperMinRange) return toward * -speed;
-            if (dist > _horde.SniperMaxRange) return toward * speed;
-            // 距离合适：绕着玩家慢慢横移
-            return new Vec2(-toward.Y, toward.X) * (speed * 0.35f * ((m.Id & 1) == 0 ? 1f : -1f));
+            return Vec2.Zero;
         }
 
         /// <summary>激光长度：边界对角线（= 横穿全屏）。</summary>

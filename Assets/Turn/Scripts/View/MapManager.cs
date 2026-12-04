@@ -140,7 +140,7 @@ namespace Turn.View
     /// 两张地面都按 WorldBounds 铺满，两张地形网格都覆盖 WorldBounds —— 尺寸与坐标范围完全一致。
     /// 切换：收到 PlaneSwitchedEvent 后用 SetActive 互斥显隐（同一时刻只有一个 Root 激活）。
     /// 水池与岩浆池一一对应：ShallowWaterGrid 的形状总是从 LavaGrid 复制（shareTerrainShape）。
-    /// 岩浆：收到 LavaEruptedEvent 后亮一下再淡出（数据层面岩浆已经消失）；浅水一直显示。
+    /// 岩浆与浅水的网格用于地形判定。
     /// 不加载 Scene、不叠 Tilemap、不移动任何单位。
     /// </summary>
     public sealed class MapManager : MonoBehaviour
@@ -171,15 +171,14 @@ namespace Turn.View
         [Header("水池 / 岩浆池")]
         [Tooltip("勾选：海洋的浅水池完全复制火山岩浆池的大小、形状、位置（一一对应）。只需要编辑 / 随机生成 LavaGrid。")]
         [SerializeField] private bool shareTerrainShape = true;
-        [Tooltip("岩浆喷发后保持完全可见的时间（秒，纯表现）")]
-        [SerializeField] private float lavaHoldTime = 0.25f;
-        [Tooltip("岩浆随后淡出消失的时间（秒，纯表现）")]
-        [SerializeField] private float lavaFadeTime = 0.5f;
 
         [Header("纸面风格（11/28）")]
         [Tooltip("勾选：运行时把地面改成和 Figma 预设 HUD 一样的绘本纸面（奶油纸地面 #E8D9BA + 牛皮纸笔触 / 淡色晕斑），" +
                  "边框、装饰、相机背景一起换色。只改运行时，不改场景；取消勾选就是原来的白模颜色。遮挡物颜色不动")]
         [SerializeField] private bool paperStyle = true;
+        [Tooltip("显示地图四周的牛皮纸边框线（BorderTop / Bottom / Left / Right）。" +
+                 "白模生成时按当时的 40×24 画在原地，地图放大后这些线会留在旧位置，所以默认关掉")]
+        [SerializeField] private bool showMapBorder = false;
         [Header("整图随机障碍 / 装饰（开局读取）")]
         [SerializeField] private MapLayoutConfig layoutSettings = new MapLayoutConfig();
         public MapLayoutConfig LayoutSettings { get { return layoutSettings; } }
@@ -188,7 +187,6 @@ namespace Turn.View
         [SerializeField] private PlaneId activeMap;
 
         private ITurnContext _ctx;
-        private float _lavaShowTimer = -1f;
         private SpriteRenderer _paperStrokes;
 
         // 纸面配色（和 HUD 设计稿一致）
@@ -252,7 +250,11 @@ namespace Turn.View
             results.Clear();
             GameObject root = GetRoot(plane);
             if (root == null) return;
-            Obstacle[] all = root.GetComponentsInChildren<Obstacle>(true);
+            Transform obstacleRoot = root.transform;
+            if (ThemedWorldArt.HasThemeAssets(plane))
+                obstacleRoot = ThemedWorldArt.FindPropsContainer(obstacleRoot);
+            if (obstacleRoot == null) return;
+            Obstacle[] all = obstacleRoot.GetComponentsInChildren<Obstacle>(true);
             for (int i = 0; i < all.Length; i++)
             {
                 Obstacle o = all[i];
@@ -318,7 +320,8 @@ namespace Turn.View
         {
             settings = settings ?? layoutSettings;
             int actualSeed = settings.Seed != 0 ? settings.Seed : seed;
-            if (ThemedWorldArt.HasThemeAssets()) ThemedWorldArt.PrepareLayout(this, settings, actualSeed);
+            if (ThemedWorldArt.HasThemeAssets())
+                ThemedWorldArt.PrepareLayout(this, settings, actualSeed);
             else
             {
                 VolcanoBoulders.Rebuild(this, settings, actualSeed);
@@ -336,9 +339,6 @@ namespace Turn.View
             if (paperStyle) ApplyPaperStyle();
             if (worldBounds != null && worldBounds.DebugLineMaterial != null) Obstacle.DebugMaterial = worldBounds.DebugLineMaterial;
             ctx.Events.Subscribe<PlaneSwitchedEvent>(OnMapSwitched);
-            ctx.Events.Subscribe<LavaEruptedEvent>(OnLavaErupted);
-            _lavaShowTimer = -1f;
-            if (lavaGrid != null) lavaGrid.SetAlpha(0f); // 岩浆平时不存在，只在喷发时亮一下
             Apply(ctx.Plane.Active);
         }
 
@@ -346,28 +346,7 @@ namespace Turn.View
         {
             if (_ctx == null) return;
             _ctx.Events.Unsubscribe<PlaneSwitchedEvent>(OnMapSwitched);
-            _ctx.Events.Unsubscribe<LavaEruptedEvent>(OnLavaErupted);
             _ctx = null;
-        }
-
-        private void OnLavaErupted(LavaEruptedEvent evt)
-        {
-            _lavaShowTimer = 0f;
-            if (lavaGrid != null) lavaGrid.SetAlpha(1f);
-        }
-
-        private void Update()
-        {
-            if (_lavaShowTimer < 0f || lavaGrid == null) return;
-            _lavaShowTimer += Time.deltaTime;
-            float t = _lavaShowTimer - Mathf.Max(0f, lavaHoldTime);
-            float alpha = t <= 0f ? 1f : 1f - t / Mathf.Max(0.01f, lavaFadeTime);
-            if (alpha <= 0f)
-            {
-                alpha = 0f;
-                _lavaShowTimer = -1f;
-            }
-            lavaGrid.SetAlpha(alpha);
         }
 
         private void OnDestroy()
@@ -378,11 +357,6 @@ namespace Turn.View
         private void OnMapSwitched(PlaneSwitchedEvent evt)
         {
             Apply(evt.To);
-            if (evt.To != PlaneId.Volcano && lavaGrid != null)
-            {
-                _lavaShowTimer = -1f;
-                lavaGrid.SetAlpha(0f); // 离开火山时岩浆已经消失
-            }
         }
 
         /// <summary>互斥显隐：先关掉其他所有位面再开目标位面，任何时刻都不会两张同时激活。</summary>
@@ -420,7 +394,11 @@ namespace Turn.View
                     SpriteRenderer r = renderers[k];
                     if (r == null || r == ground) continue;
                     string n = r.gameObject.name;
-                    if (n.StartsWith("Border", StringComparison.Ordinal)) r.color = PaperBorder;
+                    if (n.StartsWith("Border", StringComparison.Ordinal))
+                    {
+                        if (r.gameObject.activeSelf != showMapBorder) r.gameObject.SetActive(showMapBorder);
+                        r.color = PaperBorder;
+                    }
                     else if (n.StartsWith("Decor", StringComparison.Ordinal)) r.color = PaperDecor;
                 }
             }

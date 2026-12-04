@@ -1,7 +1,7 @@
 {
     "version": 1,
-    "revision": 639316000000000000,
-    "baseRevision": 639316000000000000,
+    "revision": 639319942311811190,
+    "baseRevision": 639319942311811190,
     "useTuning": true,
     "values": {
         "player": {
@@ -12,7 +12,57 @@
             "gravityExitProtectionTime": 0.5,
             "regenInterval": 2.0,
             "regenAmount": 1.0,
-            "regenScaleWithMaxHp": true
+            "regenScaleWithMaxHp": true,
+            "hurtRadius": 0.25
+        },
+        "mapSizeMultiplier": 3.0,
+        "mapLayout": {
+            "Randomize": true,
+            "BoulderCount": 36,
+            "BoneCount": 54,
+            "VolcanoLargeStandingCount": 8,
+            "World1Prop02Count": 16,
+            "World1Prop03Count": 16,
+            "World1Prop04Count": 16,
+            "World1Prop05Count": 16,
+            "World1Prop06Count": 16,
+            "World1Prop07Count": 6,
+            "World1Prop08Count": 6,
+            "World1Prop09Count": 6,
+            "World1Prop10Count": 6,
+            "World1Prop11Count": 4,
+            "World1Prop12Count": 4,
+            "World2Prop01Count": 8,
+            "World2Prop02Count": 8,
+            "World2Prop03Count": 8,
+            "World2Prop04Count": 16,
+            "World2Prop05Count": 16,
+            "World2Prop06Count": 16,
+            "World2Prop07Count": 16,
+            "World2Prop08Count": 16,
+            "World2Prop09Count": 6,
+            "World2Prop10Count": 6,
+            "World2Prop11Count": 6,
+            "World2Prop12Count": 6,
+            "World2Prop13Count": 6,
+            "World2Prop14Count": 6,
+            "World2Prop15Count": 6,
+            "LargeFlatMinWidth": 6.0,
+            "LargeFlatMaxWidth": 10.0,
+            "OccludedStandingOpacity": 0.75,
+            "Seed": 0,
+            "SpawnSafeRadius": 6.0,
+            "PropGap": 1.5,
+            "BoneGroundDepthRatio": 0.3499999940395355,
+            "PlacementAttempts": 128,
+            "TileWorldSize": 20.0,
+            "DetailCount": 60,
+            "PropMinWidth": 1.5,
+            "PropMaxWidth": 3.0,
+            "StandingMinWidth": 2.0,
+            "StandingMaxWidth": 4.0,
+            "DetailMinWidth": 0.4000000059604645,
+            "DetailMaxWidth": 1.2000000476837158
         },
         "roll": {
             "version": 4,
@@ -28,11 +78,12 @@
             "lightningCooldown": 2.5,
             "subspaceDuration": 1.0,
             "subspaceTimeScale": 0.30000001192092896,
-            "duration": 0.20000000298023224,
+            "playerRealtimeInSubspace": true,
+            "crossbowSubspaceDuration": 0.6000000238418579,
+            "duration": 0.4000000059604645,
             "pokerDurationMultiplier": 0.6499999761581421,
             "crossbowDurationMultiplier": 0.6499999761581421,
-            "crossbowSubspaceDuration": 0.4000000059604645,
-            "distance": 0.800000011920929
+            "distance": 3.200000047683716
         },
         "weapon": {
             "magazineSize": 6,
@@ -230,6 +281,9 @@
             "xpGrowthRate": 0.20000000298023224,
             "pickupRange": 2.5,
             "chestOpenRadius": 1.0,
+            "eliteHealthPackHeal": 5.0,
+            "bossHealthPackHeal": 10.0,
+            "healthPackPickupRadius": 0.800000011920929,
             "baseXpToLevel": 4,
             "xpGrowthPerLevel": 4,
             "levelOneMaxHp": 20.0,
@@ -240,10 +294,43 @@
             "maxLevel": 12,
             "pickupRadius": 0.5,
             "magnetRadius": 2.0,
-            "magnetSpeed": 10.0,
-            "eliteHealthPackHeal": 5.0,
-            "bossHealthPackHeal": 10.0,
-            "healthPackPickupRadius": 0.8
+            "magnetSpeed": 10.0
+        },
+        "altar": {
+            "Enabled": true,
+            "SpawnInterval": 120.0,
+            "MaxAltars": 2,
+            "SpawnDistance": 6.0,
+            "SpawnClearance": 0.6000000238418579,
+            "SpawnAttempts": 32,
+            "InteractRadius": 1.5,
+            "ReverseDuration": 15.0,
+            "RollOnlyDuration": 15.0,
+            "AutoRollDuration": 20.0,
+            "NoKillDuration": 20.0,
+            "AutoRollInterval": 3.5,
+            "CircleRadius": 5.0,
+            "CircleSpeed": 1.0,
+            "CircleWanderRadius": 6.0,
+            "CircleRequiredProgress": 15.0,
+            "CircleGainPerSecond": 1.0,
+            "CircleLossPerSecond": 1.0,
+            "ReverseMoveBonus": 0.10000000149011612,
+            "ReverseDamageBonus": 0.15000000596046448,
+            "RollOnlyMoveBonus": 0.18000000715255737,
+            "RollOnlyDistanceBonus": 0.4000000059604645,
+            "RollOnlyLifestealBonus": 0.05000000074505806,
+            "AutoRollCooldownReduction": 0.20000000298023224,
+            "CirclePickupBonus": 1.0,
+            "NoKillKnockback": 3.0,
+            "NoKillStun": 0.5,
+            "NoKillBossStun": 0.10000000149011612,
+            "ExchangeDamageBonus": 0.20000000298023224,
+            "ExchangeCooldownReduction": 0.15000000596046448,
+            "SacrificeMaxHp": 10.0,
+            "SacrificeMoveBonus": 0.5,
+            "MinimumMaxHp": 1.0,
+            "MaxCooldownReduction": 0.800000011920929
         },
         "battleVersion": 2,
         "monster": {
@@ -510,14 +597,14 @@
                 "SwordWaveRangeMultiplier": 3.0,
                 "Pierce": 3,
                 "PierceFalloff": 0.10000000149011612,
-                "Knockback": 2.5,
-                "WallStun": 1.0,
-                "IntentBonus": 0.05000000074505806,
-                "SplashRadius": 1.2000000476837158,
                 "MinPierceDamage": 0.20000000298023224,
                 "PullRange": 10.0,
                 "PullDistance": 4.0,
-                "PreferAngle": 35.0
+                "PreferAngle": 35.0,
+                "Knockback": 2.5,
+                "WallStun": 1.0,
+                "IntentBonus": 0.05000000074505806,
+                "SplashRadius": 1.2000000476837158
             },
             "Drones": {
                 "StartCount": 1,
@@ -554,6 +641,7 @@
             "Poker": {
                 "HandSize": 1,
                 "DrawInterval": 1.2000000476837158,
+                "HandLift": 1.8,
                 "JokerChanceMultiplier": 0.5,
                 "ShieldMultiplier": 0.5,
                 "SpadeChildCount": 4,
@@ -588,20 +676,27 @@
                 "TargetRange": 12.0
             },
             "Shuriken": {
-                "Ammo": 12,
-                "FireInterval": 0.6000000238418579,
-                "Speed": 9.0,
-                "FlyDistance": 5.0,
-                "SpinRadius": 0.8999999761581421,
-                "SpinDamage": 4.0,
-                "SpinInterval": 0.30000001192092896,
-                "RecallDamage": 14.0,
-                "RecallWidth": 0.5,
-                "DoubleAngle": 20.0,
+                "Count": 5,
+                "ThrowInterval": 1.0,
+                "TargetRange": 8.0,
+                "TrackRange": 10.0,
+                "TrackCap": 5,
+                "HuntSpeed": 10.0,
+                "TurnRate": 900.0,
+                "ReachRadius": 0.3499999940395355,
+                "PathDamage": 6.0,
+                "HitWidth": 0.30000001192092896,
+                "RehitInterval": 0.4000000059604645,
+                "PierceFalloff": 0.699999988079071,
+                "MinFalloff": 0.30000001192092896,
+                "BurstDamage": 18.0,
+                "BurstWidth": 0.44999998807907104,
                 "OrbitRadius": 1.600000023841858,
                 "OrbitSpeed": 4.0,
-                "MaxOnField": 60,
-                "TargetRange": 8.0
+                "GuardRadius": 0.44999998807907104,
+                "GuardDamage": 4.0,
+                "GuardInterval": 0.30000001192092896,
+                "StabDamage": 30.0
             },
             "Hourglass": {
                 "DecayRate": 0.15000000596046448,
@@ -753,6 +848,8 @@
             "CountPerWave": 0.5,
             "MaxAlive": 160,
             "EdgeInset": 0.6000000238418579,
+            "SpawnAcrossMap": true,
+            "SpawnPointAttempts": 48,
             "MinPlayerDistance": 6.0,
             "Radius": 0.4000000059604645,
             "SporeBullets": 8,
@@ -768,6 +865,18 @@
             "SniperMinRange": 6.0,
             "SniperMaxRange": 10.0,
             "LaserWidth": 0.30000001192092896,
+            "FlowPathing": true,
+            "FlowCellSize": 0.75,
+            "FlowRecomputeInterval": 0.25,
+            "FlankDistance": 3.0,
+            "FlankRadius": 0.949999988079071,
+            "FlankBias": 0.6000000238418579,
+            "FlankHysteresis": 0.800000011920929,
+            "RangedHoldStill": false,
+            "RangedFireRange": 12.0,
+            "SporeContactScale": 0.75,
+            "SniperContactScale": 1.0,
+            "SporeMinFireRange": 2.5,
             "EliteFromWave": 2,
             "EliteHp": 5.0,
             "EliteDamage": 1.5,
@@ -778,10 +887,12 @@
             "BossDamage": 2.0,
             "BossScale": 2.200000047683716,
             "BossHpMultiplier": 2.0,
-            "NormalChaseSpeedMultiplier": 0.8500000238418579,
+            "NormalChaseSpeedMultiplier": 1.399999976158142,
             "BossXp": 20,
-            "SpawnAcrossMap": true,
-            "SpawnPointAttempts": 48
+            "EnemyBulletArmTime": 0.11999999731779099,
+            "ExitClearRadius": 1.5,
+            "PoolArmTime": 0.30000001192092896,
+            "PoolFadeTime": 0.5
         },
         "builds": {
             "OptionCount": 3,
@@ -1793,7 +1904,7 @@
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
@@ -1803,22 +1914,22 @@
                 },
                 {
                     "MaxLevel": 4,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.2,
+                    "Value": 0.20000000298023224,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.12,
+                    "Value": 0.11999999731779099,
                     "Value2": 0.0
                 },
                 {
@@ -1828,12 +1939,12 @@
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 2.0
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.08,
+                    "Value": 0.07999999821186066,
                     "Value2": 0.0
                 },
                 {
@@ -1843,12 +1954,12 @@
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.05,
+                    "Value": 0.05000000074505806,
                     "Value2": 0.0
                 },
                 {
@@ -1889,8 +2000,9 @@
             "perspective": true,
             "orthographicSize": 7.0,
             "fieldOfView": 42.0,
-            "distance": 14.0,
+            "distance": 16.0,
             "lookAhead": 0.0,
+            "edgePadding": 6.0,
             "standUp": true,
             "standLift": 0.0,
             "depthSort": true,
@@ -1911,13 +2023,13 @@
             "blobShadow": false,
             "shadowDirection": 60.0,
             "shadowLength": 0.6000000238418579,
-            "shadowAlpha": 0.3499999940395355,
-            "edgePadding": 3.0
+            "shadowAlpha": 0.3499999940395355
         },
         "playerArt": {
             "version": 1,
             "useArt": true,
             "height": 1.5,
+            "idleFps": 10.0,
             "sideFps": 14.0,
             "front34Fps": 8.0,
             "backFps": 11.0,
@@ -1929,60 +2041,19 @@
             "paperTurnOnFlip": false,
             "walkSpeed": 1.5
         },
-        "altar": {
-            "Enabled": true,
-            "SpawnInterval": 120.0,
-            "MaxAltars": 2,
-            "SpawnDistance": 6.0,
-            "SpawnClearance": 0.6,
-            "SpawnAttempts": 32,
-            "InteractRadius": 1.0,
-            "ReverseDuration": 15.0,
-            "RollOnlyDuration": 15.0,
-            "AutoRollDuration": 20.0,
-            "NoKillDuration": 20.0,
-            "AutoRollInterval": 3.5,
-            "CircleRadius": 5.0,
-            "CircleSpeed": 1.0,
-            "CircleWanderRadius": 6.0,
-            "CircleRequiredProgress": 15.0,
-            "CircleGainPerSecond": 1.0,
-            "CircleLossPerSecond": 1.0,
-            "ReverseMoveBonus": 0.1,
-            "ReverseDamageBonus": 0.15,
-            "RollOnlyMoveBonus": 0.18,
-            "RollOnlyDistanceBonus": 0.4,
-            "RollOnlyLifestealBonus": 0.05,
-            "AutoRollCooldownReduction": 0.2,
-            "CirclePickupBonus": 1.0,
-            "NoKillKnockback": 3.0,
-            "NoKillStun": 0.5,
-            "NoKillBossStun": 0.1,
-            "ExchangeDamageBonus": 0.2,
-            "ExchangeCooldownReduction": 0.15,
-            "SacrificeMaxHp": 10.0,
-            "SacrificeMoveBonus": 0.5,
-            "MinimumMaxHp": 1.0,
-            "MaxCooldownReduction": 0.8
-        },
-        "mapSizeMultiplier": 3.0,
-        "mapLayout": {
-            "Randomize": true,
-            "BoulderCount": 36,
-            "BoneCount": 54,
-            "Seed": 0,
-            "PlacementAttempts": 128,
-            "SpawnSafeRadius": 6.0,
-            "PropGap": 1.5,
-            "BoneGroundDepthRatio": 0.35,
-            "TileWorldSize": 20.0,
-            "DetailCount": 60,
-            "PropMinWidth": 1.5,
-            "PropMaxWidth": 3.0,
-            "StandingMinWidth": 2.0,
-            "StandingMaxWidth": 4.0,
-            "DetailMinWidth": 0.4,
-            "DetailMaxWidth": 1.2
+        "threatView": {
+            "version": 1,
+            "elevateBullets": true,
+            "bulletHeight": 0.6000000238418579,
+            "bulletVisualScale": 1.25,
+            "bulletRimWidth": 0.07000000029802322,
+            "bulletShadow": true,
+            "keepColorInSubspace": true,
+            "showHurtMarker": true,
+            "laserTelegraph": true,
+            "chargeTelegraph": true,
+            "poolOutline": true,
+            "hitBurst": true
         }
     },
     "defaults": {
@@ -1994,7 +2065,57 @@
             "gravityExitProtectionTime": 0.5,
             "regenInterval": 2.0,
             "regenAmount": 1.0,
-            "regenScaleWithMaxHp": true
+            "regenScaleWithMaxHp": true,
+            "hurtRadius": 0.25
+        },
+        "mapSizeMultiplier": 3.0,
+        "mapLayout": {
+            "Randomize": true,
+            "BoulderCount": 36,
+            "BoneCount": 54,
+            "VolcanoLargeStandingCount": 8,
+            "World1Prop02Count": 16,
+            "World1Prop03Count": 16,
+            "World1Prop04Count": 16,
+            "World1Prop05Count": 16,
+            "World1Prop06Count": 16,
+            "World1Prop07Count": 6,
+            "World1Prop08Count": 6,
+            "World1Prop09Count": 6,
+            "World1Prop10Count": 6,
+            "World1Prop11Count": 4,
+            "World1Prop12Count": 4,
+            "World2Prop01Count": 8,
+            "World2Prop02Count": 8,
+            "World2Prop03Count": 8,
+            "World2Prop04Count": 16,
+            "World2Prop05Count": 16,
+            "World2Prop06Count": 16,
+            "World2Prop07Count": 16,
+            "World2Prop08Count": 16,
+            "World2Prop09Count": 6,
+            "World2Prop10Count": 6,
+            "World2Prop11Count": 6,
+            "World2Prop12Count": 6,
+            "World2Prop13Count": 6,
+            "World2Prop14Count": 6,
+            "World2Prop15Count": 6,
+            "LargeFlatMinWidth": 6.0,
+            "LargeFlatMaxWidth": 10.0,
+            "OccludedStandingOpacity": 0.75,
+            "Seed": 0,
+            "SpawnSafeRadius": 6.0,
+            "PropGap": 1.5,
+            "BoneGroundDepthRatio": 0.3499999940395355,
+            "PlacementAttempts": 128,
+            "TileWorldSize": 20.0,
+            "DetailCount": 60,
+            "PropMinWidth": 1.5,
+            "PropMaxWidth": 3.0,
+            "StandingMinWidth": 2.0,
+            "StandingMaxWidth": 4.0,
+            "DetailMinWidth": 0.4000000059604645,
+            "DetailMaxWidth": 1.2000000476837158
         },
         "roll": {
             "version": 4,
@@ -2010,10 +2131,11 @@
             "lightningCooldown": 2.5,
             "subspaceDuration": 1.0,
             "subspaceTimeScale": 0.30000001192092896,
+            "playerRealtimeInSubspace": true,
+            "crossbowSubspaceDuration": 0.4000000059604645,
             "duration": 0.20000000298023224,
             "pokerDurationMultiplier": 0.6499999761581421,
             "crossbowDurationMultiplier": 0.6499999761581421,
-            "crossbowSubspaceDuration": 0.4000000059604645,
             "distance": 0.800000011920929
         },
         "weapon": {
@@ -2212,6 +2334,9 @@
             "xpGrowthRate": 0.20000000298023224,
             "pickupRange": 2.5,
             "chestOpenRadius": 1.0,
+            "eliteHealthPackHeal": 5.0,
+            "bossHealthPackHeal": 10.0,
+            "healthPackPickupRadius": 0.800000011920929,
             "baseXpToLevel": 4,
             "xpGrowthPerLevel": 4,
             "levelOneMaxHp": 20.0,
@@ -2222,10 +2347,43 @@
             "maxLevel": 12,
             "pickupRadius": 0.5,
             "magnetRadius": 2.0,
-            "magnetSpeed": 10.0,
-            "eliteHealthPackHeal": 5.0,
-            "bossHealthPackHeal": 10.0,
-            "healthPackPickupRadius": 0.8
+            "magnetSpeed": 10.0
+        },
+        "altar": {
+            "Enabled": true,
+            "SpawnInterval": 120.0,
+            "MaxAltars": 2,
+            "SpawnDistance": 6.0,
+            "SpawnClearance": 0.6000000238418579,
+            "SpawnAttempts": 32,
+            "InteractRadius": 1.5,
+            "ReverseDuration": 15.0,
+            "RollOnlyDuration": 15.0,
+            "AutoRollDuration": 20.0,
+            "NoKillDuration": 20.0,
+            "AutoRollInterval": 3.5,
+            "CircleRadius": 5.0,
+            "CircleSpeed": 1.0,
+            "CircleWanderRadius": 6.0,
+            "CircleRequiredProgress": 15.0,
+            "CircleGainPerSecond": 1.0,
+            "CircleLossPerSecond": 1.0,
+            "ReverseMoveBonus": 0.10000000149011612,
+            "ReverseDamageBonus": 0.15000000596046448,
+            "RollOnlyMoveBonus": 0.18000000715255737,
+            "RollOnlyDistanceBonus": 0.4000000059604645,
+            "RollOnlyLifestealBonus": 0.05000000074505806,
+            "AutoRollCooldownReduction": 0.20000000298023224,
+            "CirclePickupBonus": 1.0,
+            "NoKillKnockback": 3.0,
+            "NoKillStun": 0.5,
+            "NoKillBossStun": 0.10000000149011612,
+            "ExchangeDamageBonus": 0.20000000298023224,
+            "ExchangeCooldownReduction": 0.15000000596046448,
+            "SacrificeMaxHp": 10.0,
+            "SacrificeMoveBonus": 0.5,
+            "MinimumMaxHp": 1.0,
+            "MaxCooldownReduction": 0.800000011920929
         },
         "battleVersion": 2,
         "monster": {
@@ -2492,14 +2650,14 @@
                 "SwordWaveRangeMultiplier": 3.0,
                 "Pierce": 3,
                 "PierceFalloff": 0.10000000149011612,
-                "Knockback": 2.5,
-                "WallStun": 1.0,
-                "IntentBonus": 0.05000000074505806,
-                "SplashRadius": 1.2000000476837158,
                 "MinPierceDamage": 0.20000000298023224,
                 "PullRange": 10.0,
                 "PullDistance": 4.0,
-                "PreferAngle": 35.0
+                "PreferAngle": 35.0,
+                "Knockback": 2.5,
+                "WallStun": 1.0,
+                "IntentBonus": 0.05000000074505806,
+                "SplashRadius": 1.2000000476837158
             },
             "Drones": {
                 "StartCount": 1,
@@ -2536,6 +2694,7 @@
             "Poker": {
                 "HandSize": 1,
                 "DrawInterval": 1.5,
+                "HandLift": 1.8,
                 "JokerChanceMultiplier": 0.5,
                 "ShieldMultiplier": 0.5,
                 "SpadeChildCount": 4,
@@ -2570,20 +2729,27 @@
                 "TargetRange": 12.0
             },
             "Shuriken": {
-                "Ammo": 12,
-                "FireInterval": 0.6000000238418579,
-                "Speed": 9.0,
-                "FlyDistance": 5.0,
-                "SpinRadius": 0.8999999761581421,
-                "SpinDamage": 4.0,
-                "SpinInterval": 0.30000001192092896,
-                "RecallDamage": 14.0,
-                "RecallWidth": 0.5,
-                "DoubleAngle": 20.0,
+                "Count": 5,
+                "ThrowInterval": 1.0,
+                "TargetRange": 8.0,
+                "TrackRange": 10.0,
+                "TrackCap": 5,
+                "HuntSpeed": 10.0,
+                "TurnRate": 900.0,
+                "ReachRadius": 0.3499999940395355,
+                "PathDamage": 6.0,
+                "HitWidth": 0.30000001192092896,
+                "RehitInterval": 0.4000000059604645,
+                "PierceFalloff": 0.699999988079071,
+                "MinFalloff": 0.30000001192092896,
+                "BurstDamage": 18.0,
+                "BurstWidth": 0.44999998807907104,
                 "OrbitRadius": 1.600000023841858,
                 "OrbitSpeed": 4.0,
-                "MaxOnField": 60,
-                "TargetRange": 8.0
+                "GuardRadius": 0.44999998807907104,
+                "GuardDamage": 4.0,
+                "GuardInterval": 0.30000001192092896,
+                "StabDamage": 30.0
             },
             "Hourglass": {
                 "DecayRate": 0.15000000596046448,
@@ -2735,6 +2901,8 @@
             "CountPerWave": 0.5,
             "MaxAlive": 160,
             "EdgeInset": 0.6000000238418579,
+            "SpawnAcrossMap": true,
+            "SpawnPointAttempts": 48,
             "MinPlayerDistance": 6.0,
             "Radius": 0.4000000059604645,
             "SporeBullets": 8,
@@ -2750,6 +2918,18 @@
             "SniperMinRange": 6.0,
             "SniperMaxRange": 10.0,
             "LaserWidth": 0.30000001192092896,
+            "FlowPathing": true,
+            "FlowCellSize": 0.75,
+            "FlowRecomputeInterval": 0.25,
+            "FlankDistance": 3.0,
+            "FlankRadius": 0.949999988079071,
+            "FlankBias": 0.6000000238418579,
+            "FlankHysteresis": 0.800000011920929,
+            "RangedHoldStill": false,
+            "RangedFireRange": 12.0,
+            "SporeContactScale": 0.75,
+            "SniperContactScale": 1.0,
+            "SporeMinFireRange": 2.5,
             "EliteFromWave": 2,
             "EliteHp": 5.0,
             "EliteDamage": 1.5,
@@ -2762,8 +2942,10 @@
             "BossHpMultiplier": 2.0,
             "NormalChaseSpeedMultiplier": 0.8500000238418579,
             "BossXp": 20,
-            "SpawnAcrossMap": true,
-            "SpawnPointAttempts": 48
+            "EnemyBulletArmTime": 0.11999999731779099,
+            "ExitClearRadius": 1.5,
+            "PoolArmTime": 0.30000001192092896,
+            "PoolFadeTime": 0.5
         },
         "builds": {
             "OptionCount": 3,
@@ -3000,22 +3182,22 @@
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
@@ -3025,7 +3207,7 @@
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
@@ -3035,37 +3217,37 @@
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 4,
-                    "Value": 0.02,
+                    "Value": 0.019999999552965164,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 2,
-                    "Value": 0.4,
+                    "Value": 0.4000000059604645,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 1,
                     "Value": 0.5,
-                    "Value2": 0.3
+                    "Value2": 0.30000001192092896
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.08,
+                    "Value": 0.07999999821186066,
                     "Value2": 3.0
                 },
                 {
@@ -3085,32 +3267,32 @@
                 },
                 {
                     "MaxLevel": 2,
-                    "Value": 0.3,
+                    "Value": 0.30000001192092896,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 4,
-                    "Value": 0.05,
+                    "Value": 0.05000000074505806,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.3,
+                    "Value": 0.30000001192092896,
                     "Value2": 0.0
                 },
                 {
@@ -3120,17 +3302,17 @@
                 },
                 {
                     "MaxLevel": 4,
-                    "Value": 0.02,
+                    "Value": 0.019999999552965164,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 2,
-                    "Value": 0.3,
+                    "Value": 0.30000001192092896,
                     "Value2": 10.0
                 },
                 {
@@ -3145,17 +3327,17 @@
                 },
                 {
                     "MaxLevel": 2,
-                    "Value": 0.2,
+                    "Value": 0.20000000298023224,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
@@ -3165,7 +3347,7 @@
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
@@ -3175,7 +3357,7 @@
                 },
                 {
                     "MaxLevel": 1,
-                    "Value": 0.2,
+                    "Value": 0.20000000298023224,
                     "Value2": 8.0
                 },
                 {
@@ -3185,7 +3367,7 @@
                 },
                 {
                     "MaxLevel": 2,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
@@ -3195,12 +3377,12 @@
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.2,
+                    "Value": 0.20000000298023224,
                     "Value2": 0.0
                 },
                 {
@@ -3210,7 +3392,7 @@
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.05,
+                    "Value": 0.05000000074505806,
                     "Value2": 0.0
                 },
                 {
@@ -3220,7 +3402,7 @@
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
@@ -3230,12 +3412,12 @@
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
@@ -3245,12 +3427,12 @@
                 },
                 {
                     "MaxLevel": 2,
-                    "Value": 0.3,
+                    "Value": 0.30000001192092896,
                     "Value2": 2.0
                 },
                 {
                     "MaxLevel": 2,
-                    "Value": 0.4,
+                    "Value": 0.4000000059604645,
                     "Value2": 0.0
                 },
                 {
@@ -3260,7 +3442,7 @@
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.05,
+                    "Value": 0.05000000074505806,
                     "Value2": 1.0
                 },
                 {
@@ -3270,17 +3452,17 @@
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
@@ -3295,12 +3477,12 @@
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
@@ -3315,12 +3497,12 @@
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
@@ -3330,7 +3512,7 @@
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
@@ -3340,7 +3522,7 @@
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
@@ -3350,37 +3532,37 @@
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.08,
+                    "Value": 0.07999999821186066,
                     "Value2": 3.0
                 },
                 {
@@ -3400,42 +3582,42 @@
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 1,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.04,
+                    "Value": 0.03999999910593033,
                     "Value2": 3.0
                 },
                 {
                     "MaxLevel": 1,
-                    "Value": 0.3,
+                    "Value": 0.30000001192092896,
                     "Value2": 3.0
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
@@ -3445,12 +3627,12 @@
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
@@ -3460,7 +3642,7 @@
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
@@ -3470,32 +3652,32 @@
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.3,
+                    "Value": 0.30000001192092896,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.08,
+                    "Value": 0.07999999821186066,
                     "Value2": 0.0
                 },
                 {
@@ -3505,7 +3687,7 @@
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
@@ -3520,12 +3702,12 @@
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
@@ -3535,42 +3717,42 @@
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.03,
+                    "Value": 0.029999999329447746,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 3.0
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.08,
+                    "Value": 0.07999999821186066,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
@@ -3580,7 +3762,7 @@
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
@@ -3590,7 +3772,7 @@
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
@@ -3600,12 +3782,12 @@
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.05,
+                    "Value": 0.05000000074505806,
                     "Value2": 0.0
                 },
                 {
@@ -3615,17 +3797,17 @@
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 2,
-                    "Value": 0.4,
+                    "Value": 0.4000000059604645,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.08,
+                    "Value": 0.07999999821186066,
                     "Value2": 3.0
                 },
                 {
@@ -3640,57 +3822,57 @@
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.03,
+                    "Value": 0.029999999329447746,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 2,
-                    "Value": 0.4,
+                    "Value": 0.4000000059604645,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.2,
+                    "Value": 0.20000000298023224,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.08,
+                    "Value": 0.07999999821186066,
                     "Value2": 3.0
                 },
                 {
@@ -3700,7 +3882,7 @@
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.03,
+                    "Value": 0.029999999329447746,
                     "Value2": 0.0
                 },
                 {
@@ -3710,17 +3892,17 @@
                 },
                 {
                     "MaxLevel": 1,
-                    "Value": 0.05,
+                    "Value": 0.05000000074505806,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
@@ -3730,27 +3912,27 @@
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 2,
-                    "Value": 0.4,
+                    "Value": 0.4000000059604645,
                     "Value2": 0.0
                 },
                 {
@@ -3775,7 +3957,7 @@
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
@@ -3785,22 +3967,22 @@
                 },
                 {
                     "MaxLevel": 4,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.2,
+                    "Value": 0.20000000298023224,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.1,
+                    "Value": 0.10000000149011612,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 5,
-                    "Value": 0.12,
+                    "Value": 0.11999999731779099,
                     "Value2": 0.0
                 },
                 {
@@ -3810,12 +3992,12 @@
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 2.0
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.08,
+                    "Value": 0.07999999821186066,
                     "Value2": 0.0
                 },
                 {
@@ -3825,12 +4007,12 @@
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.15,
+                    "Value": 0.15000000596046448,
                     "Value2": 0.0
                 },
                 {
                     "MaxLevel": 3,
-                    "Value": 0.05,
+                    "Value": 0.05000000074505806,
                     "Value2": 0.0
                 },
                 {
@@ -3873,6 +4055,7 @@
             "fieldOfView": 42.0,
             "distance": 10.0,
             "lookAhead": 0.0,
+            "edgePadding": 3.0,
             "standUp": true,
             "standLift": 0.0,
             "depthSort": true,
@@ -3893,13 +4076,13 @@
             "blobShadow": false,
             "shadowDirection": 60.0,
             "shadowLength": 0.6000000238418579,
-            "shadowAlpha": 0.3499999940395355,
-            "edgePadding": 3.0
+            "shadowAlpha": 0.3499999940395355
         },
         "playerArt": {
             "version": 1,
             "useArt": true,
             "height": 1.5,
+            "idleFps": 10.0,
             "sideFps": 14.0,
             "front34Fps": 8.0,
             "backFps": 11.0,
@@ -3911,60 +4094,19 @@
             "paperTurnOnFlip": false,
             "walkSpeed": 1.5
         },
-        "altar": {
-            "Enabled": true,
-            "SpawnInterval": 120.0,
-            "MaxAltars": 2,
-            "SpawnDistance": 6.0,
-            "SpawnClearance": 0.6,
-            "SpawnAttempts": 32,
-            "InteractRadius": 1.0,
-            "ReverseDuration": 15.0,
-            "RollOnlyDuration": 15.0,
-            "AutoRollDuration": 20.0,
-            "NoKillDuration": 20.0,
-            "AutoRollInterval": 3.5,
-            "CircleRadius": 5.0,
-            "CircleSpeed": 1.0,
-            "CircleWanderRadius": 6.0,
-            "CircleRequiredProgress": 15.0,
-            "CircleGainPerSecond": 1.0,
-            "CircleLossPerSecond": 1.0,
-            "ReverseMoveBonus": 0.1,
-            "ReverseDamageBonus": 0.15,
-            "RollOnlyMoveBonus": 0.18,
-            "RollOnlyDistanceBonus": 0.4,
-            "RollOnlyLifestealBonus": 0.05,
-            "AutoRollCooldownReduction": 0.2,
-            "CirclePickupBonus": 1.0,
-            "NoKillKnockback": 3.0,
-            "NoKillStun": 0.5,
-            "NoKillBossStun": 0.1,
-            "ExchangeDamageBonus": 0.2,
-            "ExchangeCooldownReduction": 0.15,
-            "SacrificeMaxHp": 10.0,
-            "SacrificeMoveBonus": 0.5,
-            "MinimumMaxHp": 1.0,
-            "MaxCooldownReduction": 0.8
-        },
-        "mapSizeMultiplier": 3.0,
-        "mapLayout": {
-            "Randomize": true,
-            "BoulderCount": 36,
-            "BoneCount": 54,
-            "Seed": 0,
-            "PlacementAttempts": 128,
-            "SpawnSafeRadius": 6.0,
-            "PropGap": 1.5,
-            "BoneGroundDepthRatio": 0.35,
-            "TileWorldSize": 20.0,
-            "DetailCount": 60,
-            "PropMinWidth": 1.5,
-            "PropMaxWidth": 3.0,
-            "StandingMinWidth": 2.0,
-            "StandingMaxWidth": 4.0,
-            "DetailMinWidth": 0.4,
-            "DetailMaxWidth": 1.2
+        "threatView": {
+            "version": 1,
+            "elevateBullets": true,
+            "bulletHeight": 0.6000000238418579,
+            "bulletVisualScale": 1.25,
+            "bulletRimWidth": 0.07000000029802322,
+            "bulletShadow": true,
+            "keepColorInSubspace": true,
+            "showHurtMarker": true,
+            "laserTelegraph": true,
+            "chargeTelegraph": true,
+            "poolOutline": true,
+            "hitBurst": true
         }
     }
 }

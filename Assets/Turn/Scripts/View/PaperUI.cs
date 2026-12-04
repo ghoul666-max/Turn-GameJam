@@ -101,6 +101,7 @@ namespace Turn.View
             Sprite[] frames;
             if (FrameCache.TryGetValue(folder, out frames) && frames != null && frames.Length > 0) return frames;
             frames = Resources.LoadAll<Sprite>(folder);
+            if (frames != null && frames.Length > 1) System.Array.Sort(frames, (a, b) => string.CompareOrdinal(a.name, b.name));
             if (frames == null || frames.Length == 0)
             {
                 Texture2D[] textures = Resources.LoadAll<Texture2D>(folder);
@@ -116,6 +117,7 @@ namespace Turn.View
                         list.Add(s);
                     }
                 }
+                    list.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
                 frames = list.ToArray();
             }
             Array.Sort(frames, (a, b) => string.CompareOrdinal(a != null ? a.name : "", b != null ? b.name : ""));

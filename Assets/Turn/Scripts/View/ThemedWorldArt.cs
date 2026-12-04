@@ -10,19 +10,53 @@ namespace Turn.View
     {
         private const string ContainerName = "ThemedWorldProps";
         private static readonly Dictionary<MapManager, MapLayoutConfig> Prepared = new Dictionary<MapManager, MapLayoutConfig>();
-        private static readonly string[] FlatOne =
+        private enum PropKind { LargeStanding, SmallStanding, SmallFlat, LargeFlat }
+
+        private sealed class PropDefinition
         {
-            "地图装饰（平面）/龙骨1", "地图装饰（平面）/龙骨2", "地图装饰（立体）/龙骨3",
-            "地图装饰（平面）/随机地图装饰1", "地图装饰（平面）/随机地图装饰2",
-            "地图装饰（平面）/随机地图装饰3", "地图装饰（平面）/随机地图装饰4",
-        };
-        private static readonly string[] FlatTwo =
+            public readonly string Id, Path;
+            public readonly PropKind Kind;
+            public readonly Func<MapLayoutConfig, int> Count;
+
+            public PropDefinition(string id, string path, PropKind kind, Func<MapLayoutConfig, int> count)
+            {
+                Id = id;
+                Path = path;
+                Kind = kind;
+                Count = count;
+            }
+        }
+
+        private static readonly PropDefinition[] Props =
         {
-            "地图装饰（平面）/1", "地图装饰（平面）/2", "地图装饰（平面）/3", "地图装饰（平面）/4",
-            "地图装饰（平面）/5", "地图装饰（平面）/6", "地图装饰（平面）/7",
+            new PropDefinition("1-01", "1世界/地图装饰（立体）/龙骨3", PropKind.LargeStanding, c => c.VolcanoLargeStandingCount),
+            new PropDefinition("1-02", "1世界/地图及其附带立体细节/地图附带立体细节5", PropKind.SmallStanding, c => c.World1Prop02Count),
+            new PropDefinition("1-03", "1世界/地图及其附带立体细节/地图附带立体细节1", PropKind.SmallStanding, c => c.World1Prop03Count),
+            new PropDefinition("1-04", "1世界/地图及其附带立体细节/地图附带立体细节2", PropKind.SmallStanding, c => c.World1Prop04Count),
+            new PropDefinition("1-05", "1世界/地图及其附带立体细节/地图附带立体细节3", PropKind.SmallStanding, c => c.World1Prop05Count),
+            new PropDefinition("1-06", "1世界/地图及其附带立体细节/地图附带立体细节4", PropKind.SmallStanding, c => c.World1Prop06Count),
+            new PropDefinition("1-07", "1世界/地图装饰（平面）/随机地图装饰4", PropKind.SmallFlat, c => c.World1Prop07Count),
+            new PropDefinition("1-08", "1世界/地图装饰（平面）/随机地图装饰1", PropKind.SmallFlat, c => c.World1Prop08Count),
+            new PropDefinition("1-09", "1世界/地图装饰（平面）/随机地图装饰2", PropKind.SmallFlat, c => c.World1Prop09Count),
+            new PropDefinition("1-10", "1世界/地图装饰（平面）/随机地图装饰3", PropKind.SmallFlat, c => c.World1Prop10Count),
+            new PropDefinition("1-11", "1世界/地图装饰（平面）/龙骨2", PropKind.LargeFlat, c => c.World1Prop11Count),
+            new PropDefinition("1-12", "1世界/地图装饰（平面）/龙骨1", PropKind.LargeFlat, c => c.World1Prop12Count),
+            new PropDefinition("2-01", "2世界/地图装饰（立体）/地图装饰中", PropKind.LargeStanding, c => c.World2Prop01Count),
+            new PropDefinition("2-02", "2世界/地图装饰（立体）/地图装饰大", PropKind.LargeStanding, c => c.World2Prop02Count),
+            new PropDefinition("2-03", "2世界/地图装饰（立体）/地图装饰小", PropKind.LargeStanding, c => c.World2Prop03Count),
+            new PropDefinition("2-04", "2世界/地图及其附带立体细节/地图小装饰5", PropKind.SmallStanding, c => c.World2Prop04Count),
+            new PropDefinition("2-05", "2世界/地图及其附带立体细节/地图小装饰1", PropKind.SmallStanding, c => c.World2Prop05Count),
+            new PropDefinition("2-06", "2世界/地图及其附带立体细节/地图小装饰2", PropKind.SmallStanding, c => c.World2Prop06Count),
+            new PropDefinition("2-07", "2世界/地图及其附带立体细节/地图小装饰3", PropKind.SmallStanding, c => c.World2Prop07Count),
+            new PropDefinition("2-08", "2世界/地图及其附带立体细节/地图小装饰4", PropKind.SmallStanding, c => c.World2Prop08Count),
+            new PropDefinition("2-09", "2世界/地图装饰（平面）/7", PropKind.SmallFlat, c => c.World2Prop09Count),
+            new PropDefinition("2-10", "2世界/地图装饰（平面）/1", PropKind.SmallFlat, c => c.World2Prop10Count),
+            new PropDefinition("2-11", "2世界/地图装饰（平面）/2", PropKind.SmallFlat, c => c.World2Prop11Count),
+            new PropDefinition("2-12", "2世界/地图装饰（平面）/3", PropKind.SmallFlat, c => c.World2Prop12Count),
+            new PropDefinition("2-13", "2世界/地图装饰（平面）/4", PropKind.SmallFlat, c => c.World2Prop13Count),
+            new PropDefinition("2-14", "2世界/地图装饰（平面）/5", PropKind.SmallFlat, c => c.World2Prop14Count),
+            new PropDefinition("2-15", "2世界/地图装饰（平面）/6", PropKind.SmallFlat, c => c.World2Prop15Count),
         };
-        private static readonly string[] StandingOne = new string[0];
-        private static readonly string[] StandingTwo = { "地图装饰（立体）/地图装饰小", "地图装饰（立体）/地图装饰中", "地图装饰（立体）/地图装饰大" };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetCache() { Prepared.Clear(); }
@@ -37,6 +71,8 @@ namespace Turn.View
             string prefix = Prefix(plane);
             return prefix != null && WorldArtResources.Load(prefix + "地图及其附带立体细节/地图") != null;
         }
+
+        internal static Transform FindPropsContainer(Transform root) => root.Find(ContainerName);
 
         /// <summary>等比平铺：一张图的横向覆盖TileWorldSize单位，纵向按图片原比例，不将整图拉伸。</summary>
         public static bool ApplyGround(MapManager map, PlaneId plane)
@@ -77,10 +113,11 @@ namespace Turn.View
 
         private static void PreparePlane(MapManager map, PlaneId plane, MapLayoutConfig config, int seed)
         {
-            if (!HasThemeAssets(plane)) return;
+            bool hasTheme = HasThemeAssets(plane);
+            if (!hasTheme) return;
             GameObject root = map.GetRoot(plane);
             if (root == null || map.Bounds == null) return;
-            Retire(root.transform.Find(ContainerName));
+            Retire(FindPropsContainer(root.transform));
             Retire(root.transform.Find("VolcanoObstacles"));
             Retire(root.transform.Find("BoneDecor"));
             SpriteRenderer ground = map.GetGround(plane);
@@ -101,72 +138,92 @@ namespace Turn.View
                 if (r == ground) continue;
                 if (r.name.StartsWith("Border", StringComparison.Ordinal) || r.name.StartsWith("Decor", StringComparison.Ordinal)) r.enabled = false;
             }
+            ApplyGround(map, plane);
             var container = new GameObject(ContainerName);
             container.transform.SetParent(root.transform, false);
             Rect bounds = map.Bounds.Rect;
             int layoutSeed = config.Randomize ? (config.Seed != 0 ? config.Seed ^ (int)plane : seed) : 20261202 ^ (int)plane;
             var rng = new System.Random(layoutSeed);
             var occupied = new List<Rect>();
-            string prefix = Prefix(plane);
-            PlaceGroup(container.transform, bounds, occupied, rng, config, prefix,
-                plane == PlaneId.Volcano ? FlatOne : FlatTwo, Mathf.Max(0, config.BoulderCount),
-                config.PropMinWidth, config.PropMaxWidth, false, "Flat");
-            PlaceGroup(container.transform, bounds, occupied, rng, config, prefix,
-                plane == PlaneId.Volcano ? StandingOne : StandingTwo, Mathf.Max(0, config.BoneCount),
-                config.StandingMinWidth, config.StandingMaxWidth, true, "Standing");
-            var details = new string[5];
-            for (int i = 0; i < details.Length; i++)
-                details[i] = "地图及其附带立体细节/" + (plane == PlaneId.Volcano ? "地图附带立体细节" : "地图小装饰") + (i + 1);
-            PlaceGroup(container.transform, bounds, occupied, rng, config, prefix, details,
-                Mathf.Max(0, config.DetailCount), config.DetailMinWidth, config.DetailMaxWidth, true, "Detail");
-            ApplyGround(map, plane);
+            // Place large footprints first so small decorations cannot consume their space.
+            PropKind[] order = { PropKind.LargeFlat, PropKind.LargeStanding, PropKind.SmallFlat, PropKind.SmallStanding };
+            foreach (PropKind kind in order)
+            {
+                foreach (PropDefinition prop in Props)
+                {
+                    if (prop.Kind != kind || !prop.Path.StartsWith(Prefix(plane), StringComparison.Ordinal)) continue;
+                    PlaceProp(container.transform, bounds, occupied, rng, config, prop);
+                }
+            }
         }
 
-        private static void PlaceGroup(Transform parent, Rect bounds, List<Rect> occupied, System.Random rng,
-            MapLayoutConfig config, string prefix, string[] names, int count, float minWidth, float maxWidth,
-            bool standing, string group)
+        private static void PlaceProp(Transform parent, Rect bounds, List<Rect> occupied, System.Random rng,
+            MapLayoutConfig config, PropDefinition prop)
         {
-            var sprites = new List<Sprite>();
-            for (int i = 0; i < names.Length; i++)
+            int count = Mathf.Max(0, prop.Count(config));
+            if (count == 0) return;
+            Sprite sprite = WorldArtResources.Load(prop.Path);
+            if (sprite == null)
             {
-                Sprite sprite = WorldArtResources.Load(prefix + names[i]);
-                if (sprite != null && sprite.bounds.size.x > 0f && sprite.bounds.size.y > 0f) sprites.Add(sprite);
+                Debug.LogWarning("[Turn] 缺少地图素材 " + prop.Id + ": " + prop.Path);
+                return;
             }
-            if (sprites.Count == 0) return;
-            float min = Mathf.Max(.05f, Mathf.Min(minWidth, maxWidth));
-            float max = Mathf.Max(min, Mathf.Max(minWidth, maxWidth));
+            bool standing = prop.Kind == PropKind.LargeStanding || prop.Kind == PropKind.SmallStanding;
+            bool solid = prop.Kind != PropKind.SmallStanding;
+            Vector2 widths;
+            switch (prop.Kind)
+            {
+                case PropKind.LargeStanding: widths = new Vector2(config.StandingMinWidth, config.StandingMaxWidth); break;
+                case PropKind.SmallStanding: widths = new Vector2(config.DetailMinWidth, config.DetailMaxWidth); break;
+                case PropKind.LargeFlat: widths = new Vector2(config.LargeFlatMinWidth, config.LargeFlatMaxWidth); break;
+                default: widths = new Vector2(config.PropMinWidth, config.PropMaxWidth); break;
+            }
+            float min = Mathf.Max(.05f, Mathf.Min(widths.x, widths.y));
+            float max = Mathf.Max(min, Mathf.Max(widths.x, widths.y));
+            WorldPropMask mask = WorldPropMask.Load(sprite);
+            int placed = 0;
             for (int i = 0; i < count; i++)
             {
-                Sprite sprite = sprites[rng.Next(sprites.Count)];
                 float width = Mathf.Lerp(min, max, (float)rng.NextDouble());
                 float height = width * sprite.bounds.size.y / sprite.bounds.size.x;
                 Rect visual;
                 if (!VolcanoBoulders.TryPlace(bounds, rng, width, height, config, occupied, out visual)) continue;
                 occupied.Add(visual);
-                var item = new GameObject(group + "_" + i + "_" + sprite.name);
+                var item = new GameObject(prop.Id + "_" + (i + 1) + "_" + sprite.name);
                 item.transform.SetParent(parent, false);
-                item.transform.position = new Vector3(visual.center.x, standing ? visual.yMin : visual.center.y, 0f);
                 float depth = standing ? Mathf.Max(.05f, height * Mathf.Clamp(config.BoneGroundDepthRatio, .01f, 1f)) : height;
-                var obstacle = item.AddComponent<Obstacle>();
-                obstacle.Configure(ObstacleKind.Solid, ObstacleShape.Box, .5f, new Vector2(width, depth));
-                // Move the independent ground collider to the bottom footprint for standing art.
-                if (standing) item.transform.position += new Vector3(0f, depth * .5f, 0f);
+                item.transform.position = new Vector3(visual.center.x, standing ? visual.yMin + depth * .5f : visual.center.y, 0f);
+                if (solid)
+                {
+                    var obstacle = item.AddComponent<Obstacle>();
+                    if (standing)
+                        obstacle.Configure(ObstacleKind.Solid, ObstacleShape.Box, .5f, new Vector2(width, depth));
+                    else
+                    {
+                        // Grid's scale is its world width. Keep art scale independent of collision scale.
+                        item.transform.localScale = new Vector3(width, width, 1f);
+                        obstacle.ConfigureGrid(ObstacleKind.Solid, mask.Cells, mask.Columns, mask.Rows);
+                    }
+                }
                 var art = new GameObject("Art");
                 art.transform.SetParent(item.transform, false);
-                if (standing) art.transform.localPosition = new Vector3((sprite.pivot.x / sprite.rect.width - .5f) * width, -depth * .5f, 0f);
-                else
-                {
-                    float px = sprite.pivot.x / sprite.rect.width - .5f;
-                    float py = sprite.pivot.y / sprite.rect.height - .5f;
-                    art.transform.localPosition = new Vector3(px * width, py * height, 0f);
-                }
+                Vector2 pivot = new Vector2(sprite.pivot.x / sprite.rect.width - .5f, sprite.pivot.y / sprite.rect.height - .5f);
+                art.transform.position = new Vector3(visual.center.x + pivot.x * width,
+                    (standing ? visual.yMin : visual.center.y) + (standing ? 0f : pivot.y * height), 0f);
                 float scale = width / sprite.bounds.size.x;
-                art.transform.localScale = new Vector3(scale, scale, 1f);
+                art.transform.localScale = new Vector3(scale / item.transform.localScale.x, scale / item.transform.localScale.y, 1f);
                 var renderer = art.AddComponent<SpriteRenderer>();
-                renderer.sprite = sprite; renderer.color = Color.white;
+                renderer.sprite = sprite;
                 renderer.sortingOrder = standing ? ViewMath.ObstacleOrder : ViewMath.GroundOrder + 2;
-                if (standing) art.AddComponent<StandUpSprite>();
+                if (standing)
+                {
+                    art.AddComponent<StandUpSprite>();
+                    art.AddComponent<StandingObstacleFade>().Configure(renderer, mask, config.OccludedStandingOpacity);
+                }
+                placed++;
             }
+            if (placed < count)
+                Debug.LogWarning("[Turn] " + prop.Id + " 摆放 " + placed + "/" + count + "，请检查地图大小、间距和出生安全区。");
         }
 
         private static void Retire(Transform old)

@@ -20,7 +20,9 @@ namespace Turn.View
         }
 
         [Tooltip("两世界祭坛任务地点贴图的世界宽度；只影响显示，不改变交互半径")]
-        [SerializeField, Min(0.1f)] private float themedWidth = 2f;
+        [SerializeField, Min(0.1f)] private float themedWidth = 4.62f;   // 12/03：3.3 × 1.4
+        [Tooltip("两世界祭坛贴图的世界高度（0 = 按宽度等比）；12/03：竖向压到 0.7")]
+        [SerializeField, Min(0f)] private float themedHeight = 2.7f;
         private ITurnContext _ctx;
         private Camera _camera;
         private readonly Dictionary<int, Marker> _markers = new Dictionary<int, Marker>();
@@ -375,11 +377,12 @@ namespace Turn.View
                 return;
             }
             SpriteRenderer body = WorldSprite("World task altar", marker.Root.transform, sprite, Color.white, ViewMath.OrbOrder);
-            float scale = width / Mathf.Max(.001f, sprite.bounds.size.x);
-            body.transform.localScale = Vector3.one * scale;
-            marker.BodyHeight = sprite.bounds.size.y * scale;
             marker.Body = body.gameObject;
-            // Only the art is stood up: the marker root stays at the simulation position.
+            float scaleX = width / Mathf.Max(.001f, sprite.bounds.size.x);
+            float wantedH = Mathf.Max(0f, themedHeight);
+            float scaleY = wantedH > 0.01f ? wantedH / Mathf.Max(.001f, sprite.bounds.size.y) : scaleX;
+            body.transform.localScale = new Vector3(scaleX, scaleY, 1f);
+            marker.BodyHeight = sprite.bounds.size.y * scaleY;
             // No Obstacle or Collider is added; altar interaction/placement rules remain unchanged.
             body.gameObject.AddComponent<StandUpSprite>();
         }
@@ -450,7 +453,7 @@ namespace Turn.View
             _reason = Text("Reason", prompt.transform, new Vector2(0, -30), new Vector2(720, 40), 21);
             _interact = Button("Interact", prompt.transform, "交互", new Vector2(0, -84), InteractNearest);
             _interactLabel = _interact.GetComponentInChildren<Text>();
-            Image trial = Panel("Trial", _design, new Vector2(.5f, 1f), new Vector2(0, -290), new Vector2(800, 150), PaperUI.Alpha(PaperUI.Paper, .9f), false);
+            Image trial = Panel("Trial", _design, new Vector2(.5f, 1f), new Vector2(0, -290), new Vector2(800, 150), Color.clear, false);   // 12/03：试炼状态条不要底卡
             _trial = trial.gameObject;
             _trialText = Text("Progress", trial.transform, Vector2.zero, new Vector2(760, 100), 28);
             Image track = Panel("Track", trial.transform, new Vector2(.5f, .5f), new Vector2(0, -58), new Vector2(680, 15), PaperUI.Track, false);

@@ -88,9 +88,11 @@ namespace Turn.Systems
         public int TotalSpearMarks { get { return SumMarks(1); } }
         public int TotalPalmMarks { get { return SumMarks(2); } }
         public int KillingIntent { get { return _crossbow != null ? _crossbow.Intent : 0; } }
-        public IReadOnlyList<PlayingCard> Hand { get { return _poker != null ? _poker.Hand : NoCards; } }
+        public IReadOnlyList<PlayingCard> Hand { get { return Current == WeaponKind.Poker && _poker != null ? _poker.Hand : NoCards; } }
         public int ShieldCharges { get { return _poker != null ? _poker.Shield : 0; } }
         public float JokerBonus { get { return _poker != null ? _poker.JokerBonus : 0f; } }
+        public int SmallJokersDrawn { get { return _poker != null ? _poker.SmallJokersDrawn : 0; } }
+        public int BigJokersDrawn { get { return _poker != null ? _poker.BigJokersDrawn : 0; } }
         public int DeckSize { get { return _poker != null ? _poker.DeckSize : 0; } }
         public int TotalStapleMarks { get { return SumMarks(3); } }
         public int SwordBonusCharges { get { return _sword != null ? _sword.BonusCharges : 0; } }

@@ -383,6 +383,9 @@ namespace Turn.Core
         int ShieldCharges { get; }
         /// <summary>扑克牌：大小王累计的卡牌效果加成（0.23 = +23%，切换主武器时清零）。</summary>
         float JokerBonus { get; }
+        /// <summary>扑克牌：本局实际抽到的小王 / 大王张数（WeaponSystem 写，切换武器保留，只读）。</summary>
+        int SmallJokersDrawn { get; }
+        int BigJokersDrawn { get; }
         /// <summary>扑克牌：牌库里还剩几张（精简牌库词条会减少）。</summary>
         int DeckSize { get; }
         /// <summary>全场钉痕总层数（订书机）。</summary>

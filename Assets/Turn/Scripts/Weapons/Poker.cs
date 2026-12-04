@@ -58,6 +58,9 @@ namespace Turn.Weapons
         public IReadOnlyList<PlayingCard> Hand { get { return _hand; } }
         public int Shield { get; private set; }
         public float JokerBonus { get; private set; }
+        // 写入者：WeaponSystem 持有的 PokerWeapon；本局抽牌累计，换武器保留。
+        public int SmallJokersDrawn { get; private set; }
+        public int BigJokersDrawn { get; private set; }
 
         /// <summary>精简牌库后还剩几张点数牌（至少保留 4 张 K）。</summary>
         private int RemovedCards { get { return Math.Min(48, Math.Max(0, (int)MathF.Round(Kit.Value(BuildId.PokerTrimDeck)))); } }
@@ -82,7 +85,12 @@ namespace Turn.Weapons
                 (2f / (numbers + 2f) + Kit.Value(BuildId.PokerJokerChance)) * Cfg.JokerChanceMultiplier));
             Random rng = Kit.Ctx.Random;
             if (rng.NextDouble() < jokerChance)
-                return new PlayingCard { Rank = rng.Next(2) == 0 ? PlayingCard.SmallJoker : PlayingCard.BigJoker, Suit = CardSuit.None };
+            {
+                int rank = rng.Next(2) == 0 ? PlayingCard.SmallJoker : PlayingCard.BigJoker;
+                if (rank == PlayingCard.SmallJoker) SmallJokersDrawn++;
+                else BigJokersDrawn++;
+                return new PlayingCard { Rank = rank, Suit = CardSuit.None };
+            }
             // 剩下的点数牌按 (点数, 花色) 从小到大排，前 RemovedCards 张被移除
             int g = RemovedCards + rng.Next(numbers);
             return new PlayingCard { Rank = g / 4 + 1, Suit = (CardSuit)(g % 4 + 1) };
@@ -354,6 +362,7 @@ namespace Turn.Weapons
 
         public override void OnUnequipped(bool byRoll)
         {
+            _hand.Clear(); // 任务换武器、普通切换及双主武器翻滚共用此清理入口。
             JokerBonus = 0f; // 大小王加成：切换主武器时强制清零
         }
     }

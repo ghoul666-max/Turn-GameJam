@@ -13,7 +13,7 @@ namespace Turn.Core
         public float SpawnDistance = 6f;
         public float SpawnClearance = 0.6f;
         public int SpawnAttempts = 32;
-        public float InteractRadius = 1f;
+        public float InteractRadius = 1.5f;   // 12/03：祭坛放大 1.5 倍，交互判定同步（原 1）
         public float ReverseDuration = 15f, RollOnlyDuration = 15f, AutoRollDuration = 20f, NoKillDuration = 20f;
         public float AutoRollInterval = 3.5f;
         public float CircleRadius = 5f, CircleSpeed = 1f, CircleWanderRadius = 6f;

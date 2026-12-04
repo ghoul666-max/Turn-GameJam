@@ -7,20 +7,27 @@ using Turn.Weapons;
 internal static class Program
 {
     private static int checks;
-    private static void Main()
+    private static void Main(string[] args)
     {
-        RecallSeedsDistinctTargets();
-        RecallWithoutTargetsScatters();
-        NormalKillDoesNotRecurseAndGroundSurvivesExit();
+        bool pokerOnly = Array.IndexOf(args, "--poker-only") >= 0;
+        if (!pokerOnly)
+        {
+            RecallSeedsDistinctTargets();
+            RecallWithoutTargetsScatters();
+            NormalKillDoesNotRecurseAndGroundSurvivesExit();
+        }
         BombChildrenOverlapOnce();
         RiftUsesEllipse();
         PokerConfigMultipliers();
-        Console.WriteLine($"Spear/Poker checks passed ({checks} assertions).");
+        PokerDrawCounters();
+        PokerExchangeClearsHand();
+        Console.WriteLine($"{(pokerOnly ? "Poker" : "Spear/Poker")} checks passed ({checks} assertions).");
     }
 
-    private static ITurnContext World(out TurnConfig config)
+    private static ITurnContext World(out TurnConfig config, bool dualMain = false)
     {
         config = new TurnConfig();
+        if (dualMain) config.Loadout.Scheme = LoadoutScheme.DualMain;
         config.Arsenal.FixedDamageMultiplier = 1f;
         config.Horde.BaseCount = config.Horde.CountPerWave = 0f;
         config.Horde.EliteFromWave = config.Horde.BossEveryWaves = 0;
@@ -132,6 +139,87 @@ internal static class Program
         poker.DebugAddCard(new PlayingCard { Rank = 4, Suit = CardSuit.Diamond });
         poker.Burst();
         Check(poker.Shield == 2, "shield multiplier halves four shield points");
+    }
+
+    private static void PokerDrawCounters()
+    {
+        var ctx = World(out var config);
+        config.Arsenal.Poker.JokerChanceMultiplier = 100f;
+        var poker = new PokerWeapon(new WeaponKit(ctx, config.Arsenal));
+        int small = 0, big = 0;
+        for (int i = 0; i < 500; i++)
+        {
+            PlayingCard c = poker.Draw();
+            if (c.Rank == PlayingCard.SmallJoker) small++;
+            if (c.Rank == PlayingCard.BigJoker) big++;
+        }
+        Check(small > 0 && big > 0, "counter fixture draws both jokers");
+        Check(poker.SmallJokersDrawn == small && poker.BigJokersDrawn == big, "each actual joker draw counted exactly once");
+        Check(Near(poker.JokerBonus, 0f), "drawing alone never grants the played-card bonus");
+
+        int extraSmall = 0, extraBig = 0, played = 0;
+        ctx.Events.Subscribe<CardPlayedEvent>(e =>
+        {
+            if (played++ == 0) return; // The injected first big joker is not an actual draw.
+            if (e.Card.Rank == PlayingCard.SmallJoker) extraSmall++;
+            if (e.Card.Rank == PlayingCard.BigJoker) extraBig++;
+        });
+        for (int i = 0; i < 20; i++)
+        {
+            played = 0;
+            poker.DebugAddCard(new PlayingCard { Rank = PlayingCard.BigJoker, Suit = CardSuit.None });
+            poker.Burst();
+        }
+        Check(extraSmall + extraBig > 0, "big joker fixture triggers extra joker draws");
+        Check(poker.SmallJokersDrawn == small + extraSmall && poker.BigJokersDrawn == big + extraBig,
+            "big joker extra draws counted once, injected cards excluded");
+        poker.OnUnequipped(false);
+        Check(poker.SmallJokersDrawn == small + extraSmall && poker.BigJokersDrawn == big + extraBig,
+            "per-run draw counts survive weapon exchange");
+        Check(Near(poker.JokerBonus, 0f), "unequip still clears gameplay joker bonus");
+        var fresh = new PokerWeapon(new WeaponKit(ctx, config.Arsenal));
+        Check(fresh.SmallJokersDrawn == 0 && fresh.BigJokersDrawn == 0, "new weapon instance starts at zero");
+    }
+
+    private static void PokerExchangeClearsHand()
+    {
+        var ctx = World(out var config, true);
+        ctx.Loadout.Equip(WeaponKind.Poker);
+        config.Arsenal.Poker.JokerChanceMultiplier = 100f;
+        int small = 0, big = 0;
+        for (int i = 0; i < 50; i++)
+        {
+            ctx.Weapons.Tick(2f);
+            PlayingCard card = ctx.Weapons.Hand[0];
+            if (card.Rank == PlayingCard.SmallJoker) small++;
+            if (card.Rank == PlayingCard.BigJoker) big++;
+        }
+        Check(ctx.Weapons.SmallJokersDrawn == small && ctx.Weapons.BigJokersDrawn == big,
+            "weapon-system HUD contract exposes current draw totals");
+        var run = ctx.Altars.CaptureRunState();
+        run.SeenKinds = new bool[7];
+        for (int i = 0; i < 7; i++) run.SeenKinds[i] = i != (int)AltarKind.WeaponExchange - 1;
+        run.SpawnClock = config.Altar.SpawnInterval;
+        ctx.Altars.RestoreRunState(run);
+        ctx.Altars.SetSpawnRegion(new Vec2(-10f, -10f), new Vec2(10f, 10f));
+        ctx.Altars.Tick(.01f);
+        var altar = ctx.Altars.Active[ctx.Altars.Active.Count - 1];
+        Check(altar.Kind == AltarKind.WeaponExchange, "actual weapon-exchange altar fixture");
+        ctx.Player.Teleport(altar.Position);
+        Check(ctx.Altars.TryInteract(altar.Id), "exchange task succeeds with a poker card overhead");
+        Check(ctx.Weapons.Current != WeaponKind.Poker && ctx.Weapons.Hand.Count == 0,
+            "exchange immediately hides hand from presentation");
+        Check(ctx.Weapons.SmallJokersDrawn == small && ctx.Weapons.BigJokersDrawn == big,
+            "exchange keeps per-run draw history");
+        ctx.Loadout.Equip(WeaponKind.Poker);
+        Check(ctx.Weapons.Hand.Count == 0, "returning to poker cannot resurrect the stale card");
+        ctx.Weapons.Tick(.01f);
+        Check(ctx.Weapons.Hand.Count == 1, "poker resumes drawing after re-equip");
+        ctx.Loadout.SwapMains();
+        Check(ctx.Weapons.Current != WeaponKind.Poker && ctx.Weapons.Hand.Count == 0,
+            "dual-main swap also clears hand");
+        ctx.Loadout.SwapMains();
+        Check(ctx.Weapons.Hand.Count == 0, "dual-main swap back cannot resurrect hand");
     }
 
     private static bool Near(float a, float b) => MathF.Abs(a - b) < .02f;

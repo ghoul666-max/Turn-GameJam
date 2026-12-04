@@ -7,6 +7,12 @@ namespace Turn.EditorTools
     public sealed class WorldArtImporter : AssetPostprocessor
     {
         private const string Prefix = "Assets/Turn/Art/Resources/";
+        private const string VolcanoGround = Prefix + "1世界/地图及其附带立体细节/地图.png";
+        private const int VolcanoSeamWidth = 8;
+        private static readonly Color32 VolcanoGroundColor = new Color32(200, 155, 216, 255); // #C89BD8
+
+        public override uint GetVersion() => 1;
+
         private static bool IsWorldArt(string path)
         {
             return path.StartsWith(Prefix + "1世界/", System.StringComparison.Ordinal) ||
@@ -32,6 +38,18 @@ namespace Turn.EditorTools
             settings.spritePivot = new Vector2(.5f, .5f);
             importer.SetTextureSettings(settings);
         }
+
+        private void OnPostprocessTexture(Texture2D texture)
+        {
+            if (assetPath != VolcanoGround) return;
+
+            // 右侧色带随地面平铺重复。只在导入时用原图底色盖住这 8 列。
+            int stripWidth = Mathf.Min(VolcanoSeamWidth, texture.width);
+            var strip = new Color32[stripWidth * texture.height];
+            System.Array.Fill(strip, VolcanoGroundColor);
+            texture.SetPixels32(texture.width - stripWidth, 0, stripWidth, texture.height, strip);
+        }
+
         [MenuItem("Turn/Art/Reimport World 1 and 2 PNGs")]
         public static void ReimportWorldArt()
         {
