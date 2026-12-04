@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 50fbae6eba4a51b43a7bb85e87c27134
+guid: 8ccdf1befbe045a4e8fda69404fec11e
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -2893356257376095924
-    second: rotter_death_01_0
+      213: 9047018074092124787
+    second: rotter_02_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: rotter_death_01_0
+      name: rotter_02_0
       rect:
         serializedVersion: 2
-        x: 11
+        x: 34
         y: 11
-        width: 489
-        height: 452
+        width: 443
+        height: 440
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: c41b17640dbb8d7d0800000000000000
-      internalID: -2893356257376095924
+      spriteID: 37abcc651077d8d70800000000000000
+      internalID: 9047018074092124787
       vertices: []
       indices: 
       edges: []

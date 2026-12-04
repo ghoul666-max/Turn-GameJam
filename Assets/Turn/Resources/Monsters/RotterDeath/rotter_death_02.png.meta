@@ -1,40 +1,10 @@
 fileFormatVersion: 2
-guid: 2198ea08497f4fb4190476eff1ce2cec
+guid: e613a4713b219df43a04083e711e1b2f
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 1504852259295220548
-    second: rotter_death_02_0
-  - first:
-      213: 5901959611769429558
-    second: rotter_death_02_1
-  - first:
-      213: 5263425674839628006
-    second: rotter_death_02_2
-  - first:
-      213: -6361161656718680317
-    second: rotter_death_02_3
-  - first:
-      213: 731053280373782053
-    second: rotter_death_02_4
-  - first:
-      213: 8344579910927149293
-    second: rotter_death_02_5
-  - first:
-      213: 1770071822488145939
-    second: rotter_death_02_6
-  - first:
-      213: 3139293540980968940
-    second: rotter_death_02_7
-  - first:
-      213: 261732422280975857
-    second: rotter_death_02_8
-  - first:
-      213: 6207420120408522519
-    second: rotter_death_02_9
-  - first:
-      213: 2323820337900662932
-    second: rotter_death_02_10
+      213: -883678971935409525
+    second: rotter_03_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -145,233 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: rotter_death_02_0
+      name: rotter_03_0
       rect:
         serializedVersion: 2
-        x: 57
-        y: 185
-        width: 73
-        height: 117
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 4435cb2282f42e410800000000000000
-      internalID: 1504852259295220548
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: rotter_death_02_1
-      rect:
-        serializedVersion: 2
-        x: 69
-        y: 267
-        width: 135
-        height: 128
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 63e183a3ff8f7e150800000000000000
-      internalID: 5901959611769429558
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: rotter_death_02_2
-      rect:
-        serializedVersion: 2
-        x: 196
-        y: 289
-        width: 34
-        height: 36
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 6e89c72b3c17b0940800000000000000
-      internalID: 5263425674839628006
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: rotter_death_02_3
-      rect:
-        serializedVersion: 2
-        x: 203
-        y: 207
-        width: 252
-        height: 204
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 30f92741d2d98b7a0800000000000000
-      internalID: -6361161656718680317
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: rotter_death_02_4
-      rect:
-        serializedVersion: 2
-        x: 166
-        y: 213
-        width: 56
-        height: 53
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 5263090d519352a00800000000000000
-      internalID: 731053280373782053
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: rotter_death_02_5
-      rect:
-        serializedVersion: 2
-        x: 63
-        y: 37
-        width: 144
-        height: 145
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: de86caea737edc370800000000000000
-      internalID: 8344579910927149293
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: rotter_death_02_6
-      rect:
-        serializedVersion: 2
-        x: 148
-        y: 169
-        width: 37
-        height: 37
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 310955eb1fe809810800000000000000
-      internalID: 1770071822488145939
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: rotter_death_02_7
-      rect:
-        serializedVersion: 2
-        x: 180
-        y: 134
-        width: 51
-        height: 50
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: ced49d3c7d2019b20800000000000000
-      internalID: 3139293540980968940
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: rotter_death_02_8
-      rect:
-        serializedVersion: 2
-        x: 264
-        y: 22
-        width: 177
-        height: 187
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 1f59248504cd1a300800000000000000
-      internalID: 261732422280975857
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: rotter_death_02_9
-      rect:
-        serializedVersion: 2
-        x: 243
-        y: 105
-        width: 26
-        height: 28
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 71fff8016bf252650800000000000000
-      internalID: 6207420120408522519
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: rotter_death_02_10
-      rect:
-        serializedVersion: 2
-        x: 195
+        x: 26
         y: 11
-        width: 97
-        height: 84
+        width: 460
+        height: 443
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -380,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 490b562094edf3020800000000000000
-      internalID: 2323820337900662932
+      spriteID: b8abe4e28aa8cb3f0800000000000000
+      internalID: -883678971935409525
       vertices: []
       indices: 
       edges: []
