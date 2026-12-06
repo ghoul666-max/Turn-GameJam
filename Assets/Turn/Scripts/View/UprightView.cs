@@ -114,6 +114,9 @@ namespace Turn.View
             _targetYaw = 0f;
         }
 
+        /// <summary>死亡动画锁定死亡时的纸片朝向；之后不再继续转到原目标。</summary>
+        public void FreezeFacing() { _targetYaw = _yaw; }
+
         /// <summary>
         /// 告诉纸片往哪个方向走（地面坐标，不必是单位向量）。水平分量 |x| &gt; 0.05 时决定朝右 / 朝左，否则沿用上次；
         /// 方向接近 0 时什么都不改。斜向时多转 TurnAngle：往右上走 → 0 − 30°，往左上走 → 180 + 30°。

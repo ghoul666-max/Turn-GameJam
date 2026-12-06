@@ -976,6 +976,8 @@ namespace Turn.View
         private void OnLaser(LaserFiredEvent evt)
         {
             Color c = new Color(1f, 0.15f, 0.15f, 1f);
+            if (evt.Yellow)
+                c = new Color(_ctx.Config.Horde.EliteLaserRed, _ctx.Config.Horde.EliteLaserGreen, _ctx.Config.Horde.EliteLaserBlue, 1f);
             LineRenderer line = NewLine("SniperLaser", Mathf.Max(0.08f, evt.Width * 2f), c, false);
             if (ThreatView.Current.keepColorInSubspace) SubspaceView.KeepColor(line.gameObject, false); // 12/01：怪物弹幕在亚空间里不褪色（程序A）
             line.positionCount = 2;

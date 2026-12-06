@@ -81,6 +81,7 @@ namespace Turn.View
             }
             else Debug.LogError("[Turn] GameManager 没有引用 UpgradeManager。");
 
+            c.Horde.UpgradeEnemySetup();
             return c;
         }
 

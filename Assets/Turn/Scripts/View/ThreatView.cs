@@ -309,11 +309,11 @@ namespace Turn.View
             {
                 MonsterEntity m = list[i];
                 if (!m.Alive || m.AiPhase != 1) continue;
-                bool sniper = m.Kind == MonsterKind.Sniper && s.laserTelegraph;
-                bool charger = m.Kind == MonsterKind.Charger && s.chargeTelegraph;
+                bool sniper = m.UsesLaser && s.laserTelegraph;
+                bool charger = m.UsesCharge && s.chargeTelegraph;
                 if (!sniper && !charger) continue;
 
-                float windup = KindWindup(horde, m.Kind);
+                float windup = KindWindup(horde, sniper ? MonsterKind.Sniper : MonsterKind.Charger);
                 float progress = windup > 0f ? 1f - Mathf.Clamp01(m.AiTimer / windup) : 1f;
                 Vector2 dir = ViewMath.ToVector2(m.AttackDirection);
                 if (dir.sqrMagnitude < 1e-4f) continue;

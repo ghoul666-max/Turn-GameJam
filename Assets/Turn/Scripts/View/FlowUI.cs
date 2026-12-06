@@ -1,4 +1,5 @@
 using System;
+using Turn.Core;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
@@ -13,7 +14,7 @@ namespace Turn.View
     ///   · 出战选择页：主武器 → 副武器，每一页由 GameManager 用 ShowSelectPage 填（左列表 + 右详情卡）；
     ///     按数字直接选，或 ↑↓（←→ 也行）切换 + Space / Enter 确认，点一行 = 高亮、再点一次或点「选这把」= 确认，Esc 返回上一步；
     ///     结算界面的「换武器重开」也会打开它（不经过封面）；
-    ///   · 暂停（Esc / P）：继续 / 音量设置（V）/ 窗口设置（O）/ 重打本关（R）/ 回到标题（T）；左侧血量下方显示「已选强化」卡牌列表（可滚动，GameManager 填）；
+    ///   · 暂停（Esc / P）：继续 / 查看强化（B）/ 音量设置（V）/ 窗口设置（O）/ 重打本关（R）/ 回到标题（T）；强化子页用既有卡框展示当前等级与效果；
     ///   · 音量设置（标题页、暂停菜单都能打开）：总音量 / 音乐 / 音效三条滑条 + 静音 + 恢复默认，
     ///     鼠标拖动，或 ↑↓ 选一行、←→ 每次 ±5%，Esc 返回；设置存在 PlayerPrefs（TurnVolume），立即生效；
     ///   · 窗口设置（O，标题页、暂停菜单都能打开，11/27）：窗口化 / 全屏 / 无边框窗口三选一，点选或 ↑↓ + Space / Enter，Esc 返回；
@@ -53,6 +54,22 @@ namespace Turn.View
         private Text _resultTitle;
         private Text _resultBody;
         private Text _resultPrimaryLabel;
+        private RectTransform _resultCard;
+        private GameObject _resultStats;
+        private GameObject _resultEquipment;
+        private readonly Text[] _resultValues = new Text[4];
+        private readonly Text[] _resultStatLabels = new Text[4];
+        private readonly Image[] _resultStatIcons = new Image[4];
+        private static readonly string[] ResultStatIconNames = { "time", "lv", "kill", "roll" };
+        private Text _resultLoadout;
+        private Image _resultWeapon;
+        private Text _resultNote;
+        private Text _resultHint;
+        private Text _resultStamp;
+        private Image _resultSeal;
+        private Image _resultSealIcon;
+        private const float ResultWidth = 1000f;
+        private const float ResultHeight = 660f;
         private bool _resultVictory;
         private Coroutine _opening;
 
@@ -111,17 +128,29 @@ namespace Turn.View
         /// <summary>退出确认框是否打开（打开时 GameManager 只把 Space / Enter / Esc 交给它）。</summary>
         public bool IsQuitOpen { get { return _quit != null && _quit.activeSelf; } }
 
-        // 暂停时的「已选强化」列表
+        // 暂停菜单的「已选强化」卡片查看页
         private RectTransform _buildContent;
         private Text _buildHeader;
         private ScrollRect _buildScroll;
+        private RectTransform _pauseCard;
+        private GameObject _buildPanel;
+        private RectTransform _buildCard;
+        private readonly System.Collections.Generic.List<BuildEntry> _buildEntries = new System.Collections.Generic.List<BuildEntry>();
+        private bool _buildDirty;
+        public bool IsBuildListOpen { get { return _buildPanel != null && _buildPanel.activeInHierarchy; } }
 
-        /// <summary>「已选强化」列表里的一项：Header = 分组标题（装备名）；否则是一张卡（Text 支持富文本）。</summary>
+        /// <summary>只读卡片快照：Header 时 Text 为分组标题；否则 Name / Description / Level 为当前已获得的效果。</summary>
         public struct BuildEntry
         {
             public string Text;
             public Color Color;
             public bool Header;
+            public BuildId Build;
+            public ChestCurse Curse;
+            public string Name;
+            public string Description;
+            public int Level;
+            public int MaxLevel;
         }
 
         /// <summary>拖动「总音量 / 音效」时的试听（GameManager 传 TurnAudio.PlayPreview）。</summary>
@@ -759,69 +788,212 @@ namespace Turn.View
         public void SetPause(bool open)
         {
             EnsureUI();
+            HideBuildList();
             _pause.SetActive(open);
+            if (open) FitPaperDialog(_pauseCard, _pause);
         }
 
-        /// <summary>重填暂停界面左侧的「已选强化」列表（打开暂停前调用）。header = 列表标题。</summary>
+        /// <summary>缓存本次暂停的只读强化快照，打开查看页时再建立卡片。</summary>
         public void SetBuildList(string header, System.Collections.Generic.IList<BuildEntry> entries)
         {
             EnsureUI();
             if (_buildHeader != null) _buildHeader.text = header;
-            for (int i = _buildContent.childCount - 1; i >= 0; i--) Destroy(_buildContent.GetChild(i).gameObject);
-            if (entries != null)
+            _buildEntries.Clear();
+            if (entries != null) for (int i = 0; i < entries.Count; i++) _buildEntries.Add(entries[i]);
+            _buildDirty = true;
+            if (IsBuildListOpen) RebuildOwnedCards();
+        }
+
+        public void ShowBuildList()
+        {
+            EnsureUI();
+            if (!_pause.activeSelf) return;
+            _buildPanel.SetActive(true);
+            if (_buildDirty) RebuildOwnedCards();
+            FitPaperDialog(_buildCard, _buildPanel);
+            Canvas.ForceUpdateCanvases();
+            _buildScroll.verticalNormalizedPosition = 1f;
+        }
+
+        public void HideBuildList()
+        {
+            if (_buildPanel != null) _buildPanel.SetActive(false);
+        }
+
+        public void ScrollBuildList(int step)
+        {
+            if (!IsBuildListOpen || step == 0) return;
+            _buildScroll.verticalNormalizedPosition = Mathf.Clamp01(_buildScroll.verticalNormalizedPosition - step * .16f);
+        }
+
+        private void RebuildOwnedCards()
+        {
+            for (int i = _buildContent.childCount - 1; i >= 0; i--)
             {
-                for (int i = 0; i < entries.Count; i++)
-                {
-                    BuildEntry e = entries[i];
-                    if (e.Header) MakeBuildHeader(e);
-                    else MakeBuildCard(e);
-                }
+                Transform child = _buildContent.GetChild(i);
+                child.gameObject.SetActive(false);
+                child.SetParent(null, false);
+                if (Application.isPlaying) Destroy(child.gameObject);
+                else DestroyImmediate(child.gameObject);
             }
-            if (_buildScroll != null) _buildScroll.verticalNormalizedPosition = 1f;
+            float y = 12f;
+            int column = 0;
+            bool any = false;
+            for (int i = 0; i < _buildEntries.Count; i++)
+            {
+                BuildEntry e = _buildEntries[i];
+                if (e.Header)
+                {
+                    if (column > 0) { y += 544f; column = 0; }
+                    PaperUI.Txt(_buildContent, "分组", e.Text, 25, Color.Lerp(e.Color, PaperUI.Ink, .5f), false,
+                        TextAnchor.MiddleLeft, 18f, y, 1100f, 40f);
+                    y += 54f;
+                    continue;
+                }
+                if (e.Level <= 0) continue;
+                any = true;
+                MakeOwnedCard(e, 16f + column * 384f, y);
+                column++;
+                if (column == 3) { column = 0; y += 544f; }
+            }
+            if (column > 0) y += 544f;
+            if (!any)
+            {
+                RectTransform empty = PaperUI.Card(_buildContent, "暂无强化", 76f, 90f, 1000f, 300f,
+                    PaperUI.Paper2, PaperUI.Track, false);
+                PaperUI.Icon(empty, "卡片", PaperUI.UI("Card/frame_normal"), 500f, 76f, 100f);
+                PaperUI.Txt(empty, "标题", "还没有选择任何强化", 34, PaperUI.Ink, false,
+                    TextAnchor.MiddleCenter, 40f, 130f, 920f, 52f);
+                PaperUI.Para(empty, "提示", "升级三选一、开宝箱获得的强化都会记录在这里", 24, 18, PaperUI.Ink2,
+                    TextAnchor.MiddleCenter, 40f, 198f, 920f, 60f);
+                y = 460f;
+            }
+            _buildContent.sizeDelta = new Vector2(0f, y + 16f);
+            _buildDirty = false;
+            Canvas.ForceUpdateCanvases();
+            _buildScroll.verticalNormalizedPosition = 1f;
         }
 
-        private void MakeBuildHeader(BuildEntry e)
+        private void MakeOwnedCard(BuildEntry e, float x, float y)
         {
-            Text t = MakeText("Group", _buildContent, e.Text, 24, FontStyle.Bold);
-            t.alignment = TextAnchor.MiddleLeft;
-            t.color = Color.Lerp(e.Color, InkColor, 0.35f);
-            t.supportRichText = true;
-            var le = t.gameObject.AddComponent<LayoutElement>();
-            le.minHeight = 34f;
+            const float width = 392f, height = 576f;
+            RectTransform card = PaperUI.Node(e.Name, _buildContent);
+            PaperUI.Local(card, x, y, width, height);
+            card.localScale = Vector3.one * (352f / width);
+            bool curse = e.Curse != ChestCurse.None;
+            Sprite frame = PaperUI.UI(curse ? "Card/frame_curse" : "Card/frame_normal");
+            PaperUI.Img(card, "投影", frame, PaperUI.Alpha(PaperUI.Ink, .25f), 5f, 7f, width, height);
+            PaperUI.Img(card, "卡框", frame, Color.white, 0f, 0f, width, height);
+            // 已获得卡牌显示真实当前等级，避免借用升级箭头造成误读；数值不按美术的六级上限截断。
+            PaperUI.Txt(card, "当前等级", curse ? "× " + e.Level : "Lv " + e.Level + " / " + e.MaxLevel,
+                40, curse ? PaperUI.Red : PaperUI.Ink, true, TextAnchor.MiddleCenter, 24f, 40f, width - 48f, 64f);
+            PaperUI.Txt(card, "归属", curse ? "宝箱代价" : BuildIds.OwnerName(e.Build), 20,
+                curse ? PaperUI.Red : PaperUI.Ink2, false, TextAnchor.MiddleCenter, 24f, 138f, width - 48f, 30f);
+            PaperUI.Icon(card, "插图", PaperUpgradeUI.IllustrationFor(e.Build, e.Curse), width * .5f, 238f, 150f);
+            if (!curse) PaperUI.Icon(card, "效果", PaperUpgradeUI.EffectFor(e.Build), width * .5f + 62f, 288f, 58f);
+            PaperUI.Para(card, "名字", e.Name, 44, 26, curse ? PaperUI.Red : PaperUI.Ink,
+                TextAnchor.MiddleCenter, 16f, 320f, width - 32f, 58f);
+            PaperUI.Img(card, "说明底", PaperUI.Prim("card_fill"), PaperUI.Alpha(PaperUI.Paper, .9f),
+                40f, 386f, width - 80f, 144f, Image.Type.Sliced);
+            PaperUI.Para(card, "当前效果", e.Description, 22, 15, PaperUI.Ink,
+                TextAnchor.MiddleCenter, 54f, 394f, width - 108f, 128f);
         }
 
-        private void MakeBuildCard(BuildEntry e)
+        /// <summary>结算页只读的表现数据，由 GameManager 从当前系统状态汇总。</summary>
+        public struct ResultSummary
         {
-            Image card = MakeImage("Build", _buildContent, new Color(1f, 0.99f, 0.95f, 1f), false);
-            var layout = card.gameObject.AddComponent<VerticalLayoutGroup>();
-            layout.padding = new RectOffset(18, 10, 7, 7);
-            layout.childControlWidth = true;
-            layout.childControlHeight = true;
-            layout.childForceExpandWidth = true;
-            layout.childForceExpandHeight = false;
-
-            Image stripe = MakeImage("Stripe", card.rectTransform, e.Color, false);
-            stripe.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-            stripe.rectTransform.anchorMin = Vector2.zero;
-            stripe.rectTransform.anchorMax = new Vector2(0f, 1f);
-            stripe.rectTransform.pivot = new Vector2(0f, 0.5f);
-            stripe.rectTransform.sizeDelta = new Vector2(7f, 0f);
-            stripe.rectTransform.anchoredPosition = Vector2.zero;
-
-            Text t = MakeText("Text", card.rectTransform, e.Text, 22, FontStyle.Normal);
-            t.alignment = TextAnchor.UpperLeft;
-            t.supportRichText = true;
-            t.lineSpacing = 1.05f;
+            public string Context;
+            public string Loadout;
+            public WeaponKind Weapon;
+            public float Seconds;
+            public int Level;
+            public int Kills;
+            public int Rolls;
         }
 
+        // 保留文字入口，未提供结构化战绩的调用仍能完整显示正文。
         public void ShowResult(bool victory, string title, string body)
         {
             EnsureUI();
+            SetResultHeader(victory, title);
+            _resultBody.text = body;
+            PaperUI.Local(_resultBody.rectTransform, 56f, 196f, 888f, 292f);
+            _resultBody.alignment = TextAnchor.MiddleCenter;
+            _resultStats.SetActive(false);
+            _resultEquipment.SetActive(false);
+            _resultNote.text = "";
+            _result.SetActive(true);
+            FitResultCard();
+        }
+
+        public void ShowResult(bool victory, string title, ResultSummary summary)
+        {
+            EnsureUI();
+            SetResultHeader(victory, title);
+            _resultBody.text = summary.Context;
+            PaperUI.Local(_resultBody.rectTransform, 180f, 130f, 764f, 46f);
+            _resultBody.alignment = TextAnchor.MiddleLeft;
+            _resultStats.SetActive(true);
+            _resultEquipment.SetActive(true);
+            int seconds = Mathf.Max(0, Mathf.FloorToInt(summary.Seconds));
+            _resultValues[0].text = (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00");
+            _resultValues[1].text = summary.Level.ToString();
+            _resultValues[2].text = summary.Kills.ToString();
+            _resultValues[3].text = summary.Rolls.ToString();
+            _resultStatLabels[0].text = victory ? "通关用时" : "存活时间";
+            _resultStatLabels[1].text = victory ? "最终等级" : "等级";
+            _resultLoadout.text = summary.Loadout;
+            Sprite weapon = summary.Weapon == WeaponKind.WaterGun
+                ? PaperHud.IconSprite(HudPrefs.Icons, "gun") : PaperUI.UI("Weapons/" + summary.Weapon);
+            _resultWeapon.sprite = weapon;
+            _resultWeapon.enabled = weapon != null;
+            _resultNote.text = victory ? credits : "";
+            _result.SetActive(true);
+            FitResultCard();
+        }
+
+        private void SetResultHeader(bool victory, string title)
+        {
             _resultVictory = victory;
             _resultTitle.text = title;
-            _resultBody.text = body;
-            _resultPrimaryLabel.text = victory ? "从第一关开始（R）" : "再来一局（R）";
-            _result.SetActive(true);
+            _resultPrimaryLabel.text = victory ? "从第一关开始" : "再来一局";
+            _resultStamp.text = victory ? "通关纪念" : "本局结算";
+            _resultSeal.color = victory ? PaperUI.Gold : PaperUI.RedLight;
+            _resultSealIcon.sprite = PaperHud.IconSprite(HudPrefs.Icons, victory ? "lv" : "hp");
+            _resultSealIcon.enabled = _resultSealIcon.sprite != null;
+            for (int i = 0; i < _resultStatIcons.Length; i++)
+            {
+                Image icon = _resultStatIcons[i];
+                icon.sprite = PaperHud.IconSprite(HudPrefs.Icons, ResultStatIconNames[i]);
+                icon.enabled = icon.sprite != null;
+                icon.color = i == 3 ? PaperUI.Purple : Color.white;
+                PaperUI.Local(_resultStatLabels[i].rectTransform, icon.enabled ? 58f : 12f, 15f, icon.enabled ? 140f : 186f, 32f);
+                _resultStatLabels[i].alignment = icon.enabled ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter;
+            }
+            _resultHint.text = victory ? "也可按 Enter 从第一关开始" : "也可按 Enter 再来一局";
+        }
+
+        private void LateUpdate()
+        {
+            if (_result != null && _result.activeSelf) FitResultCard();
+            if (_pause != null && _pause.activeSelf) FitPaperDialog(_pauseCard, _pause);
+            if (IsBuildListOpen) FitPaperDialog(_buildCard, _buildPanel);
+        }
+
+        private static void FitPaperDialog(RectTransform card, GameObject overlay)
+        {
+            if (card == null) return;
+            Rect viewport = ((RectTransform)overlay.transform).rect;
+            float scale = Mathf.Min(1f, Mathf.Min((viewport.width - 64f) / card.sizeDelta.x, (viewport.height - 64f) / card.sizeDelta.y));
+            card.localScale = Vector3.one * Mathf.Max(.01f, scale);
+        }
+
+        private void FitResultCard()
+        {
+            if (_resultCard == null) return;
+            Rect viewport = ((RectTransform)_result.transform).rect;
+            float scale = Mathf.Min(1f, (viewport.width - 64f) / ResultWidth, (viewport.height - 64f) / ResultHeight);
+            _resultCard.localScale = Vector3.one * Mathf.Max(.01f, scale);
         }
 
         public void HideResult()
@@ -1235,80 +1407,168 @@ namespace Turn.View
 
         private void BuildPause(Transform parent)
         {
-            RectTransform card = BuildCard(parent, "Pause", out _pause);
-            Text title = MakeText("Title", card, "暂停", 64, FontStyle.Bold);
-            Stretch(title.rectTransform, new Vector2(0f, 0.72f), new Vector2(1f, 0.95f), Vector2.zero);
-            MakeButton("Resume", card, "继续（Esc）", new Vector2(0.5f, 0.6f), new Vector2(420f, 70f), () => Call(_onResume));
-            MakeButton("Volume", card, "音量设置（V）", new Vector2(0.2f, 0.445f), new Vector2(250f, 70f), ShowVolume);
-            MakeButton("Display", card, "窗口设置（O）", new Vector2(0.5f, 0.445f), new Vector2(250f, 70f), ShowDisplay);
-            MakeButton("Hud", card, "界面设置（H）", new Vector2(0.8f, 0.445f), new Vector2(250f, 70f), ShowHudSettings);
-            MakeButton("Restart", card, "重打本关（R）", new Vector2(0.5f, 0.29f), new Vector2(420f, 70f), () => Call(_onRestartLevel));
-            MakeButton("Title", card, "回到标题（T）", new Vector2(0.5f, 0.135f), new Vector2(420f, 70f), () => Call(_onTitle));
+            _pauseCard = PaperDialog(parent, "Pause", 1000f, 660f, out _pause);
+            RectTransform card = _pauseCard;
+            PaperUI.Circle(card, "暂停圆章", 106f, 104f, 112f, PaperUI.PurpleLight, PaperUI.Ink);
+            PaperUI.Img(card, "暂停符号左", PaperUI.Prim("pill_fill"), PaperUI.Purple, 84f, 77f, 16f, 54f);
+            PaperUI.Img(card, "暂停符号右", PaperUI.Prim("pill_fill"), PaperUI.Purple, 112f, 77f, 16f, 54f);
+            PaperUI.Txt(card, "标签", "歇一会儿", 18, PaperUI.Ink2, false, TextAnchor.MiddleLeft, 182f, 31f, 740f, 28f);
+            PaperUI.Txt(card, "Title", "暂停", 64, PaperUI.Ink, false, TextAnchor.MiddleLeft, 176f, 58f, 768f, 76f);
+            PaperUI.Para(card, "说明", "查看本局强化，或调整设置后继续", 25, 18, PaperUI.Ink2,
+                TextAnchor.MiddleLeft, 180f, 130f, 764f, 46f);
+            PaperUI.Img(card, "分隔线", PaperUI.Prim("pill_fill"), PaperUI.Track, 56f, 195f, 888f, 3f);
+            PauseButton(card, "Resume", "继续游戏", "Esc", 56f, 222f, 888f, 82f, PaperUI.Gold, () => Call(_onResume));
+            PauseButton(card, "Builds", "查看强化", "B", 56f, 332f, 280f, 82f, PaperUI.PurpleLight, ShowBuildList);
+            PauseButton(card, "Volume", "音量设置", "V", 360f, 332f, 280f, 82f, PaperUI.Paper2, ShowVolume);
+            PauseButton(card, "Display", "窗口设置", "O", 664f, 332f, 280f, 82f, PaperUI.Paper2, ShowDisplay);
+            PauseButton(card, "Hud", "界面设置", "H", 56f, 440f, 280f, 82f, PaperUI.Paper2, ShowHudSettings);
+            PauseButton(card, "Restart", "重打本关", "R", 360f, 440f, 280f, 82f, PaperUI.Paper2, () => Call(_onRestartLevel));
+            PauseButton(card, "Title", "回到标题", "T", 664f, 440f, 280f, 82f, PaperUI.Paper2, () => Call(_onTitle));
+            PaperUI.HintRow(card, "快捷键提示", 500f, 568f, 44f, 20,
+                new[] { "[Esc]", " / ", "[P]", " 继续游戏 · ", "[B]", " 查看强化" }, false);
             BuildBuildList(_pause.transform);
             _pause.SetActive(false);
         }
 
+        private static RectTransform PaperDialog(Transform parent, string name, float width, float height, out GameObject root)
+        {
+            Image dim = MakeImage(name, parent, PaperUI.Alpha(PaperUI.Ink, .72f), true);
+            Stretch(dim.rectTransform, Vector2.zero, Vector2.one, Vector2.zero);
+            root = dim.gameObject;
+            RectTransform card = PaperUI.Card(dim.transform, "纸片", 0f, 0f, width, height, PaperUI.Paper, PaperUI.Ink, true);
+            card.anchorMin = card.anchorMax = card.pivot = new Vector2(.5f, .5f);
+            card.anchoredPosition = Vector2.zero;
+            card.Find("纸面").GetComponent<Image>().raycastTarget = true;
+            return card;
+        }
+
+        private static void PauseButton(Transform parent, string name, string label, string key, float x, float y,
+            float width, float height, Color fill, Action action)
+        {
+            Image paper, line;
+            RectTransform card = PaperUI.Card(parent, name, x, y, width, height, fill, PaperUI.Ink, true, out paper, out line);
+            PaperUI.Click(paper, action);
+            float keyWidth = key.Length > 1 ? 56f : 34f;
+            PaperUI.Para(card, "Label", label, width > 500f ? 36 : 29, 22, PaperUI.Ink,
+                TextAnchor.MiddleCenter, 14f, 8f, width - keyWidth - 50f, height - 16f);
+            PaperUI.Keycap(card, key, width - keyWidth - 16f, (height - 34f) * .5f, 34f, true, keyWidth);
+        }
+
         private void BuildResult(Transform parent)
         {
-            RectTransform card = BuildCard(parent, "Result", out _result);
-            _resultTitle = MakeText("Title", card, "", 64, FontStyle.Bold);
-            Stretch(_resultTitle.rectTransform, new Vector2(0f, 0.74f), new Vector2(1f, 0.95f), Vector2.zero);
-            _resultBody = MakeText("Body", card, "", 32, FontStyle.Normal);
-            Stretch(_resultBody.rectTransform, new Vector2(0.06f, 0.36f), new Vector2(0.94f, 0.74f), Vector2.zero);
-            Button primary = MakeButton("Primary", card, "", new Vector2(0.19f, 0.16f), new Vector2(260f, 76f), OnResultPrimary);
-            _resultPrimaryLabel = primary.GetComponentInChildren<Text>();
-            MakeButton("SwitchWeapon", card, "换武器重开（W）", new Vector2(0.5f, 0.16f), new Vector2(260f, 76f), OpenSelectFromResult);
-            MakeButton("Title", card, "回到标题（T）", new Vector2(0.81f, 0.16f), new Vector2(260f, 76f), () => Call(_onTitle));
+            Image dim = MakeImage("Result", parent, PaperUI.Alpha(PaperUI.Ink, .72f), true);
+            Stretch(dim.rectTransform, Vector2.zero, Vector2.one, Vector2.zero);
+            _result = dim.gameObject;
+            RectTransform card = PaperUI.Card(dim.transform, "结算纸片", 0f, 0f, ResultWidth, ResultHeight,
+                PaperUI.Paper, PaperUI.Ink, true);
+            card.anchorMin = card.anchorMax = card.pivot = new Vector2(.5f, .5f);
+            card.anchoredPosition = Vector2.zero;
+            _resultCard = card;
+            // 纸面挡住点击，其余装饰不拦截三个按钮。
+            card.Find("纸面").GetComponent<Image>().raycastTarget = true;
+
+            RectTransform seal = PaperUI.Circle(card, "结算圆章", 106f, 104f, 112f, PaperUI.RedLight, PaperUI.Ink);
+            _resultSeal = seal.Find("底").GetComponent<Image>();
+            PaperUI.Img(seal, "虚线", PaperUI.Prim("circle_dash"), PaperUI.Ink2, 10f, 10f, 92f, 92f);
+            _resultSealIcon = PaperUI.Icon(seal, "状态图标", null, 56f, 56f, 68f);
+            _resultStamp = PaperUI.Txt(card, "结算标签", "本局结算", 18, PaperUI.Ink2, false,
+                TextAnchor.MiddleLeft, 182f, 31f, 740f, 28f);
+            _resultTitle = PaperUI.Para(card, "Title", "", 64, 36, PaperUI.Ink,
+                TextAnchor.MiddleLeft, 176f, 58f, 768f, 76f);
+            _resultBody = PaperUI.Para(card, "Body", "", 25, 18, PaperUI.Ink2,
+                TextAnchor.MiddleLeft, 180f, 130f, 764f, 46f);
+            PaperUI.Img(card, "分隔线", PaperUI.Prim("pill_fill"), PaperUI.Track, 56f, 195f, 888f, 3f);
+
+            RectTransform stats = PaperUI.Node("本局战绩", card);
+            PaperUI.Local(stats, 0f, 0f, ResultWidth, ResultHeight);
+            _resultStats = stats.gameObject;
+            string[] labels = { "存活时间", "等级", "击杀", "翻滚次数" };
+            for (int i = 0; i < labels.Length; i++)
+            {
+                RectTransform tile = PaperUI.Card(stats, labels[i], 56f + i * 226f, 228f, 210f, 142f,
+                    PaperUI.Paper2, PaperUI.Alpha(PaperUI.Ink2, .65f), false);
+                _resultStatIcons[i] = PaperUI.Icon(tile, "图标", null, 34f, 31f, 30f);
+                _resultStatLabels[i] = PaperUI.Txt(tile, "标签", labels[i], 20, PaperUI.Ink2, false,
+                    TextAnchor.MiddleLeft, 58f, 15f, 140f, 32f);
+                _resultValues[i] = PaperUI.Txt(tile, "数值", "0", 50, i == 0 ? PaperUI.Purple : PaperUI.Ink, true,
+                    TextAnchor.MiddleCenter, 8f, 56f, 194f, 68f);
+                _resultValues[i].resizeTextForBestFit = true;
+                _resultValues[i].resizeTextMinSize = 26;
+                _resultValues[i].resizeTextMaxSize = 50;
+            }
+
+            RectTransform equipment = PaperUI.Card(card, "本局装备", 56f, 392f, 888f, 66f,
+                PaperUI.Paper2, PaperUI.Track, false);
+            _resultEquipment = equipment.gameObject;
+            _resultWeapon = PaperUI.Icon(equipment, "武器图标", null, 36f, 33f, 48f);
+            PaperUI.Txt(equipment, "装备标签", "本局装备", 19, PaperUI.Ink2, false,
+                TextAnchor.MiddleLeft, 74f, 15f, 112f, 36f);
+            _resultLoadout = PaperUI.Para(equipment, "装备名称", "", 26, 18, PaperUI.Ink,
+                TextAnchor.MiddleLeft, 204f, 12f, 660f, 42f);
+            _resultNote = PaperUI.Para(card, "署名", "", 16, 12, PaperUI.Ink2,
+                TextAnchor.MiddleCenter, 56f, 470f, 888f, 32f);
+            _resultNote.font = PaperUI.Num;
+
+            _resultPrimaryLabel = ResultButton(card, "Primary", "再来一局", "R", 56f, PaperUI.Gold, OnResultPrimary);
+            ResultButton(card, "SwitchWeapon", "换武器重开", "W", 356f, PaperUI.Paper2, OpenSelectFromResult);
+            ResultButton(card, "Title", "回到标题", "T", 656f, PaperUI.Paper2, () => Call(_onTitle));
+            _resultHint = PaperUI.Txt(card, "快捷键提示", "", 16, PaperUI.Ink2, false,
+                TextAnchor.MiddleCenter, 56f, 612f, 888f, 28f);
             _result.SetActive(false);
         }
 
-        /// <summary>暂停界面左侧、血量 / 弹药行下方的「已选强化」面板：标题 + 可滚动的卡牌列表（鼠标滚轮滚动）。</summary>
+        private static Text ResultButton(Transform parent, string name, string label, string key, float x, Color fill, Action action)
+        {
+            Image paper, line;
+            RectTransform card = PaperUI.Card(parent, name, x, 520f, 288f, 78f, fill, PaperUI.Ink, true, out paper, out line);
+            PaperUI.Click(paper, action);
+            Text text = PaperUI.Para(card, "Label", label, 29, 22, PaperUI.Ink,
+                TextAnchor.MiddleCenter, 10f, 8f, 218f, 62f);
+            PaperUI.Keycap(card, key, 238f, 21f, 34f, true);
+            return text;
+        }
+
+        /// <summary>暂停菜单的独立强化查看页：复用升级卡框和插图，只显示已获得的实际等级。</summary>
         private void BuildBuildList(Transform parent)
         {
-            Image panel = MakeImage("Builds", parent, new Color(PaperColor.r, PaperColor.g, PaperColor.b, 0.96f), true);
-            Stretch(panel.rectTransform, new Vector2(0.022f, 0.06f), new Vector2(0.255f, 0.84f), Vector2.zero);
-
-            _buildHeader = MakeText("Header", panel.rectTransform, "已选强化", 30, FontStyle.Bold);
-            _buildHeader.alignment = TextAnchor.MiddleLeft;
-            _buildHeader.rectTransform.anchorMin = new Vector2(0f, 1f);
-            _buildHeader.rectTransform.anchorMax = new Vector2(1f, 1f);
-            _buildHeader.rectTransform.pivot = new Vector2(0.5f, 1f);
-            _buildHeader.rectTransform.offsetMin = new Vector2(20f, -58f);
-            _buildHeader.rectTransform.offsetMax = new Vector2(-16f, -8f);
-
-            var viewport = new GameObject("Viewport", typeof(RectTransform), typeof(RectMask2D));
-            viewport.transform.SetParent(panel.rectTransform, false);
-            var vp = (RectTransform)viewport.transform;
-            vp.anchorMin = Vector2.zero;
-            vp.anchorMax = Vector2.one;
-            vp.offsetMin = new Vector2(12f, 12f);
-            vp.offsetMax = new Vector2(-12f, -62f);
-
-            var content = new GameObject("Content", typeof(RectTransform));
-            content.transform.SetParent(vp, false);
-            _buildContent = (RectTransform)content.transform;
+            _buildCard = PaperDialog(parent, "Builds", 1280f, 880f, out _buildPanel);
+            _buildHeader = PaperUI.Txt(_buildCard, "Header", "已选强化", 38, PaperUI.Ink, false,
+                TextAnchor.MiddleLeft, 56f, 32f, 860f, 58f);
+            PaperUI.Txt(_buildCard, "浏览提示", "卡片显示当前等级与效果 · 滚轮 / 拖动 / 上下方向键翻阅", 22, PaperUI.Ink2, false,
+                TextAnchor.MiddleLeft, 56f, 96f, 1168f, 36f);
+            PauseButton(_buildCard, "Back", "返回暂停", "Esc", 968f, 36f, 256f, 60f, PaperUI.Paper2, HideBuildList);
+            Image viewport = PaperUI.Img(_buildCard, "Viewport", null, Color.clear, 56f, 152f, 1168f, 616f);
+            viewport.raycastTarget = true;
+            viewport.gameObject.AddComponent<RectMask2D>();
+            RectTransform vp = viewport.rectTransform;
+            _buildContent = PaperUI.Node("Content", vp);
             _buildContent.anchorMin = new Vector2(0f, 1f);
-            _buildContent.anchorMax = new Vector2(1f, 1f);
-            _buildContent.pivot = new Vector2(0.5f, 1f);
-            _buildContent.offsetMin = Vector2.zero;
-            _buildContent.offsetMax = Vector2.zero;
-            var list = content.AddComponent<VerticalLayoutGroup>();
-            list.spacing = 6f;
-            list.childControlWidth = true;
-            list.childControlHeight = true;
-            list.childForceExpandWidth = true;
-            list.childForceExpandHeight = false;
-            var fitter = content.AddComponent<ContentSizeFitter>();
-            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
-
-            _buildScroll = panel.gameObject.AddComponent<ScrollRect>();
+            _buildContent.anchorMax = Vector2.one;
+            _buildContent.pivot = new Vector2(0f, 1f);
+            _buildContent.sizeDelta = Vector2.zero;
+            _buildContent.anchoredPosition = Vector2.zero;
+            _buildScroll = viewport.gameObject.AddComponent<ScrollRect>();
             _buildScroll.viewport = vp;
             _buildScroll.content = _buildContent;
             _buildScroll.horizontal = false;
             _buildScroll.vertical = true;
             _buildScroll.movementType = ScrollRect.MovementType.Clamped;
-            _buildScroll.scrollSensitivity = 40f;
+            _buildScroll.scrollSensitivity = 70f;
+            Image track = PaperUI.Img(_buildCard, "滚动条", PaperUI.Prim("pill_fill"), PaperUI.Track, 1238f, 152f, 12f, 616f);
+            track.raycastTarget = true;
+            Image handle = PaperUI.Img(track.transform, "滑块", PaperUI.Prim("pill_fill"), PaperUI.Purple, 0f, 0f, 12f, 100f);
+            handle.raycastTarget = true;
+            Stretch(handle.rectTransform, Vector2.zero, Vector2.one, Vector2.zero);
+            Scrollbar scrollbar = track.gameObject.AddComponent<Scrollbar>();
+            scrollbar.handleRect = handle.rectTransform;
+            scrollbar.targetGraphic = handle;
+            scrollbar.direction = Scrollbar.Direction.BottomToTop;
+            _buildScroll.verticalScrollbar = scrollbar;
+            _buildScroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+            PaperUI.HintRow(_buildCard, "返回提示", 640f, 800f, 36f, 20,
+                new[] { "[B]", " / ", "[Esc]", " 返回暂停菜单" }, false);
+            _buildDirty = true;
+            _buildPanel.SetActive(false);
         }
 
         /// <summary>半透明遮罩 + 居中的纸片卡片。</summary>

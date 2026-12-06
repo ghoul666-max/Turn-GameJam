@@ -157,6 +157,7 @@ namespace Turn.View
                 d.mechanics = Copy(map.Environment.mechanics);
                 d.level = Copy(map.Level);
             }
+            d.horde.UpgradeEnemySetup();
             return d;
         }
 
@@ -180,7 +181,11 @@ namespace Turn.View
             if (battleVersion >= CombatVersion)
             {
                 if (arsenal != null) c.Arsenal = Copy(arsenal).Normalize();
-                if (horde != null) c.Horde = Copy(horde);
+                if (horde != null)
+                {
+                    c.Horde = Copy(horde);
+                    c.Horde.UpgradeEnemySetup();
+                }
                 if (builds != null) c.Builds = Copy(builds);
             }
             if (monster != null) c.Monster = monster.ToConfig();

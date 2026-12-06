@@ -250,7 +250,7 @@ namespace Turn.View
             string tag = curse ? "宝箱代价" : BuildIds.OwnerName(o.Build) + (isNew ? " · 新词条" : " · 强化");
             PaperUI.Txt(card, "标签", tag, 20, curse ? PaperUI.Red : PaperUI.Ink2, false, TextAnchor.MiddleCenter, 24f, 138f, w - 48f, 30f);
             PaperUI.Icon(card, "插图", IllustrationFor(o), cx, 238f, 150f);
-            if (!curse) PaperUI.Icon(card, "效果", PaperUI.UI("Effects/" + EffectKey(o.Build)), cx + 62f, 288f, 58f);
+            if (!curse) PaperUI.Icon(card, "效果", EffectFor(o.Build), cx + 62f, 288f, 58f);
             PaperUI.Txt(card, "名字", o.Name, 44, curse ? PaperUI.Red : PaperUI.Ink, false, TextAnchor.MiddleCenter, 0f, 320f, w, 58f);
             PaperUI.Img(card, "说明底", PaperUI.Prim("card_fill"), PaperUI.Alpha(PaperUI.Paper, 0.82f), 40f, 386f, w - 80f, 144f, Image.Type.Sliced);
             PaperUI.Para(card, "说明", o.Description, 22, 15, PaperUI.Ink, TextAnchor.MiddleCenter, 54f, 394f, w - 108f, 128f);
@@ -285,15 +285,23 @@ namespace Turn.View
 
         private Sprite IllustrationFor(UpgradeOption o)
         {
-            switch (o.Curse)
+            return IllustrationFor(o.Build, o.Curse);
+        }
+
+        /// <summary>升级选择与已获强化查看页共用同一套既有插图。</summary>
+        public static Sprite IllustrationFor(BuildId build, ChestCurse curse)
+        {
+            switch (curse)
             {
                 case ChestCurse.Frail: return PaperUI.UI("Curses/Frail");
                 case ChestCurse.Fury: return PaperUI.UI("Curses/Fury");
                 case ChestCurse.Haste: return PaperUI.UI("Curses/Haste");
             }
-            if (BuildIds.IsSub(o.Build)) return PaperUI.UI("Subs/" + BuildIds.SubOf(o.Build));
-            return PaperUI.UI("Weapons/" + BuildIds.WeaponOf(o.Build));
+            if (BuildIds.IsSub(build)) return PaperUI.UI("Subs/" + BuildIds.SubOf(build));
+            return PaperUI.UI("Weapons/" + BuildIds.WeaponOf(build));
         }
+
+        public static Sprite EffectFor(BuildId build) { return PaperUI.UI("Effects/" + EffectKey(build)); }
 
         /// <summary>按词条编号的名字猜效果类型，配一个小徽章（弹药 / 攻速 / 伤害 / 暴击 / 眩晕 / 减速 / 吸血 / 加速 / 范围 / 穿透 / 冲击环 / 返还 / 多发）。</summary>
         private static string EffectKey(BuildId id)

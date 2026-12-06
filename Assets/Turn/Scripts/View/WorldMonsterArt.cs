@@ -1,84 +1,127 @@
+using System;
 using System.Collections.Generic;
 using Turn.Core;
 using UnityEngine;
 
 namespace Turn.View
 {
-    /// <summary>Two-world monster skins only. Rank, AI, collision and damage remain simulation-owned.</summary>
+    /// <summary>两世界素材与独立 Boss 映射；毒潭怪/激光怪固定世界 1 贴图。暴怒使用代码滤镜。</summary>
     public static class WorldMonsterArt
     {
-        private static readonly Dictionary<int, Sprite[]> Bodies = new Dictionary<int, Sprite[]>();
-        private static ITurnContext _bossContext;
-        private static int _bossFrame = -1;
-        private static bool _bossAlive;
+        public const string ResourceRoot = "TurnEnemies";
+
+        [Serializable]
+        public sealed class FrameInfo
+        {
+            public string name;
+            public float pixelsPerUnit;
+            public float pivotX, pivotY;
+        }
+
+        [Serializable]
+        public sealed class Manifest { public FrameInfo[] frames; }
+
+        private static readonly Dictionary<string, Sprite[]> Frames = new Dictionary<string, Sprite[]>();
+        private static readonly List<Sprite> RuntimeSprites = new List<Sprite>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetCache()
         {
-            Bodies.Clear();
-            _bossContext = null;
-            _bossFrame = -1;
-            _bossAlive = false;
+            for (int i = 0; i < RuntimeSprites.Count; i++)
+                if (RuntimeSprites[i] != null) UnityEngine.Object.Destroy(RuntimeSprites[i]);
+            RuntimeSprites.Clear();
+            Frames.Clear();
         }
 
         public static bool BossAlive(ITurnContext ctx)
         {
             if (ctx == null) return false;
-            if (ReferenceEquals(ctx, _bossContext) && _bossFrame == Time.frameCount) return _bossAlive;
-            _bossContext = ctx;
-            _bossFrame = Time.frameCount;
-            _bossAlive = false;
-            var monsters = ctx.Monsters.Active;
-            for (int i = 0; i < monsters.Count; i++)
-                if (monsters[i].Alive && monsters[i].Rank >= 2) { _bossAlive = true; break; }
-            return _bossAlive;
+            var list = ctx.Monsters.Active;
+            for (int i = 0; i < list.Count; i++)
+                if (list[i].Alive && list[i].Rank >= 2) return true;
+            return false;
         }
 
         public static string BodyPath(PlaneId plane, MonsterKind kind, int rank, bool bossAlive)
         {
-            if (plane != PlaneId.Volcano && plane != PlaneId.Ocean) return null;
-            string world = plane == PlaneId.Volcano ? "1世界/" : "2世界/";
-            if (rank >= 2)
-                return world + (plane == PlaneId.Volcano && (kind == MonsterKind.Rotter || kind == MonsterKind.Sniper)
-                    ? "怪物系列2/BOSS2" : "怪物系列1/BOSS1");
+            return Folder(plane, kind, rank >= 2 ? 1 : 0);
+        }
+
+        private static string Folder(PlaneId plane, MonsterKind kind, int bossId)
+        {
+            if (bossId > 0) return ResourceRoot + "/Boss" + bossId;
+            // 普通和精英都使用同一来源；待机/移动与死亡序列一起固定，模拟位面仍正常切换。
+            if (kind == MonsterKind.Rotter || kind == MonsterKind.Sniper) plane = PlaneId.Volcano;
             if (plane == PlaneId.Volcano)
             {
-                if (kind == MonsterKind.Rotter && rank <= 0) return world + "怪物系列2/小毒谭";
-                if (kind == MonsterKind.Sniper && rank == 1) return world + "怪物系列2/中激光";
+                if (MonsterKinds.HordeIndex(kind) < 0) return null;
+                return ResourceRoot + "/World1/" + kind;
             }
-            bool ranged = kind == MonsterKind.Spore || kind == MonsterKind.Sniper;
-            string size = rank <= 0 ? "小" : ranged ? "中" : "大";
-            if (plane == PlaneId.Ocean && bossAlive)
-                size = size == "中" ? "中 （暴怒）" : size + "（暴怒）";
-            return world + "怪物系列1/" + size;
+            if (plane != PlaneId.Ocean) return null;
+            string group = kind == MonsterKind.Walker ? "SmallGorilla"
+                : kind == MonsterKind.Spore ? "MediumGorilla"
+                : kind == MonsterKind.Charger ? "LargeGorilla" : null;
+            return group != null ? ResourceRoot + "/World2/" + group : null;
         }
 
         public static Sprite[] BodyFrames(PlaneId plane, MonsterKind kind, int rank, bool bossAlive)
         {
-            if (plane != PlaneId.Volcano && plane != PlaneId.Ocean) return null;
-            int key = (((int)plane * 32 + (int)kind) * 3 + Mathf.Clamp(rank, 0, 2)) * 2 + (bossAlive ? 1 : 0);
-            Sprite[] frames;
-            if (Bodies.TryGetValue(key, out frames)) return frames;
-            string path = BodyPath(plane, kind, rank, bossAlive);
-            Sprite sprite = WorldArtResources.Load(path);
-            // A missing rage image falls back to the corresponding normal world image, never a blank body.
-            if (sprite == null && plane == PlaneId.Ocean && bossAlive && rank < 2)
-                sprite = WorldArtResources.Load(BodyPath(plane, kind, rank, false));
-            frames = sprite != null ? new[] { sprite } : null;
-            Bodies[key] = frames;
-            return frames;
+            return BodyFrames(plane, kind, rank, rank >= 2 ? 1 : 0);
         }
 
-        public static Sprite[] ChargeFrames(PlaneId plane, MonsterKind kind)
+        public static Sprite[] BodyFrames(PlaneId plane, MonsterKind kind, int rank, int bossId)
         {
-            return plane == PlaneId.Volcano && kind == MonsterKind.Charger
-                ? WorldArtResources.Sequence("1世界/小怪冲锋") : null;
+            return Slice(Folder(plane, kind, bossId > 0 ? bossId : rank >= 2 ? 1 : 0), 0, 1);
         }
 
         public static Sprite[] DeathFrames(PlaneId plane, MonsterKind kind)
         {
-            return plane == PlaneId.Volcano && kind == MonsterKind.Rotter
-                ? WorldArtResources.Sequence("1世界/毒谭爆炸") : null;
+            return DeathFrames(plane, kind, 0, 0);
+        }
+
+        public static Sprite[] DeathFrames(PlaneId plane, MonsterKind kind, int rank, int bossId)
+        {
+            return Slice(Folder(plane, kind, bossId > 0 ? bossId : rank >= 2 ? 1 : 0), 1, int.MaxValue);
+        }
+
+        public static Sprite[] ChargeFrames(PlaneId plane, MonsterKind kind) { return null; }
+
+        public static Sprite[] AttackFrames(PlaneId plane, MonsterKind kind, int rank, int phase)
+        {
+            if (plane != PlaneId.Volcano || kind != MonsterKind.Walker || rank != 1) return null;
+            string folder = ResourceRoot + "/World1/EliteWalkerCharge";
+            return phase == 1 ? Slice(folder, 1, 2) : phase == 2 ? Slice(folder, 3, 3) : null;
+        }
+
+        private static Sprite[] Slice(string folder, int start, int count)
+        {
+            if (folder == null) return null;
+            string key = folder + "#" + start + ":" + count;
+            Sprite[] cached;
+            if (Frames.TryGetValue(key, out cached)) return cached;
+            TextAsset text = Resources.Load<TextAsset>(folder + "/manifest");
+            Manifest manifest = text != null ? JsonUtility.FromJson<Manifest>(text.text) : null;
+            if (manifest == null || manifest.frames == null || manifest.frames.Length <= start) return null;
+            int length = Math.Min(count, manifest.frames.Length - start);
+            var frames = new Sprite[length];
+            for (int i = 0; i < length; i++)
+            {
+                FrameInfo info = manifest.frames[start + i];
+                string path = folder + "/" + info.name;
+                Sprite sprite = Resources.Load<Sprite>(path);
+                if (sprite == null)
+                {
+                    Texture2D texture = Resources.Load<Texture2D>(path);
+                    if (texture == null) return null;
+                    sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height),
+                        new Vector2(info.pivotX, info.pivotY), Mathf.Max(1f, info.pixelsPerUnit), 0, SpriteMeshType.FullRect);
+                    sprite.name = info.name;
+                    RuntimeSprites.Add(sprite);
+                }
+                frames[i] = sprite;
+            }
+            Frames[key] = frames;
+            return frames;
         }
     }
 }

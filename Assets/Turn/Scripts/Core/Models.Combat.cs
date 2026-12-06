@@ -617,11 +617,60 @@ namespace Turn.Core
         public int EliteFromWave = 2;
         public float EliteHp = 5f, EliteDamage = 1.5f, EliteScale = 1.5f;
         public int EliteXp = 5;
+        /// <summary>旧存档兼容字段；Boss 改为按 BossSpawnSeconds 生成，不再按波次生成。</summary>
         public int BossEveryWaves = 10;
-        public float BossHp = 25f, BossDamage = 2f, BossScale = 2.2f;
+        public float BossHp = 25f, BossDamage = 2f, BossScale = 5.5f;
         public float BossHpMultiplier = 2f;
         public float NormalChaseSpeedMultiplier = .85f;
         public int BossXp = 20;
+
+        // 12/05 已确认的敌人素材、精英能力与独立 Boss。开局配置只读。
+        public int EnemySetupVersion = 1;
+        public float EnemyDeathSeconds = 1f;
+        public float BossDeathSeconds = 3f;
+        /// <summary>精英最终显示大小相对同种普通怪的倍率；不影响碰撞。按 Walker..Sniper 排列。</summary>
+        public float[] EliteVisualScales = { 2f, 2f, 1.5f, 1.5f, 1.5f };
+        public float EliteChargeAnimationFps = 12f;
+        public int EliteSporeBulletCount = 3;
+        /// <summary>精英弹幕相邻两发夹角（度）；三发时为 -15、0、15。</summary>
+        public float EliteSporeSpreadAngle = 15f;
+        public float EliteLaserRed = 1f, EliteLaserGreen = 0.85f, EliteLaserBlue = 0.1f;
+        /// <summary>三只 Boss 的本局游戏时间出场点（秒）；负数禁用对应 Boss。</summary>
+        public float[] BossSpawnSeconds = { 180f, 300f, 480f };
+        public int BossBulletCount = 6;
+        public float BossBulletInterval = 3f;
+        /// <summary>3 号 Boss 存活时，所有非 Boss 的移动/冲锋速度倍率；不叠加。</summary>
+        public float RageSpeedMultiplier = 1.4f;
+        public float RageTintStrength = 0.3f;
+        public float RageTintRed = 1f, RageTintGreen = 0.08f, RageTintBlue = 0.08f;
+
+        /// <summary>开局/面板读入旧存档时只补齐本次新增分组，不覆盖原有战斗数值。</summary>
+        public void UpgradeEnemySetup()
+        {
+            if (EnemySetupVersion > 0 && BossSpawnSeconds != null && BossSpawnSeconds.Length == 3
+                && EliteVisualScales != null && EliteVisualScales.Length == MonsterKinds.HordeCount) return;
+            var defaults = new HordeConfig();
+            if (EnemySetupVersion <= 0)
+            {
+                EnemyDeathSeconds = defaults.EnemyDeathSeconds;
+                BossDeathSeconds = defaults.BossDeathSeconds;
+                EliteVisualScales = defaults.EliteVisualScales;
+                EliteChargeAnimationFps = defaults.EliteChargeAnimationFps;
+                EliteSporeBulletCount = defaults.EliteSporeBulletCount;
+                EliteSporeSpreadAngle = defaults.EliteSporeSpreadAngle;
+                EliteLaserRed = defaults.EliteLaserRed; EliteLaserGreen = defaults.EliteLaserGreen; EliteLaserBlue = defaults.EliteLaserBlue;
+                BossSpawnSeconds = defaults.BossSpawnSeconds;
+                BossBulletCount = defaults.BossBulletCount;
+                BossBulletInterval = defaults.BossBulletInterval;
+                RageSpeedMultiplier = defaults.RageSpeedMultiplier;
+                RageTintStrength = defaults.RageTintStrength;
+                RageTintRed = defaults.RageTintRed; RageTintGreen = defaults.RageTintGreen; RageTintBlue = defaults.RageTintBlue;
+                EnemySetupVersion = 1;
+            }
+            if (BossSpawnSeconds == null || BossSpawnSeconds.Length != 3) BossSpawnSeconds = defaults.BossSpawnSeconds;
+            if (EliteVisualScales == null || EliteVisualScales.Length != MonsterKinds.HordeCount)
+                EliteVisualScales = defaults.EliteVisualScales;
+        }
 
         // 12/01 敌弹视觉判定优化（预警 = 判定）
         /// <summary>敌方弹幕出生保护（秒）：这段时间内从小放大出现、不造成伤害，避免贴脸刷出。</summary>
@@ -1009,6 +1058,12 @@ namespace Turn.Core
         public float PinnedLeft;
         /// <summary>MonsterSystem 写（生成时）：0 普通 / 1 精英 / 2 Boss。精英与 Boss 死亡掉落宝箱。</summary>
         public int Rank;
+        /// <summary>MonsterSystem 写（生成时）：0 为常规怪；1 组合冲锋 Boss，2 激光留毒 Boss，3 暴怒光环 Boss。</summary>
+        public int BossId;
+        /// <summary>MonsterSystem 写：3 号 Boss 光环生效时的暴怒状态；仅非 Boss 使用。</summary>
+        public bool Enraged;
+        /// <summary>MonsterSystem 写：组合 Boss 的独立弹幕冷却；蓄力/冲锋期间到期只延后一轮。</summary>
+        public float SkillTimer;
         /// <summary>MonsterSystem 写（生成时）：碰撞半径（精英 / Boss 更大）。</summary>
         public float Radius = 0.4f;
         /// <summary>MonsterSystem 写（生成时）：伤害倍率（波次成长 × 精英 / Boss）。</summary>
@@ -1024,6 +1079,8 @@ namespace Turn.Core
         public float BurnTimer;
 
         public bool Burning { get { return BurnLeft > 0f && BurnDps > 0f; } }
+        public bool UsesCharge { get { return BossId == 1 || (BossId == 0 && (Kind == MonsterKind.Charger || (Rank == 1 && Kind == MonsterKind.Walker))); } }
+        public bool UsesLaser { get { return BossId == 2 || (BossId == 0 && Kind == MonsterKind.Sniper); } }
     }
 
     /// <summary>敌方弹幕表现类别；命中与伤害仍由 ProjectileSystem 统一结算。</summary>

@@ -71,9 +71,9 @@ namespace Turn.Core
     /// <summary>投石野人已经锁定落点；表现层只用它画阴影预警。（旧怪物，保留）</summary>
     public struct RockImpactWarnedEvent { public Vec2 Position; public PlaneId Plane; public float WarningSeconds; }
     /// <summary>狙击械已锁定激光方向；表现层显示红线预警。</summary>
-    public struct LaserAttackWarnedEvent { public Vec2 Origin; public Vec2 Direction; public PlaneId Plane; public float WarningSeconds; public float Range; }
+    public struct LaserAttackWarnedEvent { public int MonsterId; public Vec2 Origin; public Vec2 Direction; public PlaneId Plane; public float WarningSeconds; public float Range; }
     /// <summary>狙击械的激光已发射（立即结算）。</summary>
-    public struct LaserFiredEvent { public Vec2 Origin; public Vec2 Direction; public float Range; public float Width; public bool HitPlayer; }
+    public struct LaserFiredEvent { public int MonsterId; public bool Yellow; public Vec2 Origin; public Vec2 Direction; public float Range; public float Width; public bool HitPlayer; }
     /// <summary>维修机器人已命中玩家；由 A 侧玩家系统决定是否及如何应用位移。（旧怪物，保留）</summary>
     public struct RobotKnockbackHitEvent { public int MonsterId; public Vec2 Direction; public float Distance; public PlaneId Plane; }
 

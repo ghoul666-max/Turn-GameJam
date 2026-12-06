@@ -16,6 +16,7 @@ namespace Turn.Systems
         private float _timer;
         private float _fraction;
         private int _handledWave = 1;
+        private readonly bool[] _bossSpawned = new bool[3];
 
         public SpawnSystem(ITurnContext ctx, HordeConfig horde)
         {
@@ -34,6 +35,7 @@ namespace Turn.Systems
 
         public void Tick(float dt, float time)
         {
+            SpawnTimedBosses(time);
             int wave = Math.Max(1, _ctx.Session.Wave);
             while (_handledWave < wave)
             {
@@ -55,8 +57,23 @@ namespace Turn.Systems
         {
             if (_horde.EliteFromWave > 0 && wave >= _horde.EliteFromWave && !AtCapacity)
                 SpawnRandom(wave, 1, false);
-            if (_horde.BossEveryWaves > 0 && wave % _horde.BossEveryWaves == 0 && !AtCapacity)
-                SpawnRandom(wave, 2, false);
+        }
+
+        private void SpawnTimedBosses(float time)
+        {
+            float[] schedule = _horde.BossSpawnSeconds;
+            if (schedule == null) return;
+            for (int i = 0; i < _bossSpawned.Length && i < schedule.Length; i++)
+            {
+                if (_bossSpawned[i] || schedule[i] < 0f || time < schedule[i]) continue;
+                // 定时 Boss 出场不受普通怪存活上限阻挡；无安全刷新点则在后续模拟步重试。
+                float radius = MathF.Max(0.1f, _horde.Radius) * MathF.Max(1f, _horde.BossScale);
+                HordeKindConfig walker = _horde.Kinds[MonsterKinds.HordeIndex(MonsterKind.Walker)];
+                if (walker != null && walker.Scale > 0f) radius *= walker.Scale;
+                Vec2 position;
+                if (!TrySpawnPoint(out position, radius)) continue;
+                if (_ctx.Monsters.SpawnBoss(position, i + 1) != null) _bossSpawned[i] = true;
+            }
         }
 
         private bool SpawnRandom(int wave, int rank, bool penalty)

@@ -8,7 +8,7 @@ internal static class Program
     static ITurnContext World(Action<TurnConfig> edit=null)
     {
         var c=new TurnConfig();c.Bounds=new BoundsRect(new Vec2(10,-5),new Vec2(120,72));
-        c.Horde.BaseCount=0;c.Horde.CountPerWave=0;c.Horde.MaxAlive=10000;c.Horde.EliteFromWave=0;c.Horde.BossEveryWaves=0;
+        c.Horde.BaseCount=0;c.Horde.CountPerWave=0;c.Horde.MaxAlive=10000;c.Horde.EliteFromWave=0;c.Horde.BossEveryWaves=0;c.Horde.BossSpawnSeconds=new[]{-1f,-1f,-1f};
         c.Horde.SpawnAcrossMap=true;c.Horde.SpawnPointAttempts=48;c.Horde.MinPlayerDistance=5;c.Horde.EdgeInset=1;
         c.Level.WaveSeconds=1;c.Level.Endless=true;c.Altar.Enabled=false;c.Player.RegenAmount=0;
         edit?.Invoke(c);var x=TurnFactory.Create(c,2468);return x;
@@ -39,9 +39,9 @@ internal static class Program
         x=World(c=>{c.Horde.BaseCount=8;foreach(var list in c.Obstacles)list.Add(new ObstacleData{Shape=ObstacleShape.Box,Center=new Vec2(10,-5),HalfSize=new Vec2(100,100),Mask=ObstacleMask.Solid});});x.Session.Start();Check(x.Monsters.AliveCount==0&&x.Spawner.SpawnPenalty(3)==0,"fully obstructed map skips initial and penalty");
         x=World(c=>{c.Horde.SpawnAcrossMap=false;});sp=(SpawnSystem)x.Spawner;
         for(int i=0;i<80;i++){Check(sp.TrySpawnPoint(out Vec2 p,.5f),"legacy edge candidate found");var r=x.Bounds.Rect;Check(MathF.Abs(p.X-(r.Min.X+1))<.001f||MathF.Abs(p.X-(r.Max.X-1))<.001f||MathF.Abs(p.Y-(r.Min.Y+1))<.001f||MathF.Abs(p.Y-(r.Max.Y-1))<.001f,"legacy mode stays on inset perimeter");}
-        x=World(c=>{c.Horde.BaseCount=0;c.Horde.EliteFromWave=2;c.Horde.BossEveryWaves=2;c.Horde.EliteScale=3;c.Horde.BossScale=5;foreach(var k in c.Horde.Kinds){k.Scale=2;k.DebutWave=1;} });x.Session.Start();x.Session.Tick(1.01f);Check(x.Monsters.Active.Any(m=>m.Rank==1)&&x.Monsters.Active.Any(m=>m.Rank==2),"wave creates elite and boss");foreach(var m in x.Monsters.Active)Valid(x,m);
-        x=World(c=>{c.Horde.BaseCount=0;c.Horde.EliteFromWave=2;c.Horde.BossEveryWaves=2;c.Horde.SpawnPointAttempts=0;});x.Session.Start();x.Session.Tick(1.01f);Check(x.Monsters.AliveCount==0,"elite and boss skip without valid candidates");
-        x=World(c=>{c.Horde.BaseCount=0;c.Horde.EliteFromWave=2;c.Horde.BossEveryWaves=2;c.Horde.MaxAlive=1;});x.Session.Start();x.Session.Tick(1.01f);Check(x.Monsters.AliveCount==1,"elite and boss share alive cap");
+        x=World(c=>{c.Horde.BaseCount=0;c.Horde.EliteFromWave=2;c.Horde.BossEveryWaves=2;c.Horde.BossSpawnSeconds=new[]{1f,-1f,-1f};c.Horde.EliteScale=3;c.Horde.BossScale=5;foreach(var k in c.Horde.Kinds){k.Scale=2;k.DebutWave=1;} });x.Session.Start();x.Session.Tick(1.01f);Check(x.Monsters.Active.Any(m=>m.Rank==1)&&x.Monsters.Active.Any(m=>m.Rank==2),"wave creates elite and timed Boss");foreach(var m in x.Monsters.Active)Valid(x,m);
+        x=World(c=>{c.Horde.BaseCount=0;c.Horde.EliteFromWave=2;c.Horde.BossEveryWaves=2;c.Horde.BossSpawnSeconds=new[]{1f,-1f,-1f};c.Horde.SpawnPointAttempts=0;});x.Session.Start();x.Session.Tick(1.01f);Check(x.Monsters.AliveCount==0,"elite and boss skip without valid candidates");
+        x=World(c=>{c.Horde.BaseCount=0;c.Horde.EliteFromWave=2;c.Horde.BossEveryWaves=2;c.Horde.BossSpawnSeconds=new[]{1f,-1f,-1f};c.Horde.MaxAlive=1;});x.Session.Start();x.Session.Tick(1.01f);Check(x.Monsters.AliveCount==1,"timed Boss has its own slot while elite respects alive cap");
         x=World(c=>{c.Horde.BaseCount=0;c.Horde.CountPerWave=6;c.Horde.SpawnInterval=.1f;});x.Session.Start();x.Session.Tick(1.01f);Check(x.Monsters.AliveCount==6,"regular wave production uses candidates");foreach(var m in x.Monsters.Active)Valid(x,m);
         Console.WriteLine($"World spawn checks passed ({checks} assertions).");
     }

@@ -157,6 +157,20 @@ namespace Turn.View
             }
         }
 
+        /// <summary>B：暂停时查看已获得的强化卡片。</summary>
+        public static bool BuildsPressed
+        {
+            get
+            {
+#if ENABLE_INPUT_SYSTEM
+                UnityEngine.InputSystem.Keyboard kb = UnityEngine.InputSystem.Keyboard.current;
+                return kb != null && kb.bKey.wasPressedThisFrame;
+#else
+                return Input.GetKeyDown(KeyCode.B);
+#endif
+            }
+        }
+
         /// <summary>O：打开窗口设置（标题页 / 暂停菜单里，11/27）。</summary>
         public static bool DisplayPressed
         {

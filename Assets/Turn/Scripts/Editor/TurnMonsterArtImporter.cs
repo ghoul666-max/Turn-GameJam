@@ -1,3 +1,4 @@
+using System.IO;
 using UnityEditor;
 using UnityEngine;
 
@@ -12,10 +13,16 @@ namespace Turn.EditorTools
     public sealed class TurnMonsterArtImporter : AssetPostprocessor
     {
         public const string Folder = "Assets/Turn/Resources/Monsters";
+        public const string ConfirmedFolder = "Assets/Turn/Art/Enemies/Resources/TurnEnemies";
 
         private void OnPreprocessTexture()
         {
             string path = assetPath.Replace('\\', '/');
+            if (path.StartsWith(ConfirmedFolder + "/"))
+            {
+                ConfigureConfirmed(path, (TextureImporter)assetImporter);
+                return;
+            }
             if (!path.StartsWith(Folder + "/")) return;
             var importer = (TextureImporter)assetImporter;
             importer.textureType = TextureImporterType.Sprite;
@@ -27,6 +34,35 @@ namespace Turn.EditorTools
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.maxTextureSize = 512;
+        }
+
+        private static void ConfigureConfirmed(string path, TextureImporter importer)
+        {
+            string manifestPath = Path.Combine(Path.GetDirectoryName(path), "manifest.json");
+            if (!File.Exists(manifestPath)) return;
+            var manifest = JsonUtility.FromJson<Turn.View.WorldMonsterArt.Manifest>(File.ReadAllText(manifestPath));
+            if (manifest == null || manifest.frames == null) return;
+            string name = Path.GetFileNameWithoutExtension(path);
+            foreach (var frame in manifest.frames)
+            {
+                if (frame.name != name) continue;
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.spritePixelsPerUnit = frame.pixelsPerUnit;
+                importer.alphaIsTransparency = true;
+                importer.mipmapEnabled = true;
+                importer.filterMode = FilterMode.Trilinear;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.maxTextureSize = 2048;
+                var settings = new TextureImporterSettings();
+                importer.ReadTextureSettings(settings);
+                settings.spriteAlignment = (int)SpriteAlignment.Custom;
+                settings.spritePivot = new Vector2(frame.pivotX, frame.pivotY);
+                settings.spriteMeshType = SpriteMeshType.FullRect;
+                importer.SetTextureSettings(settings);
+                return;
+            }
         }
 
         [MenuItem("Turn/重新导入怪物贴图", false, 31)]

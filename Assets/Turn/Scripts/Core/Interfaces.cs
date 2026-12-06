@@ -278,11 +278,13 @@ namespace Turn.Core
         IReadOnlyList<PoisonPool> Pools { get; }
         /// <summary>按当前波次的刷新池随机一种已解锁的怪物生成（普通等级）。</summary>
         MonsterEntity Spawn(Vec2 position, bool penalty);
-        /// <summary>生成指定种类与等级（0 普通 / 1 精英 / 2 Boss）的怪物，数值按当前波次成长。</summary>
+        /// <summary>生成指定种类与等级，数值按当前波次成长。rank=2 保留兼容；定时独立 Boss 使用 SpawnBoss。</summary>
         MonsterEntity SpawnKind(Vec2 position, MonsterKind kind, int rank);
+        /// <summary>生成独立于位面切换的指定 Boss（1..3）；基础数值使用近战 Boss。</summary>
+        MonsterEntity SpawnBoss(Vec2 position, int bossId);
         /// <summary>标记死亡。只应由 CombatSystem 调用；实体在下一次 Tick 开头移出列表。毒腐体在这里留下毒潭。</summary>
         void Despawn(MonsterEntity monster);
-        /// <summary>翻滚切换位面后更新存活怪物的外观位面，并修正新地图遮挡重叠；不改变种类、等级、生命或AI。</summary>
+        /// <summary>翻滚后更新存活非 Boss 的外观位面及新地图碰撞；独立 Boss 保留位置/外观，其他状态均保留。</summary>
         void OnPlaneSwitched();
         /// <summary>施加 / 刷新灼烧。每秒伤害取较大值，持续时间重置。</summary>
         void ApplyBurn(MonsterEntity monster, float dps, float duration);
@@ -340,7 +342,7 @@ namespace Turn.Core
 
     /// <summary>
     /// 刷怪（新策划案）：从地图边缘随机位置刷新，数量随波次线性提升，新怪物类型按波次解锁；
-    /// 每波开始时刷精英（EliteFromWave 起）与 Boss（每 BossEveryWaves 波）。只通过 IMonsterSystem 生成。
+    /// 每波开始时刷精英（EliteFromWave 起）；独立 Boss 按 BossSpawnSeconds 各出场一次。只通过 IMonsterSystem 生成。
     /// </summary>
     public interface ISpawnSystem
     {

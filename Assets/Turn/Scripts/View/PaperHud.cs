@@ -157,6 +157,22 @@ namespace Turn.View
         private Sprite _wGunSprite;
         private Text _wChar;
         private Text _wName;
+        private GameObject _altarTaskRoot;
+        private Image _altarTaskFill;
+        private Text _altarTaskPercent;
+        private Text _altarTaskDescription;
+        private AltarView _altarView;
+        private AltarTrialState _altarTrial;
+        private float _altarTrialDuration;
+        private RectTransform _altarSubTag;
+        private Vector2 _altarSubBasePosition;
+        private float _altarSubLift;
+
+        /// <summary>供祭坛表现层判断是否已由纸片 HUD 承载任务状态；原版白模保留旧状态条。</summary>
+        public bool HasAltarTaskPanel
+        {
+            get { return isActiveAndEnabled && _altarTaskRoot != null && _root != null && _root.gameObject.activeInHierarchy; }
+        }
         private RectTransform _pipRoot;
         private readonly List<Image> _pipFills = new List<Image>();
         private readonly List<Image> _pipLines = new List<Image>();
@@ -231,6 +247,7 @@ namespace Turn.View
             Unbind();
             _ctx = ctx;
             _classic = classic;
+            _altarView = GetComponent<AltarView>();
             _player = player;
             _camera = cam;
             _lineMaterial = lineMaterial;
@@ -296,6 +313,9 @@ namespace Turn.View
             _lvNum = null; _xpBar = null; _xpNum = null;
             _time = null; _stage = null; _next = null; _nextRoot = null; _kills = null;
             _wFrame = null; _wIcon = null; _wChar = null; _wName = null; _pipRoot = null;
+            _altarTaskRoot = null; _altarTaskFill = null; _altarTaskPercent = null; _altarTaskDescription = null;
+            _altarTrial = null; _altarTrialDuration = 0f;
+            _altarSubTag = null;
             _pipFills.Clear(); _pipLines.Clear(); _pipCells = -1;
             _ammo = null; _markRoot = null; _markIcon = null; _markText = null; _emptyStamp = null;
             _subRoot = null; _subName = null; _subIcon = null; _subNameRt = null;
@@ -379,12 +399,55 @@ namespace Turn.View
             RectTransform g = Group("主武器", x, y, 430f, 140f, 0f, 0f);
             Image line;
             Card(g, "底卡", 0f, 0f, 430f, 140f, Paper, true, out line);
+            AltarTaskCard(g, 26);
             WeaponFrame(g, 16f, 16f, 108f, 96f, 52);
             _wName = Txt(g, "武器名", "", 26, Ink, false, TextAnchor.MiddleLeft, 142f, 10f, 270f, 40f);
             Pips(g, 142f, 58f, new Vector2(10f, 24f), 3.2f);
             _ammo = Txt(g, "弹药数", "", 26, Ink, true, TextAnchor.MiddleLeft, 142f, 96f, 150f, 36f);
             MarkChip(g, 300f, 94f, 112f, 30f, 16);
             EmptyStamp(g, 236f, 88f, 180f, 38f, 18, -6f);
+        }
+
+        /// <summary>直接继承武器卡的尺寸和锚点，在上方留出与纸片阴影相称的间距。</summary>
+        private void AltarTaskCard(RectTransform weaponCard, int descriptionSize)
+        {
+            Vector2 size = weaponCard.sizeDelta;
+            RectTransform card = Node("祭坛任务面板", weaponCard.parent);
+            card.anchorMin = weaponCard.anchorMin;
+            card.anchorMax = weaponCard.anchorMax;
+            card.pivot = weaponCard.pivot;
+            card.sizeDelta = size;
+            card.anchoredPosition = weaponCard.anchoredPosition + Vector2.up * (size.y + 12f);
+            _altarTaskRoot = card.gameObject;
+            Image line;
+            Card(card, "底卡", 0f, 0f, size.x, size.y, Paper, true, out line);
+
+            bool compact = size.y < 90f;
+            float diameter = size.y * .74f;
+            float inset = (size.y - diameter) * .5f;
+            Img(card, "进度圆牌", Prim("circle_fill"), Paper2, inset, inset, diameter, diameter);
+            Img(card, "圆牌描边", Prim("circle_line"), Ink, inset, inset, diameter, diameter);
+            Img(card, "进度环槽", Prim("ring"), Track, inset, inset, diameter, diameter);
+            _altarTaskFill = Img(card, "任务进度环", Prim("ring"), Purple, inset, inset, diameter, diameter, Image.Type.Filled);
+            _altarTaskFill.fillMethod = Image.FillMethod.Radial360;
+            _altarTaskFill.fillOrigin = (int)Image.Origin360.Top;
+            _altarTaskFill.fillClockwise = true;
+            _altarTaskFill.fillAmount = 0f;
+            _altarTaskPercent = Txt(card, "任务进度", "0%", compact ? 14 : 22, Ink, true,
+                TextAnchor.MiddleCenter, inset, inset, diameter, diameter);
+
+            float textX = inset + diameter + (compact ? 8f : 18f);
+            float textWidth = size.x - textX - (compact ? 10f : 16f);
+            Txt(card, "任务标题", "祭坛任务", compact ? 12 : 16, Purple, false,
+                TextAnchor.MiddleLeft, textX, compact ? 5f : 12f, textWidth, compact ? 16f : 24f);
+            _altarTaskDescription = Txt(card, "任务描述", "", compact ? 16 : descriptionSize, Ink, false,
+                TextAnchor.MiddleLeft, textX, compact ? 23f : 38f, textWidth, size.y - (compact ? 27f : 46f));
+            _altarTaskDescription.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _altarTaskDescription.verticalOverflow = VerticalWrapMode.Truncate;
+            _altarTaskDescription.resizeTextForBestFit = true;
+            _altarTaskDescription.resizeTextMinSize = compact ? 12 : 16;
+            _altarTaskDescription.resizeTextMaxSize = compact ? 16 : descriptionSize;
+            card.gameObject.SetActive(false);
         }
 
         private void SubTagA(float x, float y)
@@ -438,7 +501,8 @@ namespace Turn.View
             // 右下操作簇：武器条 + 副武器 + 翻滚大圆牌
             RectTransform a = Group("操作簇", 1340f, 840f, 580f, 240f, 1f, 0f);
             const float oy = 20f; // 组内整体下移（给光晕留边）
-            Card(a, "武器条", 10f, 88f + oy, 400f, 112f, Paper, true, out line);
+            RectTransform weaponCard = Card(a, "武器条", 10f, 88f + oy, 400f, 112f, Paper, true, out line);
+            AltarTaskCard(weaponCard, 22);
             WeaponFrame(a, 24f, 102f + oy, 84f, 76f, 40);
             _wName = Txt(a, "武器名", "", 22, Ink, false, TextAnchor.MiddleLeft, 124f, 96f + oy, 200f, 34f);
             Pips(a, 124f, 142f + oy, new Vector2(9f, 20f), 3f);
@@ -448,6 +512,9 @@ namespace Turn.View
 
             RectTransform sub = Node("副武器", a);
             Local(sub, 192f, 48f + oy, 190f, 34f);
+            _altarSubTag = sub;
+            _altarSubBasePosition = sub.anchoredPosition;
+            _altarSubLift = weaponCard.sizeDelta.y + 12f;
             _subRoot = sub.gameObject;
             Card(sub, "底卡", 0f, 0f, 190f, 34f, Paper2, false, out line);
             Img(sub, "副底", Prim("circle_fill"), Ink, 9f, 6f, 22f, 22f);
@@ -491,6 +558,7 @@ namespace Turn.View
             // 武器小卡（左下）
             RectTransform w = Group("武器小卡", 28f, 990f, 250f, 70f, 0f, 0f);
             Card(w, "底卡", 0f, 0f, 250f, 70f, Paper, true, out line);
+            AltarTaskCard(w, 20);
             WeaponFrame(w, 10f, 10f, 50f, 46f, 26);
             _wName = Txt(w, "武器名", "", 20, Ink, false, TextAnchor.MiddleLeft, 72f, 6f, 120f, 28f);
             _subName = Txt(w, "副武器", "", 14, Ink2, false, TextAnchor.MiddleLeft, 72f, 36f, 124f, 24f);
@@ -918,10 +986,59 @@ namespace Turn.View
             if (_next != null && hasNext) _next.text = (_layout == HudLayout.FollowC ? "下 " : "下一波 ") + Clock(session.WaveTimeLeft, true);
 
             RefreshWeapon();
+            RefreshAltarTask();
             RefreshPoker();
             RefreshSub();
             RefreshRoll(p);
             if (_layout == HudLayout.FollowC) RefreshFollow(p);
+        }
+
+        private void RefreshAltarTask()
+        {
+            if (_altarTaskRoot == null) return;
+            AltarTrialState trial = _ctx.Altars != null ? _ctx.Altars.Trial : null;
+            bool visible = trial != null && _ctx.Session.Phase == RunPhase.Playing && _ctx.Player.State.Alive &&
+                (_altarView == null || (_altarView.GameplayAvailable && !_altarView.IsConfirmationOpen));
+            if (_altarTaskRoot.activeSelf != visible) _altarTaskRoot.SetActive(visible);
+            if (_altarSubTag != null)
+                _altarSubTag.anchoredPosition = _altarSubBasePosition + (visible ? Vector2.up * _altarSubLift : Vector2.zero);
+            if (trial == null) { _altarTrial = null; return; }
+            if (!visible) return;
+
+            AltarConfig config = _ctx.Config.Altar;
+            if (_altarTrial != trial)
+            {
+                _altarTrial = trial;
+                // 开始时记住本次时长，F1 调整后续任务时不会让正在进行的进度跳变。
+                float duration;
+                switch (trial.Kind)
+                {
+                    case AltarKind.ReverseMovement: duration = config.ReverseDuration; break;
+                    case AltarKind.RollOnly: duration = config.RollOnlyDuration; break;
+                    case AltarKind.AutoRoll: duration = config.AutoRollDuration; break;
+                    default: duration = config.NoKillDuration; break;
+                }
+                _altarTrialDuration = Mathf.Max(trial.TimeLeft, duration);
+            }
+            bool circle = trial.Kind == AltarKind.MovingCircle;
+            float ratio = circle
+                ? trial.Progress / Mathf.Max(.01f, config.CircleRequiredProgress)
+                : 1f - Mathf.Max(0f, trial.TimeLeft) / Mathf.Max(.01f, _altarTrialDuration);
+            ratio = Mathf.Clamp01(ratio);
+            _altarTaskFill.fillAmount = ratio;
+            _altarTaskPercent.text = Mathf.FloorToInt(ratio * 100f) + "%";
+            string instruction;
+            switch (trial.Kind)
+            {
+                case AltarKind.ReverseMovement: instruction = "反向移动，保持存活"; break;
+                case AltarKind.RollOnly: instruction = "仅靠翻滚移动，存活"; break;
+                case AltarKind.AutoRoll: instruction = "自动翻滚，保持存活"; break;
+                case AltarKind.MovingCircle: instruction = "跟随光圈，圈外倒退"; break;
+                default: instruction = "无法造成伤害，存活"; break;
+            }
+            _altarTaskDescription.text = instruction + "\n" + (circle
+                ? trial.Progress.ToString("0.0") + " / " + config.CircleRequiredProgress.ToString("0.#")
+                : "剩余 " + Mathf.CeilToInt(Mathf.Max(0f, trial.TimeLeft)) + " 秒");
         }
 
         private void RefreshWeapon()

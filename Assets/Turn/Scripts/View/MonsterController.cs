@@ -292,11 +292,15 @@ namespace Turn.View
         private static Sprite _shadowSprite;
         private static bool _shadowTried;
         private static Material _flashMaterial;
+        private static Material _artMaterial;
+        private static readonly Dictionary<Texture2D, Material> ArtMaterials = new Dictionary<Texture2D, Material>();
+        private static readonly Dictionary<Texture2D, Material> OverlayMaterials = new Dictionary<Texture2D, Material>();
         private static bool _flashTried;
 
         private Transform _artRoot;
         private SpriteRenderer _artRenderer;
         private SpriteRenderer _flashRenderer;
+        private SpriteRenderer _rageRenderer;
         private SpriteRenderer _footShadow;
         private Sprite[] _frames;
         private MonsterArtSequence _deathSeq;
@@ -317,9 +321,21 @@ namespace Turn.View
         private Sprite[] _shownFrames;
         private PlaneId _artPlane;
         private bool _artHidden;
+        private HordeConfig _horde = new HordeConfig();
+        private int _bossId;
+        private bool _usesCharge, _usesLaser, _enraged;
+        private float _visualMultiplier = 1f;
+        private float _deathDuration = 1f;
 
         public MonsterSettings Settings { get { return settings; } }
         public int EntityId { get { return entityId; } }
+        public bool IsBoss { get { return _artRank >= 2; } }
+
+        public void Init(int id, PlaneId map, HordeConfig horde)
+        {
+            _horde = horde ?? new HordeConfig();
+            Init(id, map);
+        }
 
         public void Init(int id, PlaneId map)
         {
@@ -344,6 +360,12 @@ namespace Turn.View
 
         public void Sync(MonsterEntity e)
         {
+            _bossId = e.BossId;
+            _artRank = e.Rank;
+            _usesCharge = e.UsesCharge;
+            _usesLaser = e.UsesLaser;
+            _enraged = e.Enraged;
+            if (skin != e.Form) SetSkin(e.Form);
             transform.position = ViewMath.ToWorld(e.Position);
             bool paper = CameraRig.PaperTurn; // 纸片翻面时朝向交给 UprightView，不再 flipX（程序A 11/27）
             if (_artRoot != null)
@@ -352,12 +374,13 @@ namespace Turn.View
                 Vector3 p = transform.position;
                 transform.position = new Vector3(p.x, p.y, p.y * 0.001f);
                 float fx = e.Velocity.X;
-                if (e.Kind == MonsterKind.Charger && e.AiPhase >= 1) fx = e.AttackDirection.X; // 蓄力 / 冲锋时朝冲锋方向
+                if ((e.UsesCharge || e.UsesLaser) && e.AiPhase >= 1) fx = e.AttackDirection.X;
                 if (fx < -0.05f) _faceLeft = true;
                 else if (fx > 0.05f) _faceLeft = false;
                 _artRenderer.flipX = _faceLeft && !paper;
                 if (_flashRenderer != null) _flashRenderer.flipX = _faceLeft && !paper;
-                if (_upright != null) _upright.SetFacing(new Vector2(fx, e.Kind == MonsterKind.Charger && e.AiPhase >= 1 ? e.AttackDirection.Y : e.Velocity.Y));
+                if (_rageRenderer != null) _rageRenderer.flipX = _faceLeft && !paper;
+                if (_upright != null) _upright.SetFacing(new Vector2(fx, (e.UsesCharge || e.UsesLaser) && e.AiPhase >= 1 ? e.AttackDirection.Y : e.Velocity.Y));
                 _frozen = e.StunLeft > 0f || e.PinnedLeft > 0f;
             }
             hp = e.Hp;
@@ -415,7 +438,7 @@ namespace Turn.View
                 SetTint(_volcanoColor, _oceanColor);
             }
 
-            bool windup = e.AiPhase == 1 && (e.Kind == MonsterKind.Charger || e.Kind == MonsterKind.Sniper);
+            bool windup = e.AiPhase == 1 && (e.UsesCharge || e.UsesLaser);
             Color tint = e.StunLeft > 0f ? new Color(0.55f, 0.55f, 0.65f, 1f)
                 : windup ? (Mathf.Repeat(Time.time * 10f, 1f) < 0.5f ? new Color(1f, 0.25f, 0.2f, 1f) : Color.white)
                 : Color.white;
@@ -423,6 +446,11 @@ namespace Turn.View
             {
                 _stateTint = tint;
                 SetTint(_volcanoColor * tint, _oceanColor * tint);
+            }
+            if (_rageRenderer != null)
+            {
+                _rageRenderer.enabled = _enraged;
+                _rageRenderer.color = RageColor(1f);
             }
 
             // 光标「降维打击」定身：压扁贴地
@@ -484,9 +512,13 @@ namespace Turn.View
             _deathTimer = 0f;
             if (_worldArt)
             {
-                _deathFrames = WorldMonsterArt.DeathFrames(skin, _artKind);
+                _deathFrames = WorldMonsterArt.DeathFrames(skin, _artKind, _artRank, _bossId);
                 _deathSeq = null;
             }
+            _deathDuration = _worldArt ? Mathf.Max(0.05f, IsBoss ? _horde.BossDeathSeconds : _horde.EnemyDeathSeconds)
+                : Mathf.Max(DeathTime, _artEntry != null ? _artEntry.deathTime : DeathTime);
+            if (_upright != null) _upright.FreezeFacing();
+            foreach (Collider2D hitbox in GetComponentsInChildren<Collider2D>()) hitbox.enabled = false;
             _frozen = false;
             // 死亡序列保留原色：清掉蓄力 / 眩晕留下的染色
             _stateTint = Color.white;
@@ -508,9 +540,7 @@ namespace Turn.View
                 _deathTimer += Time.deltaTime;
                 bool exploded = _deathFrames != null && _deathFrames.Length > 0;
                 // 只有死亡序列才用 entry.deathTime；没有序列的怪沿用原来的 0.2 秒淡出
-                float duration = exploded
-                    ? Mathf.Max(DeathTime, _artEntry != null ? _artEntry.deathTime : DeathTime)
-                    : DeathTime;
+                float duration = exploded ? _deathDuration : DeathTime;
                 if (exploded)
                 {
                     // 有死亡序列：播爆炸帧，播完直接销毁（不缩小、不淡出）
@@ -557,7 +587,18 @@ namespace Turn.View
             if (volcanoRenderer != null) volcanoRenderer.color = volcano;
             if (oceanRenderer != null) oceanRenderer.color = ocean;
             if (_artRenderer != null) _artRenderer.color = volcano;
+            if (_rageRenderer != null)
+            {
+                _rageRenderer.enabled = _enraged;
+                _rageRenderer.color = RageColor(volcano.a);
+            }
             if (_footShadow != null) _footShadow.color = new Color(1f, 1f, 1f, art.shadowAlpha * volcano.a);
+        }
+
+        private Color RageColor(float alpha)
+        {
+            return new Color(_horde.RageTintRed, _horde.RageTintGreen, _horde.RageTintBlue,
+                Mathf.Clamp01(_horde.RageTintStrength) * alpha);
         }
 
         // ---------------- 手绘外观 ----------------
@@ -631,22 +672,54 @@ namespace Turn.View
         {
             if (_flashMaterial != null || _flashTried) return _flashMaterial;
             _flashTried = true;
-            Shader shader = Shader.Find("GUI/Text Shader");
-            if (shader != null) _flashMaterial = new Material(shader) { name = "MonsterFlash" };
+            Shader shader = Resources.Load<Shader>("TurnEnemies/EnemySprite");
+            if (shader != null)
+            {
+                _flashMaterial = new Material(shader) { name = "MonsterFlashAndRage" };
+                _flashMaterial.SetFloat("_Silhouette", 1f);
+            }
             return _flashMaterial;
+        }
+
+        private static Material ArtMaterial()
+        {
+            if (_artMaterial == null)
+            {
+                Shader shader = Resources.Load<Shader>("TurnEnemies/EnemySprite");
+                if (shader != null) _artMaterial = new Material(shader) { name = "MonsterArtUnlit" };
+            }
+            return _artMaterial;
+        }
+
+        // URP 2D 按纹理共享材质，避免不同 Sprite 的 _MainTex 在同一批绘制中互相覆盖。
+        private static Material FrameMaterial(Sprite frame, bool overlay)
+        {
+            if (frame == null) return null;
+            var materials = overlay ? OverlayMaterials : ArtMaterials;
+            Material material;
+            if (materials.TryGetValue(frame.texture, out material) && material != null) return material;
+            Material source = overlay ? FlashMaterial() : ArtMaterial();
+            if (source == null) return null;
+            material = new Material(source) { name = source.name + "/" + frame.name, mainTexture = frame.texture };
+            materials[frame.texture] = material;
+            return material;
         }
 
         /// <summary>有手绘贴图就建「圆形阴影 + 贴图 + 受击剪影」三个子物体，隐藏白模皮肤；没有贴图返回 false。</summary>
         private bool SetupArt(MonsterEntity e)
         {
             MonsterArtEntry entry = art != null ? art.For(e.Kind) : null;
-            Sprite[] worldFrames = WorldMonsterArt.BodyFrames(skin, e.Kind, e.Rank, WorldMonsterArt.BossAlive(GameManager.Instance != null ? GameManager.Instance.Context : null));
+            Sprite[] worldFrames = WorldMonsterArt.BodyFrames(skin, e.Kind, e.Rank, e.BossId);
             Sprite[] frames = worldFrames ?? (entry != null ? LoadFrames(e.Kind) : null);
             if (frames == null) return false;
             if (entry == null) entry = new MonsterArtEntry();
             _worldArt = worldFrames != null;
             _artRank = e.Rank;
             _artPlane = skin;
+            int index = MonsterKinds.HordeIndex(e.Kind);
+            if (e.Rank == 1 && _horde.EliteVisualScales != null && index >= 0 && index < _horde.EliteVisualScales.Length)
+                _visualMultiplier = Mathf.Max(0.1f, _horde.EliteVisualScales[index]) / Mathf.Max(1f, _horde.EliteScale);
+            else _visualMultiplier = 1f;
 
             _frames = frames;
             _artEntry = entry;
@@ -675,20 +748,29 @@ namespace Turn.View
             go.transform.SetParent(transform, false);
             _artRoot = go.transform;
             _artRenderer = go.AddComponent<SpriteRenderer>();
+            if (FrameMaterial(frames[0], false) != null) _artRenderer.sharedMaterial = FrameMaterial(frames[0], false);
             _artRenderer.sprite = frames[0];
             _artRenderer.sortingOrder = ViewMath.MonsterOrder;
             Vector3 b = frames[0].bounds.size;
-            _artScale = entry.size / Mathf.Max(0.01f, Mathf.Max(b.x, b.y));
+            _artScale = entry.size * _visualMultiplier / Mathf.Max(0.01f, Mathf.Max(b.x, b.y));
 
-            Material flash = FlashMaterial();
+            Material flash = FrameMaterial(frames[0], true);
             if (flash != null)
             {
+                var rg = new GameObject("RageFilter");
+                rg.transform.SetParent(_artRoot, false);
+                _rageRenderer = rg.AddComponent<SpriteRenderer>();
+                _rageRenderer.sharedMaterial = flash;
+                _rageRenderer.sprite = frames[0];
+                _rageRenderer.sortingOrder = ViewMath.MonsterOrder + 1;
+                _rageRenderer.enabled = _enraged;
+                _rageRenderer.color = RageColor(1f);
                 var fg = new GameObject("HitFlash");
                 fg.transform.SetParent(_artRoot, false);
                 _flashRenderer = fg.AddComponent<SpriteRenderer>();
                 _flashRenderer.sharedMaterial = flash;
                 _flashRenderer.sprite = frames[0];
-                _flashRenderer.sortingOrder = ViewMath.MonsterOrder + 1;
+                _flashRenderer.sortingOrder = ViewMath.MonsterOrder + 2;
                 _flashRenderer.enabled = false;
             }
 
@@ -704,8 +786,11 @@ namespace Turn.View
         private float ArtTop()
         {
             if (_artEntry == null) return 0.62f;
-            return _artEntry.hover + _artEntry.size * 0.44f;
+            return ArtHover + (_frames != null && _frames.Length > 0
+                ? _frames[0].bounds.max.y * _artScale : _artEntry.size * 0.44f);
         }
+
+        private float ArtHover { get { return _worldArt && _artEntry.walkStyle ? 0f : _artEntry.hover; } }
 
         /// <summary>
         /// 晃动动画：序列帧（翅膀 / 尾巴摆动 + 线条抖动）+ 浮动、摇摆、挤压拉伸。
@@ -730,8 +815,7 @@ namespace Turn.View
             bool dying = _deathTimer >= 0f;
             if (!dying)
             {
-                Sprite[] world = WorldMonsterArt.BodyFrames(skin, _artKind, _artRank,
-                    WorldMonsterArt.BossAlive(GameManager.Instance != null ? GameManager.Instance.Context : null));
+                Sprite[] world = WorldMonsterArt.BodyFrames(skin, _artKind, _artRank, _bossId);
                 if (world != null)
                 {
                     _worldArt = true;
@@ -763,13 +847,18 @@ namespace Turn.View
             if (_worldArt && dying && _deathFrames != null && _deathFrames.Length > 0)
             {
                 frames = _deathFrames;
-                fps = frames.Length / Mathf.Max(DeathTime, a.deathTime);
+                fps = frames.Length / Mathf.Max(0.05f, _deathDuration);
                 once = true;
             }
-            else if (_worldArt && !dying && _artKind == MonsterKind.Charger && attackPhase == 2)
+            else if (_worldArt && !dying && _usesCharge && attackPhase > 0)
             {
-                Sprite[] charge = WorldMonsterArt.ChargeFrames(skin, _artKind);
-                if (charge != null && charge.Length > 0) { frames = charge; once = true; }
+                Sprite[] charge = WorldMonsterArt.AttackFrames(skin, _artKind, _artRank, attackPhase);
+                if (charge != null && charge.Length > 0)
+                {
+                    frames = charge;
+                    fps = _horde.EliteChargeAnimationFps;
+                    once = true;
+                }
             }
             if (seq != null)
             {
@@ -786,7 +875,7 @@ namespace Turn.View
             {
                 _shownFrames = frames;
                 Vector3 sourceSize = frames[0].bounds.size;
-                _artScale = a.size / Mathf.Max(0.01f, Mathf.Max(sourceSize.x, sourceSize.y));
+                if (!_worldArt) _artScale = a.size / Mathf.Max(0.01f, Mathf.Max(sourceSize.x, sourceSize.y));
                 _currentSeq = seq;
                 _framePos = 0f;
                 _frameIndex = -1;
@@ -794,7 +883,7 @@ namespace Turn.View
 
             bool windup = !dying && want == MonsterArtState.Windup && !_frozen;
             bool charging = !dying && want == MonsterArtState.Charge && !_frozen;
-            float speedMul = dying ? 1f : _frozen ? 0f : seq != null ? 1f : charging ? 2.2f : windup ? 1.6f : 1f;
+            float speedMul = dying ? 1f : _frozen ? 0f : _worldArt || seq != null ? 1f : charging ? 2.2f : windup ? 1.6f : 1f;
 
             _framePos += dt * fps * speedMul;
             if (frames.Length <= 1) _framePos = 0f;
@@ -806,13 +895,17 @@ namespace Turn.View
             {
                 _frameIndex = frame;
                 _artRenderer.sprite = frames[frame];
-                if (_flashRenderer != null) _flashRenderer.sprite = frames[frame];
+                Material material = FrameMaterial(frames[frame], false);
+                if (material != null) _artRenderer.sharedMaterial = material;
+                Material overlay = FrameMaterial(frames[frame], true);
+                if (_flashRenderer != null) { _flashRenderer.sprite = frames[frame]; if (overlay != null) _flashRenderer.sharedMaterial = overlay; }
+                if (_rageRenderer != null) { _rageRenderer.sprite = frames[frame]; if (overlay != null) _rageRenderer.sharedMaterial = overlay; }
             }
 
             if (dying)
             {
                 // 死亡序列：原地播放，不摇不晃、不缩不淡（销毁时机在 Update 里）
-                _artRoot.localPosition = new Vector3(0f, a.hover, 0f);
+                _artRoot.localPosition = new Vector3(0f, ArtHover, 0f);
                 _artRoot.localRotation = Quaternion.identity;
                 _artRoot.localScale = Vector3.one * _artScale;
                 return;
@@ -835,7 +928,7 @@ namespace Turn.View
             Vector3 scale = new Vector3(1f + squash, 1f - squash, 1f);
             Vector3 jitter = Vector3.zero;
 
-            if (a.chargePose && windup)
+            if ((a.chargePose || _usesCharge) && windup)
             {
                 // 蓄力：压低身子原地发抖
                 jitter = new Vector3(UnityEngine.Random.Range(-0.04f, 0.04f), UnityEngine.Random.Range(-0.03f, 0.03f), 0f);
@@ -843,7 +936,7 @@ namespace Turn.View
                 bob = -a.hover * 0.3f;
                 tilt = 0f;
             }
-            else if (a.chargePose && charging)
+            else if ((a.chargePose || _usesCharge) && charging)
             {
                 // 冲锋：拉长、前倾
                 scale = new Vector3(1.18f, 0.88f, 1f);
@@ -855,7 +948,7 @@ namespace Turn.View
             _punch = Mathf.Max(0f, _punch - dt * 8f);
             float punch = 1f + 0.12f * _punch;
 
-            _artRoot.localPosition = new Vector3(jitter.x, a.hover + bob + jitter.y, 0f);
+            _artRoot.localPosition = new Vector3(jitter.x, ArtHover + bob + jitter.y, 0f);
             _artRoot.localRotation = Quaternion.Euler(0f, 0f, tilt);
             _artRoot.localScale = scale * (_artScale * punch);
         }

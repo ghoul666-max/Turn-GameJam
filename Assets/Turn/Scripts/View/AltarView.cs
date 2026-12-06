@@ -24,6 +24,7 @@ namespace Turn.View
         [Tooltip("两世界祭坛贴图的世界高度（0 = 按宽度等比）；12/03：竖向压到 0.7")]
         [SerializeField, Min(0f)] private float themedHeight = 2.7f;
         private ITurnContext _ctx;
+        private PaperHud _paperHud;
         private Camera _camera;
         private readonly Dictionary<int, Marker> _markers = new Dictionary<int, Marker>();
         private readonly HashSet<int> _seen = new HashSet<int>();
@@ -34,6 +35,10 @@ namespace Turn.View
         private GameObject _canvasRoot, _prompt, _trial, _modal;
         private RectTransform _safe, _design;
         private Text _promptTitle, _terms, _reason, _trialText, _modalTitle, _modalTerms;
+        private RectTransform _promptRect;
+        private GameObject _promptDetails, _promptKey;
+        private Text _promptId, _promptKind, _promptReward, _promptRunningHint;
+        private Image _promptKindPaper, _interactPaper;
         private Button _interact, _confirm;
         private Text _interactLabel;
         private Image _progress;
@@ -43,6 +48,8 @@ namespace Turn.View
         private string _lastError = "";
         private float _errorUntil;
         private bool _gameplayAvailable = true;
+
+        public bool GameplayAvailable { get { return _gameplayAvailable; } }
 
         public void SetGameplayAvailable(bool available)
         {
@@ -189,18 +196,11 @@ namespace Turn.View
             if (!playing) CloseConfirmation();
             AltarEntity near = playing ? _ctx.Altars.Nearest : null;
             _prompt.SetActive(near != null && !IsConfirmationOpen);
-            if (near != null)
-            {
-                _promptTitle.text = Name(near.Kind);
-                _terms.text = Terms(near.Kind);
-                string reason;
-                bool allowed = _ctx.Altars.CanInteract(near.Id, out reason);
-                _interact.interactable = allowed;
-                _reason.text = Time.unscaledTime < _errorUntil ? _lastError : allowed ? "" : reason;
-                _interactLabel.text = MobilePlatform.IsTouchUI ? "交互" : "交互 [E]";
-            }
+            if (near != null) RefreshPrompt(near);
             AltarTrialState trial = _ctx.Altars.Trial;
-            _trial.SetActive(playing && trial != null && !IsConfirmationOpen);
+            if (_paperHud == null) _paperHud = GetComponent<PaperHud>();
+            bool taskInHud = _paperHud != null && _paperHud.HasAltarTaskPanel;
+            _trial.SetActive(playing && trial != null && !IsConfirmationOpen && !taskInHud);
             bool circle = playing && trial != null && trial.Kind == AltarKind.MovingCircle;
             if (trial != null)
             {
@@ -213,6 +213,39 @@ namespace Turn.View
             }
             SyncCircle(circle ? trial : null);
             if (IsConfirmationOpen && Find(_confirmationId) == null) CloseConfirmation();
+        }
+
+        private void RefreshPrompt(AltarEntity altar)
+        {
+            AltarTrialState trial = _ctx.Altars.Trial;
+            bool runningHere = trial != null && trial.AltarId == altar.Id;
+            bool trade = altar.Kind == AltarKind.WeaponExchange || altar.Kind == AltarKind.HealthSacrifice;
+            _promptRect.sizeDelta = new Vector2(860f, runningHere ? 86f : 216f);
+            // 留出翻滚圆牌及状态标签的位置，B 布局还要避开右下任务卡。
+            _promptRect.anchoredPosition = new Vector2(0f, HudPrefs.Layout == HudLayout.SplitB ? 276f : 256f);
+            _promptDetails.SetActive(!runningHere);
+            _promptRunningHint.gameObject.SetActive(runningHere);
+            _promptId.text = ((int)altar.Kind).ToString("000");
+            _promptTitle.text = ShortName(altar.Kind);
+            _promptKind.text = runningHere ? "试炼进行中" : trade ? "祭坛交易" : "祭坛试炼";
+            _promptKindPaper.color = trade && !runningHere ? PaperUI.Track : PaperUI.PurpleLight;
+            _promptRunningHint.text = HudPrefs.Layout == HudLayout.Classic ? "按试炼要求完成" : "进度见任务面板";
+            string condition, reward;
+            GetTerms(altar.Kind, out condition, out reward);
+            _terms.text = condition;
+            _promptReward.text = reward;
+            string reason;
+            bool allowed = _ctx.Altars.CanInteract(altar.Id, out reason);
+            _interact.interactable = allowed;
+            _interactPaper.color = allowed ? PaperUI.Gold : PaperUI.Paper2;
+            _interactLabel.color = allowed ? PaperUI.Ink : PaperUI.Ink2;
+            _interactLabel.text = allowed ? (trade ? "查看交易" : "开始试炼") : "暂不可用";
+            bool showKey = allowed && !MobilePlatform.IsTouchUI;
+            _promptKey.SetActive(showKey);
+            PaperUI.Local(_interactLabel.rectTransform, 8f, 8f, showKey ? 136f : 176f, 56f);
+            bool error = Time.unscaledTime < _errorUntil;
+            _reason.text = error ? _lastError : allowed ? "" : reason;
+            _reason.color = error ? PaperUI.Red : PaperUI.Ink2;
         }
 
         private void InteractNearest()
@@ -259,30 +292,56 @@ namespace Turn.View
 
         private static string Name(AltarKind kind)
         {
+            return ((int)kind).ToString("000") + " · " + ShortName(kind);
+        }
+
+        private static string ShortName(AltarKind kind)
+        {
             switch (kind)
             {
-                case AltarKind.ReverseMovement: return "001 · less is more";
-                case AltarKind.RollOnly: return "002 · 只要你欺负我，我就圆滚滚的离开";
-                case AltarKind.AutoRoll: return "003 · 就算你不欺负我，我也会圆滚滚的离开";
-                case AltarKind.MovingCircle: return "004 · 我画地为牢啊，狐狸";
-                case AltarKind.NoKill: return "005 · 退！退！退！";
-                case AltarKind.WeaponExchange: return "006 · 策划，我送的是挂历";
-                default: return "007 · 小狐狸，这样做真的值得吗？";
+                case AltarKind.ReverseMovement: return "less is more";
+                case AltarKind.RollOnly: return "只要你欺负我，我就圆滚滚的离开";
+                case AltarKind.AutoRoll: return "就算你不欺负我，我也会圆滚滚的离开";
+                case AltarKind.MovingCircle: return "我画地为牢啊，狐狸";
+                case AltarKind.NoKill: return "退！退！退！";
+                case AltarKind.WeaponExchange: return "策划，我送的是挂历";
+                default: return "小狐狸，这样做真的值得吗？";
             }
         }
 
         private string Terms(AltarKind kind)
         {
+            string condition, reward;
+            GetTerms(kind, out condition, out reward);
+            return condition + "\n奖励：" + reward;
+        }
+
+        private void GetTerms(AltarKind kind, out string condition, out string reward)
+        {
             AltarConfig c = _ctx.Config.Altar;
             switch (kind)
             {
-                case AltarKind.ReverseMovement: return F(c.ReverseDuration) + "秒内移动方向反转，存活即可。\n奖励：本局移速+" + P(c.ReverseMoveBonus) + "，全伤害+" + P(c.ReverseDamageBonus) + "。";
-                case AltarKind.RollOnly: return F(c.RollOnlyDuration) + "秒内只能靠翻滚移动，方向输入仍可选方向。\n奖励：本局移速+" + P(c.RollOnlyMoveBonus) + "，翻滚距离+" + P(c.RollOnlyDistanceBonus) + "，全局吸血+" + P(c.RollOnlyLifestealBonus) + "。";
-                case AltarKind.AutoRoll: return F(c.AutoRollDuration) + "秒内禁用手动翻滚，每" + F(c.AutoRollInterval) + "秒自动完整翻滚。\n奖励：本局翻滚冷却−" + P(c.AutoRollCooldownReduction) + "。";
-                case AltarKind.MovingCircle: return "跟随游走光圈：圈内每秒+" + F(c.CircleGainPerSecond) + "，圈外每秒−" + F(c.CircleLossPerSecond) + "，进度满" + F(c.CircleRequiredProgress) + "成功。\n奖励：本局经验拾取范围增加" + F(c.CirclePickupBonus) + "倍基础值。";
-                case AltarKind.NoKill: return F(c.NoKillDuration) + "秒内玩家所有伤害变为0并强击退，存活即可。\n奖励：本局攻击僵直" + F(c.NoKillStun) + "秒，Boss " + F(c.NoKillBossStun) + "秒。";
-                case AltarKind.WeaponExchange: return "是否随机换成另一把主武器？原武器词条总层数重随。\n奖励：新武器本局伤害+" + P(c.ExchangeDamageBonus) + "，翻滚冷却−" + P(c.ExchangeCooldownReduction) + "。";
-                default: return "扣除本局 " + F(c.SacrificeMaxHp) + " 点生命上限。\n奖励：本局移速增加" + P(c.SacrificeMoveBonus) + "基础值。";
+                case AltarKind.ReverseMovement:
+                    condition = F(c.ReverseDuration) + "秒内移动方向反转，存活即可。";
+                    reward = "本局移速+" + P(c.ReverseMoveBonus) + "，全伤害+" + P(c.ReverseDamageBonus) + "。"; break;
+                case AltarKind.RollOnly:
+                    condition = F(c.RollOnlyDuration) + "秒内只能靠翻滚移动，方向输入仍可选方向。";
+                    reward = "本局移速+" + P(c.RollOnlyMoveBonus) + "，翻滚距离+" + P(c.RollOnlyDistanceBonus) + "，全局吸血+" + P(c.RollOnlyLifestealBonus) + "。"; break;
+                case AltarKind.AutoRoll:
+                    condition = F(c.AutoRollDuration) + "秒内禁用手动翻滚，每" + F(c.AutoRollInterval) + "秒自动完整翻滚。";
+                    reward = "本局翻滚冷却−" + P(c.AutoRollCooldownReduction) + "。"; break;
+                case AltarKind.MovingCircle:
+                    condition = "跟随游走光圈：圈内每秒+" + F(c.CircleGainPerSecond) + "，圈外每秒−" + F(c.CircleLossPerSecond) + "，进度满" + F(c.CircleRequiredProgress) + "成功。";
+                    reward = "本局经验拾取范围增加" + F(c.CirclePickupBonus) + "倍基础值。"; break;
+                case AltarKind.NoKill:
+                    condition = F(c.NoKillDuration) + "秒内玩家所有伤害变为0并强击退，存活即可。";
+                    reward = "本局攻击僵直" + F(c.NoKillStun) + "秒，Boss " + F(c.NoKillBossStun) + "秒。"; break;
+                case AltarKind.WeaponExchange:
+                    condition = "是否随机换成另一把主武器？原武器词条总层数重随。";
+                    reward = "新武器本局伤害+" + P(c.ExchangeDamageBonus) + "，翻滚冷却−" + P(c.ExchangeCooldownReduction) + "。"; break;
+                default:
+                    condition = "扣除本局 " + F(c.SacrificeMaxHp) + " 点生命上限。";
+                    reward = "本局移速增加" + P(c.SacrificeMoveBonus) + "基础值。"; break;
             }
         }
         private static string F(float value) { return value.ToString("0.#"); }
@@ -446,13 +505,7 @@ namespace Turn.View
             _design = (RectTransform)design.transform; _design.anchorMin = _design.anchorMax = _design.pivot = new Vector2(.5f, .5f); _design.sizeDelta = new Vector2(1920, 1080);
             _toast = Text("Altar outcome", _design, new Vector2(0, 180), new Vector2(1000, 140), 38);
             _toast.gameObject.SetActive(false);
-            Image prompt = Panel("Nearby terms", _design, new Vector2(.5f, 0f), new Vector2(0, 265), new Vector2(760, 240), PaperUI.Alpha(PaperUI.Paper, .95f), false);
-            _prompt = prompt.gameObject;
-            _promptTitle = Text("Altar", prompt.transform, new Vector2(0, 90), new Vector2(720, 44), 27);
-            _terms = Text("Terms", prompt.transform, new Vector2(0, 30), new Vector2(720, 88), 24);
-            _reason = Text("Reason", prompt.transform, new Vector2(0, -30), new Vector2(720, 40), 21);
-            _interact = Button("Interact", prompt.transform, "交互", new Vector2(0, -84), InteractNearest);
-            _interactLabel = _interact.GetComponentInChildren<Text>();
+            BuildPrompt();
             Image trial = Panel("Trial", _design, new Vector2(.5f, 1f), new Vector2(0, -290), new Vector2(800, 150), Color.clear, false);   // 12/03：试炼状态条不要底卡
             _trial = trial.gameObject;
             _trialText = Text("Progress", trial.transform, Vector2.zero, new Vector2(760, 100), 28);
@@ -471,6 +524,50 @@ namespace Turn.View
             _confirm = Button("Confirm", card.transform, MobilePlatform.IsTouchUI ? "同意" : "同意 [E]", new Vector2(-220, -205), ConfirmTrade);
             Button("Cancel", card.transform, "取消", new Vector2(220, -205), CloseConfirmation);
             _prompt.SetActive(false); _trial.SetActive(false); _modal.SetActive(false);
+        }
+
+        private void BuildPrompt()
+        {
+            Image paper, line;
+            _promptRect = PaperUI.Card(_design, "Nearby terms", 0f, 0f, 860f, 216f,
+                PaperUI.Paper, PaperUI.Ink, true, out paper, out line);
+            _prompt = _promptRect.gameObject;
+            _promptRect.anchorMin = _promptRect.anchorMax = new Vector2(.5f, 0f);
+            _promptRect.pivot = new Vector2(.5f, 0f);
+            _promptRect.anchoredPosition = new Vector2(0f, 256f);
+            Stretch(paper.rectTransform); Stretch(line.rectTransform);
+            RectTransform shadow = (RectTransform)_promptRect.Find("投影");
+            Stretch(shadow); shadow.offsetMin = shadow.offsetMax = new Vector2(3f, -5f);
+            RectTransform badge = PaperUI.Circle(_promptRect, "祭坛编号", 52f, 42f, 56f, PaperUI.PurpleLight, PaperUI.Ink);
+            _promptId = PaperUI.Txt(badge, "编号", "", 22, PaperUI.Ink, true, TextAnchor.MiddleCenter, 0f, 0f, 56f, 56f);
+            _promptTitle = PaperUI.Para(_promptRect, "Altar", "", 28, 20, PaperUI.Ink,
+                TextAnchor.MiddleLeft, 96f, 10f, 574f, 56f);
+            RectTransform kind = PaperUI.Card(_promptRect, "类别", 690f, 20f, 146f, 34f,
+                PaperUI.PurpleLight, PaperUI.Ink, false, out _promptKindPaper, out line);
+            _promptKind = PaperUI.Txt(kind, "文字", "", 18, PaperUI.Ink, false,
+                TextAnchor.MiddleCenter, 0f, 0f, 146f, 34f);
+            _promptRunningHint = PaperUI.Txt(_promptRect, "任务提示", "", 15, PaperUI.Ink2, false,
+                TextAnchor.MiddleCenter, 680f, 55f, 166f, 24f);
+            RectTransform details = PaperUI.Node("任务与奖励", _promptRect);
+            PaperUI.Local(details, 0f, 0f, 860f, 216f);
+            _promptDetails = details.gameObject;
+            PaperUI.Img(details, "分隔线", PaperUI.Prim("pill_fill"), PaperUI.Track, 24f, 76f, 812f, 3f);
+            PaperUI.Txt(details, "任务标签", "任务", 20, PaperUI.Ink2, false,
+                TextAnchor.MiddleLeft, 24f, 88f, 56f, 32f);
+            _terms = PaperUI.Para(details, "Terms", "", 22, 16, PaperUI.Ink,
+                TextAnchor.MiddleLeft, 92f, 84f, 520f, 52f);
+            PaperUI.Txt(details, "奖励标签", "奖励", 20, PaperUI.Purple, false,
+                TextAnchor.MiddleLeft, 24f, 146f, 56f, 32f);
+            _promptReward = PaperUI.Para(details, "Reward", "", 22, 16, PaperUI.Ink,
+                TextAnchor.MiddleLeft, 92f, 140f, 520f, 56f);
+            RectTransform action = PaperUI.Card(details, "Interact", 644f, 104f, 192f, 72f,
+                PaperUI.Gold, PaperUI.Ink, true, out _interactPaper, out line);
+            _interact = PaperUI.Click(_interactPaper, InteractNearest);
+            _interactLabel = PaperUI.Para(action, "Label", "开始试炼", 27, 20, PaperUI.Ink,
+                TextAnchor.MiddleCenter, 8f, 8f, 136f, 56f);
+            _promptKey = PaperUI.Keycap(action, "E", 150f, 20f, 32f, true).gameObject;
+            _reason = PaperUI.Para(details, "Reason", "", 16, 12, PaperUI.Ink2,
+                TextAnchor.MiddleCenter, 638f, 180f, 204f, 30f);
         }
 
         private static Image Panel(string name, Transform parent, Vector2 anchor, Vector2 pos, Vector2 size, Color color, bool block)

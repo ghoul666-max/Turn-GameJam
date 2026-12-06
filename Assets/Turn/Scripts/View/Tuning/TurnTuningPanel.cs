@@ -998,6 +998,7 @@ namespace Turn.View
             }
 
             HordeConfig h = d.horde;
+            h.UpgradeEnemySetup();
             if (Section("horde", "怪物与波次"))
             {
                 h.NormalChaseSpeedMultiplier = F("hd.chaseMult", "普通小怪追击速度倍率", h.NormalChaseSpeedMultiplier, 0f, 2f);
@@ -1066,12 +1067,43 @@ namespace Turn.View
                 h.EliteDamage = F("el.dmg", "精英：伤害倍率", h.EliteDamage, 1f, 10f);
                 h.EliteScale = F("el.scale", "精英：体型倍率", h.EliteScale, 1f, 4f);
                 h.EliteXp = I("el.xp", "精英：经验倍率", h.EliteXp, 1, 50);
-                h.BossEveryWaves = I("bo.every", "Boss：每几波一只（0 = 不刷）", h.BossEveryWaves, 0, 100);
+                GUILayout.Label("Boss 按本局游戏时间独立出场，不随翻滚换皮。", _hint);
+                if (h.BossSpawnSeconds == null || h.BossSpawnSeconds.Length != 3) h.BossSpawnSeconds = new HordeConfig().BossSpawnSeconds;
+                for (int i = 0; i < h.BossSpawnSeconds.Length; i++)
+                    h.BossSpawnSeconds[i] = F("bo.time" + i, (i + 1) + " 号 Boss：出场秒数（负数禁用）", h.BossSpawnSeconds[i], -1f, 1200f);
                 h.BossHp = F("bo.hp", "Boss：生命倍率", h.BossHp, 1f, 200f);
                 h.BossHpMultiplier = F("bo.hpExtra", "Boss：额外生命倍率", h.BossHpMultiplier, 0f, 5f);
                 h.BossDamage = F("bo.dmg", "Boss：伤害倍率", h.BossDamage, 1f, 10f);
-                h.BossScale = F("bo.scale", "Boss：体型倍率", h.BossScale, 1f, 5f);
+                h.BossScale = F("bo.scale", "Boss：体型倍率", h.BossScale, 1f, 10f);
                 h.BossXp = I("bo.xp", "Boss：经验倍率", h.BossXp, 1, 200);
+            }
+
+            if (Section("enemyPresentation", "敌人动画 / 精英技能"))
+            {
+                h.EnemyDeathSeconds = F("ev.death", "普通 / 精英死亡动画（秒）", h.EnemyDeathSeconds, 0.05f, 10f);
+                h.BossDeathSeconds = F("ev.bossDeath", "Boss 死亡动画（秒）", h.BossDeathSeconds, 0.05f, 15f);
+                h.EliteChargeAnimationFps = F("ev.chargeFps", "近战精英冲锋动画（帧/秒）", h.EliteChargeAnimationFps, 1f, 60f);
+                if (h.EliteVisualScales == null || h.EliteVisualScales.Length != MonsterKinds.HordeCount)
+                    h.EliteVisualScales = new HordeConfig().EliteVisualScales;
+                for (int i = 0; i < h.EliteVisualScales.Length; i++)
+                    h.EliteVisualScales[i] = F("ev.scale" + i, MonsterKinds.DisplayName((MonsterKind)((int)MonsterKinds.First + i)) + "精英：外观倍率（不改碰撞）", h.EliteVisualScales[i], 0.25f, 5f);
+                h.EliteSporeBulletCount = I("ev.sporeCount", "弹幕精英：每轮发数", h.EliteSporeBulletCount, 1, 24);
+                h.EliteSporeSpreadAngle = F("ev.sporeAngle", "弹幕精英：相邻弹夹角（度）", h.EliteSporeSpreadAngle, 0f, 90f);
+                h.EliteLaserRed = F("ev.laserR", "精英激光：红色分量", h.EliteLaserRed, 0f, 1f);
+                h.EliteLaserGreen = F("ev.laserG", "精英激光：绿色分量", h.EliteLaserGreen, 0f, 1f);
+                h.EliteLaserBlue = F("ev.laserB", "精英激光：蓝色分量", h.EliteLaserBlue, 0f, 1f);
+            }
+
+            if (Section("bossSkills", "Boss 技能 / 暴怒光环"))
+            {
+                h.BossBulletCount = I("bo.bullets", "1 号 Boss：六向弹幕发数", h.BossBulletCount, 1, 36);
+                h.BossBulletInterval = F("bo.bulletEvery", "1 号 Boss：弹幕间隔（秒）", h.BossBulletInterval, 0.1f, 30f);
+                h.RageSpeedMultiplier = F("bo.rageSpeed", "3 号 Boss：小怪暴怒移速倍率", h.RageSpeedMultiplier, 0f, 4f);
+                h.RageTintStrength = F("bo.rageAlpha", "暴怒红色滤镜透明度", h.RageTintStrength, 0f, 1f);
+                h.RageTintRed = F("bo.rageR", "暴怒滤镜：红色分量", h.RageTintRed, 0f, 1f);
+                h.RageTintGreen = F("bo.rageG", "暴怒滤镜：绿色分量", h.RageTintGreen, 0f, 1f);
+                h.RageTintBlue = F("bo.rageB", "暴怒滤镜：蓝色分量", h.RageTintBlue, 0f, 1f);
+                GUILayout.Label("2 号沿用激光 / 毒潭参数；1 号沿用冲锋参数。体型只扩大命中范围，不增加冲锋触发距离或位移。", _hint);
             }
 
             BuildConfig bc = d.builds;

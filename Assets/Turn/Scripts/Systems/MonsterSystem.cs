@@ -32,7 +32,7 @@ namespace Turn.Systems
         private int _nextPoolId = 1;
         private float _poolTimer;
 
-        // 12/03：近战怪共用一张流场（按间隔重算），远程怪不再追人
+        // 基础追击共用一张流场；远程仅在蓄力或配置为站定时停止追击。
         private readonly MonsterFlowField _flow;
         private float _flowTimer;
         private Vec2 _flowPlayer;
@@ -45,6 +45,7 @@ namespace Turn.Systems
         {
             _ctx = ctx;
             _horde = horde ?? new HordeConfig();
+            _horde.UpgradeEnemySetup();
             _horde.Kinds = MonsterCatalog.NormalizeHorde(_horde.Kinds);
             _flow = new MonsterFlowField(ctx);
         }
@@ -69,6 +70,17 @@ namespace Turn.Systems
         }
 
         public MonsterEntity SpawnKind(Vec2 position, MonsterKind kind, int rank)
+        {
+            return SpawnInternal(position, kind, rank, 0);
+        }
+
+        public MonsterEntity SpawnBoss(Vec2 position, int bossId)
+        {
+            if (bossId < 1 || bossId > 3) return null;
+            return SpawnInternal(position, MonsterKind.Walker, 2, bossId);
+        }
+
+        private MonsterEntity SpawnInternal(Vec2 position, MonsterKind kind, int rank, int bossId)
         {
             if (MonsterKinds.HordeIndex(kind) < 0 || MonsterKinds.HordeIndex(kind) >= MonsterKinds.HordeCount) kind = MonsterKinds.First;
             HordeKindConfig k = Stats(kind);
@@ -97,6 +109,7 @@ namespace Turn.Systems
             m.Id = _nextId++;
             m.Kind = kind;
             m.Rank = rank;
+            m.BossId = bossId;
             m.Form = _ctx.Plane.Active;
             m.SpawnPlane = m.Form;
             m.Radius = radius;
@@ -111,9 +124,12 @@ namespace Turn.Systems
             // 远程怪错开第一次攻击，避免同时开火
             if (kind == MonsterKind.Spore) m.AiTimer = (float)_ctx.Random.NextDouble() * MathF.Max(0.1f, k.AttackInterval);
             else if (kind == MonsterKind.Sniper) m.AiTimer = MathF.Max(0.1f, k.AttackInterval) * (0.4f + 0.6f * (float)_ctx.Random.NextDouble());
-            else if (kind == MonsterKind.Charger) m.AiTimer = 1f;
+            else if (m.UsesCharge) m.AiTimer = 1f;
+            if (bossId == 2) m.AiTimer = MathF.Max(0.1f, Stats(MonsterKind.Sniper).AttackInterval);
+            m.SkillTimer = MathF.Max(0.1f, _horde.BossBulletInterval);
             _active.Add(m);
             AliveCount++;
+            UpdateRage();
             _ctx.Events.Publish(new MonsterSpawnedEvent { MonsterId = m.Id, Penalty = false, Rank = rank });
             return m;
         }
@@ -124,7 +140,7 @@ namespace Turn.Systems
             for (int i = 0; i < _active.Count; i++)
             {
                 MonsterEntity monster = _active[i];
-                if (!monster.Alive) continue;
+                if (!monster.Alive || monster.Rank >= 2) continue;
                 monster.Form = plane;
                 Vec2 position = _ctx.Bounds.Clamp(monster.Position, monster.Radius);
                 position = _ctx.Obstacles.ResolveMove(position, position, monster.Radius, ObstacleMask.Units);
@@ -138,7 +154,24 @@ namespace Turn.Systems
             if (monster == null || !monster.Alive) return;
             monster.Alive = false;
             AliveCount--;
-            if (monster.Kind == MonsterKind.Rotter) CreatePool(monster);
+            monster.Velocity = Vec2.Zero;
+            monster.AiPhase = 0;
+            if (monster.Kind == MonsterKind.Rotter || monster.BossId == 2) CreatePool(monster);
+            if (monster.BossId == 3) UpdateRage();
+        }
+
+        private void UpdateRage()
+        {
+            bool active = false;
+            for (int i = 0; i < _active.Count; i++)
+                if (_active[i].Alive && _active[i].BossId == 3) { active = true; break; }
+            for (int i = 0; i < _active.Count; i++)
+                if (_active[i].Alive) _active[i].Enraged = active && _active[i].Rank < 2;
+        }
+
+        private float RageSpeed(MonsterEntity m)
+        {
+            return m.Enraged ? MathF.Max(0f, _horde.RageSpeedMultiplier) : 1f;
         }
 
         /// <summary>毒腐体亡语：原地留下毒潭。</summary>
@@ -181,7 +214,7 @@ namespace Turn.Systems
 
         public float Knockback(MonsterEntity monster, Vec2 direction, float distance)
         {
-            if (monster == null || !monster.Alive || distance <= 0f || direction.SqrMagnitude < 0.0001f) return 0f;
+            if (monster == null || !monster.Alive || monster.BossId == 3 || distance <= 0f || direction.SqrMagnitude < 0.0001f) return 0f;
             Vec2 dir = direction.Normalized;
             int steps = Math.Max(1, (int)MathF.Ceiling(distance / 0.25f));
             float step = distance / steps;
@@ -208,6 +241,7 @@ namespace Turn.Systems
         public void Tick(float dt)
         {
             Compact();
+            UpdateRage();
             PlayerState player = _ctx.Player.State;
             BuildConfig builds = _ctx.Config.Builds;
             // 时间沙漏：全场敌人移速倍率（其他副武器为 1）
@@ -228,16 +262,34 @@ namespace Turn.Systems
                 Vec2 to = player.Position - m.Position;
                 float dist = to.Magnitude;
                 Vec2 toward = dist > 0.05f ? to / dist : Vec2.Zero;
-                float speed = MathF.Max(0f, k.Speed) * m.SlowFactor * speedCurse;
+                float speed = MathF.Max(0f, k.Speed) * m.SlowFactor * speedCurse * RageSpeed(m);
                 if (m.Rank == 0) speed *= MathF.Max(0f, _horde.NormalChaseSpeedMultiplier);
                 Vec2 straight = toward * speed;
                 // 12/03：远程怪恢复追击 / 近战能力，和近战怪完全同一套（流场绕障 + 包抄站位）
                 Vec2 chase = MeleeChase(m, player, toward, dist, straight);
                 Vec2 velocity = chase;
 
-                if (m.StunLeft > 0f) velocity = Vec2.Zero;
+                if (m.BossId == 3 || m.StunLeft > 0f) velocity = Vec2.Zero;
                 else if (player.Alive)
                 {
+                    if (m.BossId == 1)
+                    {
+                        m.SkillTimer = MathF.Max(0f, m.SkillTimer - dt);
+                        velocity = TickCharger(m, Stats(MonsterKind.Charger), player, toward, dist, chase, damageCurse, dt);
+                        if (m.AiPhase == 0 && m.SkillTimer <= 0f && CanFireSpore(dist))
+                        {
+                            FireSpore(m, Stats(MonsterKind.Spore), damageCurse, true);
+                            m.SkillTimer = MathF.Max(0.1f, _horde.BossBulletInterval);
+                        }
+                    }
+                    else if (m.BossId == 2)
+                    {
+                        TickSniper(m, Stats(MonsterKind.Sniper), player, toward, dist, speed, damageCurse, dt);
+                        velocity = m.AiPhase == 1 ? Vec2.Zero : chase;
+                    }
+                    else if (m.Rank == 1 && m.Kind == MonsterKind.Walker)
+                        velocity = TickCharger(m, Stats(MonsterKind.Charger), player, toward, dist, chase, damageCurse, dt);
+                    else
                     switch (m.Kind)
                     {
                         case MonsterKind.Spore:
@@ -264,12 +316,13 @@ namespace Turn.Systems
 
                 m.Velocity = velocity;
                 Vec2 desired = m.Position + velocity * dt;
-                Vec2 resolved = _ctx.Bounds.Clamp(_ctx.Obstacles.ResolveMove(m.Position, desired, m.Radius, ObstacleMask.Units), m.Radius);
-                if (m.Kind == MonsterKind.Charger && m.AiPhase == 2)
+                Vec2 resolved = m.BossId == 3 ? m.Position
+                    : _ctx.Bounds.Clamp(_ctx.Obstacles.ResolveMove(m.Position, desired, m.Radius, ObstacleMask.Units), m.Radius);
+                if (m.UsesCharge && m.AiPhase == 2)
                 {
                     m.ChargeTravelled += Vec2.Distance(m.Position, resolved);
                     // 撞墙 / 撞边界或走满距离：冲锋结束
-                    if (Vec2.SqrDistance(resolved, desired) > 0.0004f || m.ChargeTravelled >= _horde.ChargeMaxDistance) EndCharge(m, k);
+                    if (Vec2.SqrDistance(resolved, desired) > 0.0004f || m.ChargeTravelled >= _horde.ChargeMaxDistance) EndCharge(m, Stats(MonsterKind.Charger));
                 }
                 m.Position = resolved;
             }
@@ -279,7 +332,8 @@ namespace Turn.Systems
             {
                 MonsterEntity m = _active[i];
                 if (!m.Alive) continue;
-                m.Position = _ctx.Bounds.Clamp(_ctx.Obstacles.ResolveMove(m.Position, m.Position, m.Radius, ObstacleMask.Units), m.Radius);
+                if (m.BossId != 3)
+                    m.Position = _ctx.Bounds.Clamp(_ctx.Obstacles.ResolveMove(m.Position, m.Position, m.Radius, ObstacleMask.Units), m.Radius);
                 m.Terrain = _ctx.Terrain.Sample(m.Position);
             }
 
@@ -291,7 +345,7 @@ namespace Turn.Systems
                 {
                     MonsterEntity m = _active[i];
                     if (!m.Alive || m.StunLeft > 0f || m.ContactTimer > 0f) continue;
-                    if (!HasContactDamage(m.Kind)) continue;
+                    if (!HasContactDamage(m.Kind) || (m.UsesCharge && (m.BossId != 1 || m.AiPhase != 0))) continue;
                     float reach = m.Radius + playerRadius;
                     if (Vec2.SqrDistance(m.Position, player.Position) > reach * reach) continue;
                     HordeKindConfig k = Stats(m.Kind);
@@ -438,27 +492,38 @@ namespace Turn.Systems
         {
             m.AiTimer -= dt;
             if (m.AiTimer > 0f) return;
-            // 12/03：定点远程怪，超出开火范围就不攻击（防止屏幕外冷枪）
-            float fireRange = MathF.Max(0f, _horde.RangedFireRange);
             float toPlayer = Vec2.Distance(m.Position, _ctx.Player.State.Position);
-            if (toPlayer > fireRange)
-            {
-                m.AiTimer = 0.25f;
-                return;
-            }
-            // 12/03：贴脸（小于 SporeMinFireRange）时不发弹幕，只靠接触伤害
-            if (toPlayer < MathF.Max(0f, _horde.SporeMinFireRange))
+            if (!CanFireSpore(toPlayer))
             {
                 m.AiTimer = 0.25f;
                 return;
             }
             m.AiTimer = MathF.Max(0.1f, k.AttackInterval);
+            FireSpore(m, k, damageCurse, false);
+        }
+
+        private bool CanFireSpore(float distance)
+        {
+            return distance >= MathF.Max(0f, _horde.SporeMinFireRange)
+                && distance <= MathF.Max(0f, _horde.RangedFireRange);
+        }
+
+        private void FireSpore(MonsterEntity m, HordeKindConfig k, float damageCurse, bool radial)
+        {
             Vec2 to = _ctx.Player.State.Position - m.Position;
             Vec2 dir = to.SqrMagnitude > 0.0001f ? to.Normalized : Vec2.FromAngle((float)_ctx.Random.NextDouble() * MathF.PI * 2f);
             float speed = MathF.Max(0.1f, _horde.SporeBulletSpeed);
             float life = MathF.Max(0.1f, _horde.SporeBulletLifetime);
-            _ctx.Projectiles.SpawnEnemy(m.Position + dir * m.Radius, dir * speed, _horde.SporeBulletRadius,
-                k.Damage * m.DamageScale * damageCurse, life, speed * life, EnemyProjectileKind.Bubble);
+            int count = Math.Max(1, radial ? _horde.BossBulletCount : m.Rank == 1 ? _horde.EliteSporeBulletCount : 1);
+            for (int i = 0; i < count; i++)
+            {
+                float angle = radial ? 2f * MathF.PI * i / count
+                    : (i - (count - 1) * 0.5f) * _horde.EliteSporeSpreadAngle * MathF.PI / 180f;
+                float c = MathF.Cos(angle), s = MathF.Sin(angle);
+                Vec2 shot = new Vec2(dir.X * c - dir.Y * s, dir.X * s + dir.Y * c);
+                _ctx.Projectiles.SpawnEnemy(m.Position + shot * m.Radius, shot * speed, _horde.SporeBulletRadius,
+                    k.Damage * m.DamageScale * damageCurse, life, speed * life, EnemyProjectileKind.Bubble);
+            }
         }
 
         /// <summary>疾冲兽：0 追击（冷却）→ 1 蓄力（锁定方向，不动）→ 2 冲锋（一次冲锋最多撞一次）。</summary>
@@ -467,7 +532,7 @@ namespace Turn.Systems
             if (m.AiPhase == 0)
             {
                 if (m.AiTimer > 0f) m.AiTimer -= dt;
-                if (m.AiTimer <= 0f && dist <= k.Range + m.Radius)
+                if (m.AiTimer <= 0f && dist <= k.Range + (m.BossId > 0 ? 0f : m.Radius))
                 {
                     m.AiPhase = 1;
                     m.AiTimer = MathF.Max(0.01f, k.Windup);
@@ -486,12 +551,14 @@ namespace Turn.Systems
                 m.TargetPosition = Vec2.Zero; // X 用作「本次冲锋已撞过」的标记
             }
             // 冲锋
-            Vec2 velocity = m.AttackDirection * MathF.Max(0f, _horde.ChargeSpeed) * m.SlowFactor * _timeSlow;
+            Vec2 velocity = m.AttackDirection * MathF.Max(0f, _horde.ChargeSpeed) * m.SlowFactor * _timeSlow * RageSpeed(m);
             float reach = m.Radius + _ctx.Player.Config.EffectiveHurtRadius; // 12/01：受击半径
             if (m.TargetPosition.X < 0.5f && Vec2.SqrDistance(m.Position, player.Position) <= reach * reach)
             {
                 m.TargetPosition = new Vec2(1f, 0f);
-                _ctx.Combat.DamagePlayer(k.Damage * m.DamageScale * damageCurse, DamageSource.Monster);
+                float damage = m.BossId == 1 ? k.Damage : Stats(m.Kind).Damage;
+                _ctx.Combat.DamagePlayer(damage * m.DamageScale * damageCurse, DamageSource.Monster);
+                m.ContactTimer = MathF.Max(0.1f, Stats(MonsterKind.Walker).AttackInterval);
             }
             return velocity;
         }
@@ -504,8 +571,8 @@ namespace Turn.Systems
         }
 
         /// <summary>
-        /// 狙击械（12/03 起定点）：不再保持距离、不再绕圈，刷出来就站桩；
-        /// 冷却好了且玩家在开火范围内就锁定方向蓄力，蓄力结束发射全屏激光。
+        /// 只编排激光：冷却完成且玩家在范围内就锁定方向蓄力，随后发射长距离激光。
+        /// 蓄力中站定；其他阶段的追击由 Tick 编排。2 号 Boss 复用此攻击。
         /// </summary>
         private Vec2 TickSniper(MonsterEntity m, HordeKindConfig k, PlayerState player, Vec2 toward, float dist, float speed, float damageCurse, float dt)
         {
@@ -530,6 +597,7 @@ namespace Turn.Systems
                     m.AttackDirection = toward.SqrMagnitude > 0.5f ? toward : Vec2.Right;
                     _ctx.Events.Publish(new LaserAttackWarnedEvent
                     {
+                        MonsterId = m.Id,
                         Origin = m.Position, Direction = m.AttackDirection, Plane = _ctx.Plane.Active,
                         WarningSeconds = m.AiTimer, Range = LaserLength,
                     });
@@ -557,7 +625,8 @@ namespace Turn.Systems
             float reach = halfWidth + _ctx.Player.Config.EffectiveHurtRadius; // 12/01：受击半径
             bool hit = player.Alive && SegmentSqrDistance(player.Position, m.Position, end) <= reach * reach;
             if (hit) _ctx.Combat.DamagePlayer(k.Damage * m.DamageScale * damageCurse, DamageSource.Laser);
-            _ctx.Events.Publish(new LaserFiredEvent { Origin = m.Position, Direction = m.AttackDirection, Range = length, Width = halfWidth, HitPlayer = hit });
+            _ctx.Events.Publish(new LaserFiredEvent { MonsterId = m.Id, Yellow = m.Rank == 1,
+                Origin = m.Position, Direction = m.AttackDirection, Range = length, Width = halfWidth, HitPlayer = hit });
         }
 
         private float LaserHalfWidth(MonsterEntity m) { return _horde.LaserHalfWidth(m.Radius); }
@@ -648,8 +717,14 @@ namespace Turn.Systems
                     float push = MathF.Min(MaxSeparationStep, (minDist - dist) * 0.5f * SeparationStrength);
                     // 大体型（精英 / Boss）推小怪更多、自己被推得更少
                     float total = a.Radius + b.Radius;
-                    a.Position += dir * (push * 2f * b.Radius / total);
-                    b.Position -= dir * (push * 2f * a.Radius / total);
+                    if (a.BossId == 3 && b.BossId == 3) continue;
+                    if (a.BossId == 3) b.Position -= dir * (push * 2f);
+                    else if (b.BossId == 3) a.Position += dir * (push * 2f);
+                    else
+                    {
+                        a.Position += dir * (push * 2f * b.Radius / total);
+                        b.Position -= dir * (push * 2f * a.Radius / total);
+                    }
                 }
             }
         }

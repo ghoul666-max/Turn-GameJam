@@ -41,6 +41,7 @@ namespace Turn.View
         private readonly HashSet<int> _seen = new HashSet<int>();
         private readonly List<int> _stale = new List<int>();
         private readonly List<GameObject> _rockWarnings = new List<GameObject>();
+        private readonly Dictionary<int, GameObject> _laserWarnings = new Dictionary<int, GameObject>();
 
         public EntityViewSync(ITurnContext ctx, Refs refs)
         {
@@ -63,6 +64,8 @@ namespace Turn.View
             for (int i = 0; i < _rockWarnings.Count; i++)
                 if (_rockWarnings[i] != null) Object.Destroy(_rockWarnings[i]);
             _rockWarnings.Clear();
+            foreach (var warning in _laserWarnings.Values) if (warning != null) Object.Destroy(warning);
+            _laserWarnings.Clear();
             ClearContainer(_refs.MonsterContainer);
             ClearContainer(_refs.SharkContainer);
             ClearContainer(_refs.ProjectileContainer);
@@ -85,6 +88,7 @@ namespace Turn.View
         {
             _rockWarnings.RemoveAll(item => item == null);
             SyncMonsters();
+            SyncLaserWarnings();
             SyncSharks();
             SyncProjectiles();
             SyncOrbs();
@@ -104,8 +108,8 @@ namespace Turn.View
                 {
                     if (_refs.MonsterPrefab == null) continue;
                     view = Object.Instantiate(_refs.MonsterPrefab, ViewMath.ToWorld(e.Position), Quaternion.identity, _refs.MonsterContainer);
-                    view.name = "Monster_" + e.Id;
-                    view.Init(e.Id, _ctx.Plane.Active); // 新怪物使用当前地图对应的皮肤
+                    view.name = e.BossId > 0 ? "Boss" + e.BossId + "_" + e.Id : "Monster_" + e.Id;
+                    view.Init(e.Id, e.Form, _ctx.Config.Horde);
                     _monsters.Add(e.Id, view);
                 }
                 view.Sync(e);
@@ -343,11 +347,19 @@ namespace Turn.View
 
         private void OnMonsterDied(MonsterDiedEvent evt)
         {
+            GameObject warning;
+            if (_laserWarnings.TryGetValue(evt.MonsterId, out warning))
+            {
+                if (warning != null) Object.Destroy(warning);
+                _laserWarnings.Remove(evt.MonsterId);
+            }
             MonsterController view;
             if (!_monsters.TryGetValue(evt.MonsterId, out view)) return;
             _monsters.Remove(evt.MonsterId);
             if (view != null)
             {
+                foreach (var monster in _ctx.Monsters.Active)
+                    if (monster.Id == evt.MonsterId) { view.Sync(monster); break; }
                 view.transform.position = ViewMath.ToWorld(evt.Position);
                 view.BeginDeath();
             }
@@ -385,13 +397,35 @@ namespace Turn.View
             var line = warning.AddComponent<LineRenderer>();
             line.useWorldSpace = false;
             line.positionCount = 2;
-            line.widthMultiplier = Mathf.Max(.035f, _ctx.Config.Monster.LaserWidth);
+            MonsterEntity source = null;
+            foreach (var monster in _ctx.Monsters.Active)
+                if (monster.Id == evt.MonsterId) { source = monster; break; }
+            line.widthMultiplier = Mathf.Max(.035f, _ctx.Config.Horde.LaserHalfWidth(source != null ? source.Radius : _ctx.Config.Horde.Radius) * 2f);
             line.startColor = line.endColor = new Color(1f, .08f, .08f, .9f);
             line.sortingOrder = 200;
             line.SetPosition(0, Vector3.zero);
             line.SetPosition(1, new Vector3(evt.Direction.X * evt.Range, evt.Direction.Y * evt.Range, 0f));
-            _rockWarnings.Add(warning);
-            Object.Destroy(warning, Mathf.Max(.01f, evt.WarningSeconds + _ctx.Config.Monster.LaserDuration));
+            GameObject previous;
+            if (_laserWarnings.TryGetValue(evt.MonsterId, out previous) && previous != null) Object.Destroy(previous);
+            _laserWarnings[evt.MonsterId] = warning;
+        }
+
+        private void SyncLaserWarnings()
+        {
+            _stale.Clear();
+            foreach (var item in _laserWarnings)
+            {
+                MonsterEntity source = null;
+                foreach (var monster in _ctx.Monsters.Active)
+                    if (monster.Id == item.Key) { source = monster; break; }
+                if (item.Value == null || source == null || !source.Alive || !source.UsesLaser || source.AiPhase != 1)
+                {
+                    if (item.Value != null) Object.Destroy(item.Value);
+                    _stale.Add(item.Key);
+                }
+                else item.Value.transform.position = ViewMath.ToWorld(source.Position);
+            }
+            foreach (int id in _stale) _laserWarnings.Remove(id);
         }
 
         /// <summary>地图切换：现存的每一只怪物原地换皮，实例 / 坐标 / 血量 / Buff 全部保留。</summary>
@@ -402,7 +436,7 @@ namespace Turn.View
             _rockWarnings.Clear();
             foreach (KeyValuePair<int, MonsterController> pair in _monsters)
             {
-                if (pair.Value != null) pair.Value.SetSkin(evt.To);
+                if (pair.Value != null && !pair.Value.IsBoss) pair.Value.SetSkin(evt.To);
             }
         }
     }

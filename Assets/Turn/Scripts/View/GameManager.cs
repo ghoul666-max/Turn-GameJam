@@ -662,6 +662,8 @@ namespace Turn.View
                     entries.Add(new FlowUI.BuildEntry
                     {
                         Color = color,
+                        Build = id, Name = Turn.Weapons.BuildCatalog.Name(id),
+                        Description = Turn.Weapons.BuildCatalog.Describe(id, def, level), Level = level, MaxLevel = max,
                         Text = "<b>" + Turn.Weapons.BuildCatalog.Name(id) + "</b>  <color=#8A7560>Lv " + level + " / " + max + (level >= max ? "  已满级" : "") +
                                "</color>\n<size=18>" + Turn.Weapons.BuildCatalog.Describe(id, def, level) + "</size>",
                     });
@@ -693,6 +695,7 @@ namespace Turn.View
                 entries.Add(new FlowUI.BuildEntry
                 {
                     Color = curseColor,
+                    Curse = curse, Name = name, Description = cost + "（本局永久）", Level = stacks,
                     Text = "<b>" + name + "</b>  <color=#8A7560>×" + stacks + "</color>\n<size=18>" + cost + "（本局永久）</size>",
                 });
             }
@@ -752,7 +755,22 @@ namespace Turn.View
                 body = where + "\n\n存活 " + FormatTime(_ctx.Session.Time) +
                        " · 等级 " + _ctx.Progression.Level + " · 击杀 " + _ctx.Progression.Kills + " · 翻滚 " + _ctx.Roll.RollCount + " 次";
             }
-            if (_flow != null) _flow.ShowResult(victory, victory ? "胜利！" : "倒下了……", body);
+            if (_flow != null)
+            {
+                string context = victory ? "三组位面全部通过"
+                    : _ctx.Config.Level.Endless ? "无尽模式 · 第 " + _ctx.Session.Wave + " 波"
+                    : "第 " + ((int)_levelPair + 1) + " 关 · " + PlaneIds.DisplayName(_levelPair);
+                _flow.ShowResult(victory, victory ? "胜利！" : "倒下了……", new FlowUI.ResultSummary
+                {
+                    Context = context,
+                    Loadout = LoadoutName(),
+                    Weapon = _ctx.Loadout.Equipped,
+                    Seconds = victory ? _totalTime : _ctx.Session.Time,
+                    Level = _ctx.Progression.Level,
+                    Kills = victory ? _totalKills : _ctx.Progression.Kills,
+                    Rolls = victory ? _totalRolls : _ctx.Roll.RollCount,
+                });
+            }
             else if (hud != null) hud.SetResultText(body);
         }
 
@@ -1024,6 +1042,17 @@ namespace Turn.View
             }
             if (debugShortcuts) HandleDebugKeys();
 
+            // 强化查看是暂停菜单的子页，返回时保留暂停，不把同一按键继续传给恢复游戏。
+            if (_flow != null && _flow.IsBuildListOpen)
+            {
+                _ctx.Player.SetMoveInput(Vec2.Zero);
+                _accumulator = 0f;
+                if (PanelOpen) return;
+                if (TurnInput.PausePressed || TurnInput.BuildsPressed) _flow.HideBuildList();
+                else _flow.ScrollBuildList(TurnInput.VerticalStepPressed);
+                return;
+            }
+
             // 退出确认（11/27）：盖在标题页上；Space / Enter 退出，Esc 取消（不认 R，避免误退）
             if (_flow != null && _flow.IsQuitOpen)
             {
@@ -1154,6 +1183,11 @@ namespace Turn.View
             }
             if (_paused)
             {
+                if (TurnInput.BuildsPressed && _flow != null)
+                {
+                    _flow.ShowBuildList();
+                    return;
+                }
                 // 暂停菜单快捷键：V 音量设置，O 窗口设置，R 重打本关，T 回到标题（Esc / P 继续）
                 if (TurnInput.VolumePressed && _flow != null)
                 {
