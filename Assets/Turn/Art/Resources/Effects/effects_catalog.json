@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "sourceFileCount": 28,
+  "sourceHashes": {
+    "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\特效帧(1)\\特效帧\\大招全屏\\全屏1.png": "dbedadf53f18311d674eb7ed36e751a54da5e5553d1e96a69499b8a95c7e06b7",
+    "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\特效帧(1)\\特效帧\\大招全屏\\全屏2.png": "6d46a9581f13db3c4ab391775de61c4b2db0c0c57f07803b2fad677d8f38f720",
+    "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\特效帧(1)\\特效帧\\大招全屏\\全屏3.png": "fe52e3b4a2c9cbec8926acf5cce3f623442032dd4f7826c86e588559aae49460",
+    "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\特效帧(1)\\特效帧\\弩动态\\弩1.png": "a4aa75f511fb174186284522a060eee169e0aa9ba68b219a2b4a0142040a0314",
+    "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\特效帧(1)\\特效帧\\弩动态\\弩2.png": "328677dc6da70c0622f94d324a329c742f3507e2133b2aab685e710bfa3eb3dc",
+    "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\特效帧(1)\\特效帧\\弩动态\\弩3.png": "e25f2824176889e761654798ce9a692b54ab531ebc3d44ec66f4a6dfb5c6fd87",
+    "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\特效帧(1)\\特效帧\\弩动态\\弩4.png": "76dd681ed75f25c91ea1f330a001b4f88971b3d253be4a93b0012fb05c75df38",
+    "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\特效帧(1)\\特效帧\\弩动态\\弩5.png": "9c64316a80128a084e0fe5d3510b34525e9cc567bbe148a6ca3b8bd35b90bc14",
+    "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\特效帧(1)\\特效帧\\弩动态\\弩6.png": "c162e05f28d69783c218b19492226214fd805f0e00fb069abea4ad6e125b4eee",
+    "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\特效帧(1)\\特效帧\\弩动态\\弩7.png": "32877d6c5ebf3c75639aebd3df1d6522f0e5608baef0081de49e1c7b5cbbf16d",
+    "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\特效帧(1)\\特效帧\\弩动态\\弩8.png": "e8000212d61436ec0ba6dc45b4d18be9a19e364164994287be904ea3df2749fc",
+    "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\特效帧(1)\\特效帧\\水枪特效\\水特效1.png": "c101b8cf17cd62c836a5df04f5f7b9775dd7b6daeb6ae0d20bed666480798be1",
+    "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\特效帧(1)\\特效帧\\水枪特效\\水特效2.png": "a851b19859b3af7c5c3ae2cd5d3d8f3038133b320a1f52b75d58eb6a7d22f92b",
+    "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\特效帧(1)\\特效帧\\水枪特效\\水特效3.png": "8627b853030226add2e1eb68f8f5f289ff3e9c7106b08729910f863eaa88f727",
+    "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\特效帧(1)\\特效帧\\水枪特效\\水特效4.png": "8f7062c71302b46b32d6efc1a2a26ee43498df9f309d268cecf0c9e798fe57d4",
+    "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\特效帧(1)\\特效帧\\水枪特效\\水特效5.png": "c101b8cf17cd62c836a5df04f5f7b9775dd7b6daeb6ae0d20bed666480798be1",
+    "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\特效帧(1)\\特效帧\\陌刀\\陌刀1.png": "663a49d546a7ab0aea501757f7ba9c4232a0f6af6f830a658f1631e8a4f6dbff",
+    "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\特效帧(1)\\特效帧\\陌刀\\陌刀2.png": "f434c80d81ea959e0fba48cdbb2fa7faa31841192fdace1355f3c389f9ccdee1",
+    "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\特效帧(1)\\特效帧\\陌刀\\陌刀3.png": "7cf05fcb5dd2012785206c434e341b4aa1efbe41f18076c9be3a7c6de0dfa1fc",
+    "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\特效帧(1)\\特效帧\\陌刀\\陌刀4.png": "dad4c894c066609dac64ae49ea67ed23e9589122c86af47e7c97f7f9e6744ed8",
+    "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\特效帧(1)\\特效帧\\陌刀\\陌刀5.png": "74ac7e7a2d4371a09ab57b538431af85113490c7e0e305cbb9116c8def595e3e",
+    "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\特效帧(1)\\特效帧\\陌刀\\陌刀6.png": "48e30db6d0290479fdd5063224b0e695e795751cc5b9e07c2bf2fed830e35f64",
+    "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\特效帧(1)\\特效帧\\鲨臂\\鲨臂特效1.png": "ab3d02339da6ba583e12238e763e0d63608cf65bdebe24e0ac39fd32324b35fa",
+    "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\特效帧(1)\\特效帧\\鲨臂\\鲨臂特效2.png": "f2ff7e74e0ecb837f6ed4eee26f832367c438ae4137ec80b04a3808aeb737777",
+    "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\特效帧(1)\\特效帧\\鲨臂\\鲨臂特效3.png": "009a40b8aacef48018e6141a116b4f48a72ad96cd1a7e796ca750faac86c98da",
+    "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\特效帧(1)\\特效帧\\鲨臂\\鲨臂特效4.png": "2fa2589a9ee9ba51bc31e02dc4d2f80ec6a06e2d355969e58991abff08bd76d2",
+    "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\特效帧(1)\\特效帧\\鲨臂\\鲨臂特效5.png": "f39f4d7d7298b2fb181c9106e40b11ed017ea95d7430f49abd3696b07173758a",
+    "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\特效帧(1)\\特效帧\\鲨臂\\鲨臂特效6.png": "381862493e52545e79ed9fc576c35e8202686885e9bb7be5c3d3a0647fa61cbd"
+  },
+  "outputFrameCount": 30,
+  "groups": [
+    {
+      "folder": "CrossbowBurst",
+      "frameCount": 8,
+      "canvas": [
+        2144,
+        1056
+      ],
+      "resourcePath": "Effects/CrossbowBurst",
+      "loop": false
+    },
+    {
+      "folder": "WaterRing",
+      "frameCount": 4,
+      "canvas": [
+        2100,
+        880
+      ],
+      "resourcePath": "Effects/WaterRing",
+      "loop": true
+    },
+    {
+      "folder": "BladeWave",
+      "frameCount": 6,
+      "canvas": [
+        1620,
+        1152
+      ],
+      "resourcePath": "Effects/BladeWave",
+      "loop": false
+    },
+    {
+      "folder": "SharkArm",
+      "frameCount": 6,
+      "canvas": [
+        2128,
+        864
+      ],
+      "resourcePath": "Effects/SharkArm",
+      "loop": true
+    },
+    {
+      "folder": "FullscreenSlash",
+      "frameCount": 3,
+      "canvas": [
+        2360,
+        1512
+      ],
+      "resourcePath": "Effects/FullscreenSlash",
+      "loop": false
+    },
+    {
+      "folder": "FullscreenFlash",
+      "frameCount": 3,
+      "canvas": [
+        2360,
+        1512
+      ],
+      "resourcePath": "Effects/FullscreenFlash",
+      "loop": false
+    }
+  ],
+  "duplicateFrames": [
+    {
+      "folder": "水枪特效",
+      "source": "水特效5.png",
+      "sameAs": "水特效1.png"
+    }
+  ]
+}

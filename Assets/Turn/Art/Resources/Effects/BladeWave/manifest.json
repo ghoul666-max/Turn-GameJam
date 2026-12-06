@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "sourceFolder": "陌刀",
+  "canvas": [
+    1620,
+    1152
+  ],
+  "spritePivot": [
+    0.0049382716049382715,
+    0.00954861111111116
+  ],
+  "anchorPixelsTopLeft": [
+    8,
+    1141
+  ],
+  "alignment": "swing",
+  "pixelsPerUnit": 1601.0,
+  "defaultDirection": [
+    1,
+    0
+  ],
+  "framesPerSecond": 20,
+  "loop": false,
+  "fadeOutSeconds": 0.12,
+  "fadeWithinSequence": false,
+  "initialOpacity": 1,
+  "opaqueBackground": false,
+  "frames": [
+    {
+      "name": "blade_wave_01",
+      "source": "陌刀1.png",
+      "sourceSha256": "663a49d546a7ab0aea501757f7ba9c4232a0f6af6f830a658f1631e8a4f6dbff",
+      "sourceSize": [
+        2360,
+        1640
+      ],
+      "sourceVisibleBounds": [
+        357,
+        878,
+        507,
+        1279
+      ],
+      "offset": [
+        -349,
+        -137
+      ],
+      "outputSha256": "e42f59bfc2eac05ffc9025ce982b76cec66cbb4f766ab01896dc881047e56caa"
+    },
+    {
+      "name": "blade_wave_02",
+      "source": "陌刀2.png",
+      "sourceSha256": "f434c80d81ea959e0fba48cdbb2fa7faa31841192fdace1355f3c389f9ccdee1",
+      "sourceSize": [
+        2360,
+        1640
+      ],
+      "sourceVisibleBounds": [
+        357,
+        569,
+        653,
+        1279
+      ],
+      "offset": [
+        -349,
+        -137
+      ],
+      "outputSha256": "e5a476d3367d5e4a145ffac2fb077f033acfe78e772a31f6cb6ecd84ecbedefc"
+    },
+    {
+      "name": "blade_wave_03",
+      "source": "陌刀3.png",
+      "sourceSha256": "7cf05fcb5dd2012785206c434e341b4aa1efbe41f18076c9be3a7c6de0dfa1fc",
+      "sourceSize": [
+        2360,
+        1640
+      ],
+      "sourceVisibleBounds": [
+        357,
+        244,
+        935,
+        1279
+      ],
+      "offset": [
+        -349,
+        -137
+      ],
+      "outputSha256": "00a9bc3a60092e560df8e1340af9f02f2b8b724ce65ad8e2faefc5d25744e103"
+    },
+    {
+      "name": "blade_wave_04",
+      "source": "陌刀4.png",
+      "sourceSha256": "dad4c894c066609dac64ae49ea67ed23e9589122c86af47e7c97f7f9e6744ed8",
+      "sourceSize": [
+        2360,
+        1640
+      ],
+      "sourceVisibleBounds": [
+        357,
+        145,
+        1699,
+        1279
+      ],
+      "offset": [
+        -349,
+        -137
+      ],
+      "outputSha256": "ee145047b121d0251bd8359732c5ef81ef953112e460347230c62163eaa2fce9"
+    },
+    {
+      "name": "blade_wave_05",
+      "source": "陌刀5.png",
+      "sourceSha256": "74ac7e7a2d4371a09ab57b538431af85113490c7e0e305cbb9116c8def595e3e",
+      "sourceSize": [
+        2360,
+        1640
+      ],
+      "sourceVisibleBounds": [
+        357,
+        145,
+        1886,
+        1279
+      ],
+      "offset": [
+        -349,
+        -137
+      ],
+      "outputSha256": "ad33bcd2096367b0fde91932a91dae818e01eafccafc5a743ae79b0bbbdcc0fb"
+    },
+    {
+      "name": "blade_wave_06",
+      "source": "陌刀6.png",
+      "sourceSha256": "48e30db6d0290479fdd5063224b0e695e795751cc5b9e07c2bf2fed830e35f64",
+      "sourceSize": [
+        2360,
+        1640
+      ],
+      "sourceVisibleBounds": [
+        357,
+        145,
+        1958,
+        1279
+      ],
+      "offset": [
+        -349,
+        -137
+      ],
+      "outputSha256": "d17973407b8aefb00d8b2c11c20c39ab8e2ee7c277782ff65010c981bf7279a3"
+    }
+  ]
+}

@@ -117,6 +117,8 @@ namespace Turn.View
 
         /// <summary>当前一局的系统上下文（调试 / 扩展用；表现层只读）。</summary>
         public ITurnContext Context { get { return _ctx; } }
+        /// <summary>供现实时间序列帧只读：暂停菜单 / 数值面板 / 应用挂起时冻结当前帧。</summary>
+        public bool GameplayEffectsPaused { get { return _paused || PanelOpen || _mobileSuspended; } }
 
         private void Awake()
         {

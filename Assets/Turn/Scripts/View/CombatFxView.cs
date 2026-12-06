@@ -15,7 +15,7 @@ namespace Turn.View
     /// 并按现实时间播放（亚空间里 Time.timeScale = 0.3，不受影响）。
     /// 只读模拟层状态 / 订阅事件，不改任何模拟数据。
     /// </summary>
-    public sealed class CombatFxView : MonoBehaviour
+    public sealed partial class CombatFxView : MonoBehaviour
     {
         private sealed class Fx
         {
@@ -28,6 +28,10 @@ namespace Turn.View
             public Color Color;
             public float StartScale;
             public float EndScale;
+            public Sprite[] Frames;
+            public float FramesPerSecond;
+            public float FadeOutSeconds;
+            public bool PauseWithGameplay;
         }
 
         private const int MaxSparks = 80;
@@ -72,11 +76,17 @@ namespace Turn.View
         private int _sparks;
         private int _blasts;
         private const int MaxBlasts = 60;
+        private Sprite[] _crossbowBurstFrames;
 
         public void Bind(ITurnContext ctx, Material material)
         {
             Unbind();
             _ctx = ctx;
+            if (_crossbowBurstFrames == null)
+            {
+                _crossbowBurstFrames = Resources.LoadAll<Sprite>("Effects/CrossbowBurst");
+                System.Array.Sort(_crossbowBurstFrames, (a, b) => System.StringComparer.Ordinal.Compare(a.name, b.name));
+            }
             _material = material;
             if (_material == null)
             {
@@ -116,6 +126,7 @@ namespace Turn.View
             ctx.Events.Subscribe<StapledEvent>(OnStapled);
             ctx.Events.Subscribe<StapleScatterEvent>(OnStapleScatter);
             ctx.Events.Subscribe<SwordDashEvent>(OnSwordDash);
+            ctx.Events.Subscribe<SwordDashStartedEvent>(OnSwordDashStarted);
             ctx.Events.Subscribe<ShadowStrikeEvent>(OnShadowStrike);
             ctx.Events.Subscribe<MagnetPoleEvent>(OnMagnetPole);
             ctx.Events.Subscribe<MagnetCollideEvent>(OnMagnetCollide);
@@ -124,6 +135,7 @@ namespace Turn.View
 
         public void Unbind()
         {
+            ClearPreparedEffects();
             if (_ctx != null)
             {
                 _ctx.Events.Unsubscribe<BladeWaveFiredEvent>(OnBladeWave);
@@ -154,6 +166,7 @@ namespace Turn.View
                 _ctx.Events.Unsubscribe<StapledEvent>(OnStapled);
                 _ctx.Events.Unsubscribe<StapleScatterEvent>(OnStapleScatter);
                 _ctx.Events.Unsubscribe<SwordDashEvent>(OnSwordDash);
+                _ctx.Events.Unsubscribe<SwordDashStartedEvent>(OnSwordDashStarted);
                 _ctx.Events.Unsubscribe<ShadowStrikeEvent>(OnShadowStrike);
                 _ctx.Events.Unsubscribe<MagnetPoleEvent>(OnMagnetPole);
                 _ctx.Events.Unsubscribe<MagnetCollideEvent>(OnMagnetCollide);
@@ -851,6 +864,7 @@ namespace Turn.View
 
         private void OnFountain(FountainBurstEvent evt)
         {
+            if (TryWaterBurst(evt)) return;
             SpriteRenderer r = NewSprite("Fountain", Circle(), ViewMath.VfxOrder);
             r.transform.position = ViewMath.ToWorld(evt.Position);
             SubspaceView.KeepColor(r.gameObject);
@@ -942,21 +956,23 @@ namespace Turn.View
 
         private void OnBladeSlashed(BladeSlashedEvent evt)
         {
+            PlayBladeFullscreen();
             BoundsRect rect = _ctx.Bounds.Rect;
             SpriteRenderer r = NewSprite("BladeSlash", Square(), ViewMath.VfxOrder + 2);
             r.transform.position = new Vector3(rect.Center.X, evt.CenterY, 0f);
             r.transform.localScale = new Vector3(rect.Size.X + 4f, evt.HalfHeight * 2f, 1f);
             SubspaceView.KeepColor(r.gameObject);
-            Color c = new Color(1f, 0.95f, 0.95f, 0.95f);
+            Color c = Color.white;
+            c.a = Mathf.Clamp01(Effects.BladeSlashWorldOpacity);
             r.color = c;
-            AddFx(r.gameObject, r, null, 0.7f, true, c, 1f, 1f);
+            AddFx(r.gameObject, r, null, Mathf.Max(.01f, Effects.BladeFullscreen.Duration), true, c, 1f, 1f).PauseWithGameplay = true;
 
-            // 高对比度刀光：中间一条亮红细线
-            LineRenderer line = NewLine("BladeSlashEdge", 0.12f, ViewMath.WeaponColor(WeaponKind.Blade), true);
+            // 保留较淡的水平线提示真实判定带；全屏斩线只负责演出。
+            LineRenderer line = NewLine("BladeSlashEdge", 0.12f, c, true);
             line.positionCount = 2;
             line.SetPosition(0, new Vector3(rect.Min.X - 2f, evt.CenterY, 0f));
             line.SetPosition(1, new Vector3(rect.Max.X + 2f, evt.CenterY, 0f));
-            AddFx(line.gameObject, null, line, 0.9f, true, ViewMath.WeaponColor(WeaponKind.Blade), 1f, 1f);
+            AddFx(line.gameObject, null, line, Mathf.Max(.01f, Effects.BladeFullscreen.Duration), true, c, 1f, 1f).PauseWithGameplay = true;
         }
 
         private void OnBurstRing(BurstRingEvent evt)
@@ -1015,9 +1031,31 @@ namespace Turn.View
         }
 
 
-        /// <summary>弩（12/01）：翻滚瞬间沿翻滚反方向画一条半透明引导带 + 一条亮线（怪被拉到这条线上），淡出。</summary>
+        /// <summary>弩：沿事件给出的翻滚反方向铺开金色箭流，固定在爆发位置，现实时间单次播放。</summary>
         private void OnCrossbowLure(CrossbowLureEvent evt)
         {
+            if (evt.Length <= 0f || evt.Direction.SqrMagnitude <= 0f) return;
+            if (_crossbowBurstFrames != null && _crossbowBurstFrames.Length > 0)
+            {
+                CrossbowConfig config = _ctx.Config.Arsenal.Crossbow;
+                float fps = Mathf.Max(1f, config.BurstFramesPerSecond);
+                float duration = _crossbowBurstFrames.Length / fps;
+                Sprite first = _crossbowBurstFrames[0];
+                SpriteRenderer r = NewSprite("CrossbowBurst", first, ViewMath.MonsterOrder - 1);
+                r.transform.position = ViewMath.ToWorld(evt.Origin);
+                r.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(evt.Direction.Y, evt.Direction.X) * Mathf.Rad2Deg);
+                // 导入时 PPU = 发射端到箭尖的像素距离，pivot 位于发射端；X 缩放即实际拉扯长度。
+                r.transform.localScale = new Vector3(evt.Length, Mathf.Max(0.05f, config.BurstVisualWidth) / first.bounds.size.y, 1f);
+                Color color = new Color(1f, 1f, 1f, Mathf.Clamp01(config.BurstOpacity));
+                r.color = color;
+                SubspaceView.KeepColor(r.gameObject);
+                Fx fx = AddFx(r.gameObject, r, null, duration, true, color, 1f, 1f);
+                fx.Frames = _crossbowBurstFrames;
+                fx.FramesPerSecond = fps;
+                fx.FadeOutSeconds = Mathf.Clamp(config.BurstFadeOutSeconds, 0f, duration);
+                return;
+            }
+            // 缺少美术时保留旧引导线，避免事件完全没有反馈。
             Color c = ViewMath.WeaponColor(WeaponKind.Crossbow);
             float length = Mathf.Max(1f, evt.Length);
             Vector3 from = ViewMath.ToWorld(evt.Origin);
@@ -1213,12 +1251,14 @@ namespace Turn.View
 
         private void OnSwordDash(SwordDashEvent evt)
         {
+            if (TrySharkDashEnded()) return;
             Color c = ViewMath.WeaponColor(WeaponKind.Sword);
             Segment("SwordDash", evt.From, evt.To, Mathf.Max(0.06f, evt.Width * 1.2f), c, 0.25f, false);
         }
 
         private void OnShadowStrike(ShadowStrikeEvent evt)
         {
+            if (TrySharkShadow(evt)) return;
             Color c = new Color(0.35f, 0.3f, 0.6f, 0.95f);
             Segment("ShadowStrike", evt.From, evt.To, Mathf.Max(0.08f, evt.Width * 2f), c, 0.3f, true, evt.Delay);
         }
@@ -1285,6 +1325,10 @@ namespace Turn.View
                     _fx.RemoveAt(i);
                     continue;
                 }
+                // 单次序列帧在亚空间慢放期间使用现实时间；暂停 / 升级选择时停在当前帧。
+                if ((fx.Frames != null || fx.PauseWithGameplay) && (Time.timeScale <= 0f ||
+                    (_ctx != null && _ctx.Session.Phase != RunPhase.Playing) ||
+                    (GameManager.Instance != null && GameManager.Instance.Context == _ctx && GameManager.Instance.GameplayEffectsPaused))) continue;
                 fx.Age += fx.Realtime ? Time.unscaledDeltaTime : Time.deltaTime;
                 if (fx.Age < 0f)
                 {
@@ -1296,7 +1340,13 @@ namespace Turn.View
                 }
                 float t = Mathf.Clamp01(fx.Age / fx.Duration);
                 Color c = fx.Color;
-                c.a *= 1f - t;
+                if (fx.Frames != null)
+                {
+                    int frame = Mathf.Min(fx.Frames.Length - 1, Mathf.FloorToInt(fx.Age * fx.FramesPerSecond));
+                    if (fx.Sprite != null) fx.Sprite.sprite = fx.Frames[frame];
+                    if (fx.FadeOutSeconds > 0f) c.a *= Mathf.Clamp01((fx.Duration - fx.Age) / fx.FadeOutSeconds);
+                }
+                else c.a *= 1f - t;
                 if (fx.Sprite != null) fx.Sprite.color = c;
                 if (fx.Line != null)
                 {

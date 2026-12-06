@@ -720,6 +720,20 @@ namespace Turn.View
             GUILayout.Label("百分比以小数填写：0.1 = 10%；奖励本局有效、重复领取按基础值加算。", _hint);
         }
 
+        private void DrawEffectPlayback(string key, string label, EffectPlaybackConfig config, bool timed, bool capped = true)
+        {
+            config.Enabled = Toggle(label + "：启用素材", config.Enabled);
+            config.FramesPerSecond = F(key + ".fps", "动画帧率", config.FramesPerSecond, 1f, 60f);
+            config.Opacity = F(key + ".opacity", "不透明度", config.Opacity, 0f, 1f);
+            config.SizeMultiplier = F(key + ".size", "视觉尺寸倍率", config.SizeMultiplier, .05f, 4f);
+            if (timed)
+            {
+                config.Duration = F(key + ".duration", "表现时长（现实秒）", config.Duration, .03f, 3f);
+                config.FadeOutSeconds = F(key + ".fade", "末尾淡出（计入总时长）", config.FadeOutSeconds, 0f, 2f);
+                if (capped) config.MaxInstances = I(key + ".max", "同时播放上限", config.MaxInstances, 1, 100);
+            }
+        }
+
         private void DrawCombat(TurnTuningData d)
         {
             if (d.arsenal == null) d.arsenal = new ArsenalConfig();
@@ -727,6 +741,22 @@ namespace Turn.View
             if (d.horde == null) d.horde = new HordeConfig();
             if (d.builds == null) d.builds = new BuildConfig();
             ArsenalConfig a = d.arsenal;
+            if (Section("preparedEffects", "序列帧特效（仅表现）"))
+            {
+                CombatEffectsConfig effects = a.Effects;
+                GUILayout.Label("保存并重开后生效；不改变命中范围、伤害和翻滚时序。弩参数仍在“弩”分组。");
+                DrawEffectPlayback("fx.water", "水枪爆发水环", effects.WaterBurst, true);
+                DrawEffectPlayback("fx.blade", "陌刀飞行月牙", effects.BladeWave, false);
+                GUILayout.Label("月牙随弹体消失；鲨臂常态随实际突进结束，不额外延长攻击。");
+                DrawEffectPlayback("fx.sharkDash", "鲨臂常态突进", effects.SharkDash, false);
+                DrawEffectPlayback("fx.sharkShadow", "鲨臂爆发影刺", effects.SharkShadow, true);
+                effects.SharkLength = F("fx.sharkLength", "鲨形气流基础长度", effects.SharkLength, .1f, 10f);
+                DrawEffectPlayback("fx.fullscreen", "陌刀爆发全屏演出", effects.BladeFullscreen, true, false);
+                effects.FullscreenUseFlash = Toggle("全屏使用闪白版（关闭＝透明斩线）", effects.FullscreenUseFlash);
+                effects.FullscreenFlashOpacity = F("fx.flashOpacity", "闪白版额外不透明度", effects.FullscreenFlashOpacity, 0f, 1f);
+                effects.BladeSlashWorldOpacity = F("fx.worldSlashOpacity", "陌刀水平判定带不透明度", effects.BladeSlashWorldOpacity, 0f, 1f);
+                effects.FullscreenSortOrder = I("fx.screenOrder", "全屏画布排序", effects.FullscreenSortOrder, -100, 100);
+            }
             if (Section("water", "水枪"))
             {
                 WaterGunConfig w = a.WaterGun;
@@ -796,6 +826,11 @@ namespace Turn.View
                 c.PullRange = F("bw.pullRange", "翻滚拉扯范围（身后半径）", c.PullRange, 0f, 30f);
                 c.PullDistance = F("bw.pullDist", "每只怪横向最多拉动", c.PullDistance, 0f, 15f);
                 c.PreferAngle = F("bw.prefer", "引导索敌夹角（度）", c.PreferAngle, 1f, 89f);
+                GUILayout.Label("爆发金色箭流（仅表现）：长度跟随拉扯范围，8 帧播放一次，按现实时间播放");
+                c.BurstFramesPerSecond = F("bw.burstFps", "爆发动画帧率", c.BurstFramesPerSecond, 1f, 60f);
+                c.BurstVisualWidth = F("bw.burstWidth", "爆发箭流宽度", c.BurstVisualWidth, 0.05f, 5f);
+                c.BurstOpacity = F("bw.burstOpacity", "爆发箭流透明度", c.BurstOpacity, 0f, 1f);
+                c.BurstFadeOutSeconds = F("bw.burstFade", "爆发末尾淡出（现实秒）", c.BurstFadeOutSeconds, 0f, 1f);
                 c.Knockback = F("bw.knock", "击退距离", c.Knockback, 0f, 15f);
                 c.Radius = F("bw.radius", "基础弩箭碰撞半径", c.Radius, .05f, 5f);
                 c.KillsPerSizeStep = I("bw.kills", "每次尺寸成长所需击杀", c.KillsPerSizeStep, 1, 100);

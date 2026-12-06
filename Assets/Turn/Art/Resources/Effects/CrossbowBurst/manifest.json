@@ -1,0 +1,170 @@
+{
+  "canvas": [
+    2144,
+    1056
+  ],
+  "tipPixelsTopLeft": [
+    2133,
+    528
+  ],
+  "emissionPixelsTopLeft": [
+    8,
+    528
+  ],
+  "pixelsPerUnit": 2125,
+  "spritePivot": [
+    0.0037313432835820895,
+    0.5
+  ],
+  "alignment": "Translate only; tip and axis aligned; no resampling or cropping.",
+  "frames": [
+    {
+      "name": "crossbow_burst_01",
+      "source": "弩1.png",
+      "sourceSha256": "a4aa75f511fb174186284522a060eee169e0aa9ba68b219a2b4a0142040a0314",
+      "sourceSize": [
+        2126,
+        957
+      ],
+      "sourceTip": [
+        2125,
+        510
+      ],
+      "offset": [
+        8,
+        18
+      ]
+    },
+    {
+      "name": "crossbow_burst_02",
+      "source": "弩2.png",
+      "sourceSha256": "328677dc6da70c0622f94d324a329c742f3507e2133b2aab685e710bfa3eb3dc",
+      "sourceSize": [
+        1979,
+        846
+      ],
+      "sourceTip": [
+        1978,
+        431
+      ],
+      "offset": [
+        155,
+        97
+      ]
+    },
+    {
+      "name": "crossbow_burst_03",
+      "source": "弩3.png",
+      "sourceSha256": "e25f2824176889e761654798ce9a692b54ab531ebc3d44ec66f4a6dfb5c6fd87",
+      "sourceSize": [
+        1986,
+        936
+      ],
+      "sourceTip": [
+        1985,
+        512
+      ],
+      "offset": [
+        148,
+        16
+      ]
+    },
+    {
+      "name": "crossbow_burst_04",
+      "source": "弩4.png",
+      "sourceSha256": "76dd681ed75f25c91ea1f330a001b4f88971b3d253be4a93b0012fb05c75df38",
+      "sourceSize": [
+        1928,
+        844
+      ],
+      "sourceTip": [
+        1927,
+        429
+      ],
+      "offset": [
+        206,
+        99
+      ]
+    },
+    {
+      "name": "crossbow_burst_05",
+      "source": "弩5.png",
+      "sourceSha256": "9c64316a80128a084e0fe5d3510b34525e9cc567bbe148a6ca3b8bd35b90bc14",
+      "sourceSize": [
+        1776,
+        866
+      ],
+      "sourceTip": [
+        1775,
+        451
+      ],
+      "offset": [
+        358,
+        77
+      ]
+    },
+    {
+      "name": "crossbow_burst_06",
+      "source": "弩6.png",
+      "sourceSha256": "c162e05f28d69783c218b19492226214fd805f0e00fb069abea4ad6e125b4eee",
+      "sourceSize": [
+        1979,
+        874
+      ],
+      "sourceTip": [
+        1978,
+        459
+      ],
+      "offset": [
+        155,
+        69
+      ]
+    },
+    {
+      "name": "crossbow_burst_07",
+      "source": "弩7.png",
+      "sourceSha256": "32877d6c5ebf3c75639aebd3df1d6522f0e5608baef0081de49e1c7b5cbbf16d",
+      "sourceSize": [
+        1975,
+        876
+      ],
+      "sourceTip": [
+        1974,
+        485
+      ],
+      "offset": [
+        159,
+        43
+      ]
+    },
+    {
+      "name": "crossbow_burst_08",
+      "source": "弩8.png",
+      "sourceSha256": "e8000212d61436ec0ba6dc45b4d18be9a19e364164994287be904ea3df2749fc",
+      "sourceSize": [
+        1928,
+        946
+      ],
+      "sourceTip": [
+        1927,
+        518
+      ],
+      "offset": [
+        206,
+        10
+      ]
+    }
+  ],
+  "version": 1,
+  "sourceFolder": "弩动态",
+  "framesPerSecond": 20,
+  "loop": false,
+  "fadeOutSeconds": 0.1,
+  "fadeWithinSequence": true,
+  "initialOpacity": 0.8,
+  "opaqueBackground": false,
+  "defaultDirection": [
+    1,
+    0
+  ]
+}

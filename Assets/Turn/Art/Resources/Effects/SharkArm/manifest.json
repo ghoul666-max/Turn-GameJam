@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "sourceFolder": "鲨臂",
+  "canvas": [
+    2128,
+    864
+  ],
+  "spritePivot": [
+    0.004699248120300752,
+    0.5
+  ],
+  "anchorPixelsTopLeft": [
+    10,
+    432
+  ],
+  "alignment": "nose",
+  "pixelsPerUnit": 2108.0,
+  "defaultDirection": [
+    -1,
+    0
+  ],
+  "framesPerSecond": 15,
+  "loop": true,
+  "fadeOutSeconds": 0,
+  "fadeWithinSequence": false,
+  "initialOpacity": 1,
+  "opaqueBackground": false,
+  "frames": [
+    {
+      "name": "shark_arm_01",
+      "source": "鲨臂特效1.png",
+      "sourceSha256": "ab3d02339da6ba583e12238e763e0d63608cf65bdebe24e0ac39fd32324b35fa",
+      "sourceSize": [
+        2360,
+        1640
+      ],
+      "sourceVisibleBounds": [
+        215,
+        409,
+        2250,
+        1043
+      ],
+      "offset": [
+        -207,
+        -400
+      ],
+      "outputSha256": "e9acb689a15c25b835807691a00acbc7338a3888f97d30934ba830d88eecd847"
+    },
+    {
+      "name": "shark_arm_02",
+      "source": "鲨臂特效2.png",
+      "sourceSha256": "f2ff7e74e0ecb837f6ed4eee26f832367c438ae4137ec80b04a3808aeb737777",
+      "sourceSize": [
+        2360,
+        1640
+      ],
+      "sourceVisibleBounds": [
+        217,
+        480,
+        2226,
+        1090
+      ],
+      "offset": [
+        -208,
+        -394
+      ],
+      "outputSha256": "ea106cc9e35efdfb3f0ffe3be3f0b0e186072fefbc307f88ae000e3ca1aef255"
+    },
+    {
+      "name": "shark_arm_03",
+      "source": "鲨臂特效3.png",
+      "sourceSha256": "009a40b8aacef48018e6141a116b4f48a72ad96cd1a7e796ca750faac86c98da",
+      "sourceSize": [
+        2360,
+        1640
+      ],
+      "sourceVisibleBounds": [
+        219,
+        438,
+        2328,
+        1080
+      ],
+      "offset": [
+        -210,
+        -404
+      ],
+      "outputSha256": "e018228424a250dc8ded16bac0b5bad9fe31cf838a40751ad11dac087111cc4d"
+    },
+    {
+      "name": "shark_arm_04",
+      "source": "鲨臂特效4.png",
+      "sourceSha256": "2fa2589a9ee9ba51bc31e02dc4d2f80ec6a06e2d355969e58991abff08bd76d2",
+      "sourceSize": [
+        2360,
+        1640
+      ],
+      "sourceVisibleBounds": [
+        240,
+        556,
+        2303,
+        1101
+      ],
+      "offset": [
+        -231,
+        -431
+      ],
+      "outputSha256": "297601d64ee3e8f8ba6d9b9cc630874eaf59ed7a0d6faf90ee00d1b17f4dc1c9"
+    },
+    {
+      "name": "shark_arm_05",
+      "source": "鲨臂特效5.png",
+      "sourceSha256": "f39f4d7d7298b2fb181c9106e40b11ed017ea95d7430f49abd3696b07173758a",
+      "sourceSize": [
+        2360,
+        1640
+      ],
+      "sourceVisibleBounds": [
+        231,
+        575,
+        2276,
+        1145
+      ],
+      "offset": [
+        -222,
+        -442
+      ],
+      "outputSha256": "cbc076042a56e43781eb04626e8e7b465e210a685f947733f10261d64cd9ac6b"
+    },
+    {
+      "name": "shark_arm_06",
+      "source": "鲨臂特效6.png",
+      "sourceSha256": "381862493e52545e79ed9fc576c35e8202686885e9bb7be5c3d3a0647fa61cbd",
+      "sourceSize": [
+        2360,
+        1640
+      ],
+      "sourceVisibleBounds": [
+        243,
+        514,
+        2275,
+        1080
+      ],
+      "offset": [
+        -233,
+        -418
+      ],
+      "outputSha256": "7c7ca3e03ee1e19cdf377d34ff66455a0bcb3b154f61bbd9421f9640c4bdbfcf"
+    }
+  ]
+}

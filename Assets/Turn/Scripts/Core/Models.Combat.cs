@@ -122,7 +122,7 @@ namespace Turn.Core
     /// <summary>
     /// 弩（11/25 双武器策划案）。常态：基础 1 发重型弩箭，无限穿透（每穿透一个衰减 PierceFalloff）+ 强制击退；
     /// 杀气 = 本局击杀累计的弩箭尺寸成长。11/29 删除钉墙设定（撞墙眩晕 / 杀气溢出等）。
-    /// 翻滚：没有爆发。策划书没给数值，以下均为暂定。
+    /// 翻滚：把身后怪物拉向翻滚反方向延长线，金色箭流仅作表现。策划书没给数值，以下均为暂定。
     /// </summary>
     [Serializable]
     public sealed class CrossbowConfig
@@ -151,6 +151,16 @@ namespace Turn.Core
         public float PullDistance = 4f;
         /// <summary>引导索敌夹角（度）：翻滚反方向左右这么多度以内的怪物优先。</summary>
         public float PreferAngle = 35f;
+        /// <summary>配置迁移写，表现层只读：旧存档缺少爆发表现参数时补齐默认值。</summary>
+        public int BurstVisualVersion = 1;
+        /// <summary>开局配置读取 / 数值面板写，CombatFxView 只读：爆发序列帧帧率（现实秒），不影响模拟时序。</summary>
+        public float BurstFramesPerSecond = 20f;
+        /// <summary>开局配置读取 / 数值面板写，CombatFxView 只读：金色箭流宽度（世界单位），长度取本次拉扯范围。</summary>
+        public float BurstVisualWidth = 1.05f;
+        /// <summary>开局配置读取 / 数值面板写，CombatFxView 只读：爆发素材整体透明度。</summary>
+        public float BurstOpacity = 0.8f;
+        /// <summary>开局配置读取 / 数值面板写，CombatFxView 只读：序列末尾淡出时长（现实秒），计入动画总时长。</summary>
+        public float BurstFadeOutSeconds = 0.1f;
         /// <summary>击退距离（单位）。</summary>
         public float Knockback = 2.5f;
         /// <summary>已废弃（11/29 删除钉墙设定）：不再读取，字段保留只为兼容旧存档 / 测试。</summary>
@@ -487,15 +497,28 @@ namespace Turn.Core
         public MagnetConfig Magnet = new MagnetConfig();
         public CursorConfig Cursor = new CursorConfig();
         public LightningConfig Lightning = new LightningConfig();
+        /// <summary>配置读取/迁移写，View 只读：序列帧特效参数，不参与伤害判定。</summary>
+        public CombatEffectsConfig Effects = new CombatEffectsConfig();
 
         /// <summary>旧存档 / 旧场景里缺的分组补成默认值（JsonUtility 读不到的嵌套对象可能是 null）。</summary>
         public ArsenalConfig Normalize()
         {
+            if (Effects == null || Effects.Version <= 0) Effects = new CombatEffectsConfig();
+            Effects.Normalize();
             if (WaterGun == null) WaterGun = new WaterGunConfig();
             if (Spear == null) Spear = new SpearConfig();
             if (Blade == null) Blade = new BladeConfig();
             if (Palm == null || Palm.Ammo <= 0) Palm = new PalmConfig();
             if (Crossbow == null || Crossbow.Ammo <= 0) Crossbow = new CrossbowConfig();
+            if (Crossbow.BurstVisualVersion <= 0)
+            {
+                var defaults = new CrossbowConfig();
+                Crossbow.BurstFramesPerSecond = defaults.BurstFramesPerSecond;
+                Crossbow.BurstVisualWidth = defaults.BurstVisualWidth;
+                Crossbow.BurstOpacity = defaults.BurstOpacity;
+                Crossbow.BurstFadeOutSeconds = defaults.BurstFadeOutSeconds;
+                Crossbow.BurstVisualVersion = defaults.BurstVisualVersion;
+            }
             if (Drones == null || Drones.FireInterval <= 0f) Drones = new DronesConfig();
             if (Gravity == null || Gravity.Radius <= 0f) Gravity = new GravityWellConfig();
             if (Anchor == null || Anchor.Width <= 0f) Anchor = new SpaceAnchorConfig();

@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "sourceFolder": "水枪特效",
+  "canvas": [
+    2100,
+    880
+  ],
+  "spritePivot": [
+    0.5,
+    0.5
+  ],
+  "anchorPixelsTopLeft": [
+    1050.0,
+    440.0
+  ],
+  "alignment": "center",
+  "pixelsPerUnit": 2083.0,
+  "defaultDirection": [
+    1,
+    0
+  ],
+  "framesPerSecond": 12,
+  "loop": true,
+  "fadeOutSeconds": 0,
+  "fadeWithinSequence": false,
+  "initialOpacity": 1,
+  "opaqueBackground": false,
+  "frames": [
+    {
+      "name": "water_ring_01",
+      "source": "水特效1.png",
+      "sourceSha256": "c101b8cf17cd62c836a5df04f5f7b9775dd7b6daeb6ae0d20bed666480798be1",
+      "sourceSize": [
+        2915,
+        1865
+      ],
+      "sourceVisibleBounds": [
+        500,
+        532,
+        2485,
+        1339
+      ],
+      "offset": [
+        -394,
+        -503
+      ],
+      "outputSha256": "afda09561677ff9c00514fc9b8412769cf8e4e964e590c1310555ca1ddc75c1c"
+    },
+    {
+      "name": "water_ring_02",
+      "source": "水特效2.png",
+      "sourceSha256": "a851b19859b3af7c5c3ae2cd5d3d8f3038133b320a1f52b75d58eb6a7d22f92b",
+      "sourceSize": [
+        2915,
+        1865
+      ],
+      "sourceVisibleBounds": [
+        564,
+        522,
+        2326,
+        1373
+      ],
+      "offset": [
+        -394,
+        -503
+      ],
+      "outputSha256": "c3ae5029ac551ade4fd550a92c3497887d09f67db35528d37c03804c92654549"
+    },
+    {
+      "name": "water_ring_03",
+      "source": "水特效3.png",
+      "sourceSha256": "8627b853030226add2e1eb68f8f5f289ff3e9c7106b08729910f863eaa88f727",
+      "sourceSize": [
+        2915,
+        1865
+      ],
+      "sourceVisibleBounds": [
+        479,
+        595,
+        2434,
+        1338
+      ],
+      "offset": [
+        -394,
+        -503
+      ],
+      "outputSha256": "021c4e95d515bdffc01b49910c2411a16134e00e98a271db8108b4789413b305"
+    },
+    {
+      "name": "water_ring_04",
+      "source": "水特效4.png",
+      "sourceSha256": "8f7062c71302b46b32d6efc1a2a26ee43498df9f309d268cecf0c9e798fe57d4",
+      "sourceSize": [
+        2915,
+        1865
+      ],
+      "sourceVisibleBounds": [
+        402,
+        511,
+        2483,
+        1365
+      ],
+      "offset": [
+        -394,
+        -503
+      ],
+      "outputSha256": "0537cdf2e1830a56b0b4e91d807b41699b1a162f91398569a9713142454ff5b1"
+    }
+  ]
+}

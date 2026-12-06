@@ -242,6 +242,7 @@ namespace Turn.View
         private bool ApplyWeaponArt(Projectile view, ProjectileEntity e)
         {
             if (e.SubOwner != SubWeaponKind.None) return false;
+            if (e.Weapon == WeaponKind.Blade) return ApplyBladeWaveArt(view, e);
             Sprite sprite;
             float length;
             if (e.Weapon == WeaponKind.Spear)
@@ -278,6 +279,36 @@ namespace Turn.View
             r.sprite = sprite;
             r.sortingOrder = order;
             if (material != null) r.sharedMaterial = material;
+            return true;
+        }
+
+        private bool ApplyBladeWaveArt(Projectile view, ProjectileEntity entity)
+        {
+            EffectPlaybackConfig config = _ctx.Config.Arsenal.Effects.BladeWave;
+            if (!config.Enabled) return false;
+            Sprite[] frames = PreparedEffectArt.Load("BladeWave", true);
+            if (frames.Length == 0) return false;
+            Material material = null;
+            int order = ViewMath.ProjectileOrder;
+            SpriteRenderer[] old = view.GetComponentsInChildren<SpriteRenderer>(true);
+            for (int i = 0; i < old.Length; i++)
+            {
+                if (i == 0) { material = old[i].sharedMaterial; order = old[i].sortingOrder; }
+                old[i].enabled = false;
+            }
+            var art = new GameObject("BladeWaveArt");
+            art.layer = view.gameObject.layer;
+            art.transform.SetParent(view.transform, false);
+            // 月牙凸面朝图像上方，旋转后指向弹体的 +X 飞行方向。
+            art.transform.localRotation = Quaternion.Euler(0f, 0f, -90f);
+            float size = Mathf.Max(.01f, entity.Radius * 2f * config.SizeMultiplier) / frames[0].bounds.size.x;
+            art.transform.localScale = new Vector3(size, size, 1f);
+            var renderer = art.AddComponent<SpriteRenderer>();
+            renderer.sprite = frames[0]; renderer.sortingOrder = order;
+            if (material != null) renderer.sharedMaterial = material;
+            var player = art.AddComponent<PreparedEffectPlayer>();
+            // 展开后保持末帧；消失、位面隐藏和运动完全跟随原有弹体的生命周期。
+            player.Configure(_ctx, "BladeWave", frames, config, false, false, true);
             return true;
         }
 

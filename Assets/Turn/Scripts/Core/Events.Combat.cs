@@ -138,6 +138,9 @@ namespace Turn.Core
     /// <summary>剑：一次突进（常态 / 受伤后撤）。</summary>
     public struct SwordDashEvent { public Vec2 From; public Vec2 To; public float Width; public int Hits; }
 
+    /// <summary>鲨臂突进已开始；表现层沿 Direction 跟随玩家，只读状态，不参与位移和命中。</summary>
+    public struct SwordDashStartedEvent { public Vec2 Position; public Vec2 Direction; public float Width; }
+
     /// <summary>剑爆发：影子沿一条剑痕复刻刺击（Index = 第几条，表现按 ShadowSpeed 依次播放）。</summary>
     public struct ShadowStrikeEvent { public Vec2 From; public Vec2 To; public float Width; public int Index; public float Delay; public int Hits; }
 

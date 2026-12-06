@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "sourceFolder": "大招全屏",
+  "canvas": [
+    2360,
+    1512
+  ],
+  "spritePivot": [
+    0.5,
+    0.5
+  ],
+  "anchorPixelsTopLeft": [
+    1180.0,
+    756.0
+  ],
+  "alignment": "screen",
+  "pixelsPerUnit": 2360.0,
+  "defaultDirection": [
+    1,
+    0
+  ],
+  "framesPerSecond": 20,
+  "loop": false,
+  "fadeOutSeconds": 0.12,
+  "fadeWithinSequence": false,
+  "initialOpacity": 1,
+  "opaqueBackground": false,
+  "frames": [
+    {
+      "name": "fullscreen_slash_01",
+      "source": "全屏1.png",
+      "sourceSha256": "dbedadf53f18311d674eb7ed36e751a54da5e5553d1e96a69499b8a95c7e06b7",
+      "sourceSize": [
+        2360,
+        1512
+      ],
+      "sourceVisibleBounds": [
+        1081,
+        0,
+        2360,
+        968
+      ],
+      "offset": [
+        0,
+        0
+      ],
+      "outputSha256": "cfa1783c328320bd9ad1d3087039db791d141d0797d07f871ec40d1ee88fd06c"
+    },
+    {
+      "name": "fullscreen_slash_02",
+      "source": "全屏2.png",
+      "sourceSha256": "6d46a9581f13db3c4ab391775de61c4b2db0c0c57f07803b2fad677d8f38f720",
+      "sourceSize": [
+        2360,
+        1512
+      ],
+      "sourceVisibleBounds": [
+        0,
+        0,
+        2360,
+        968
+      ],
+      "offset": [
+        0,
+        0
+      ],
+      "outputSha256": "61d03f75d068e8366a95884a401faa8b72851e3bbff5ac1fb781c8b33d54d358"
+    },
+    {
+      "name": "fullscreen_slash_03",
+      "source": "全屏3.png",
+      "sourceSha256": "fe52e3b4a2c9cbec8926acf5cce3f623442032dd4f7826c86e588559aae49460",
+      "sourceSize": [
+        2360,
+        1512
+      ],
+      "sourceVisibleBounds": [
+        0,
+        0,
+        2360,
+        1510
+      ],
+      "offset": [
+        0,
+        0
+      ],
+      "outputSha256": "e6a71a3badc7ac32053f4d473997a5b8258fd639782cdd80855a8a2df701ce46"
+    }
+  ]
+}

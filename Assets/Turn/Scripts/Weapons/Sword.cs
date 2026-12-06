@@ -82,6 +82,7 @@ namespace Turn.Weapons
             _dashSpeed = _dashLeft / MathF.Max(0.02f, Cfg.DashTime);
             _dashHits.Clear();
             Kit.Ctx.Player.State.WeaponInvincible = true;
+            Kit.Ctx.Events.Publish(new SwordDashStartedEvent { Position = origin, Direction = dir, Width = Width });
         }
 
         public override void TickAlways(float dt)
