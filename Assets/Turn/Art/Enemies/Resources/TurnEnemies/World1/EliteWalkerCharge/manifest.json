@@ -1,0 +1,40 @@
+{
+  "frames": [
+    {
+      "name": "1",
+      "pixelsPerUnit": 1734.8312757201647,
+      "pivotX": 0.5,
+      "pivotY": 0
+    },
+    {
+      "name": "2",
+      "pixelsPerUnit": 1734.8312757201647,
+      "pivotX": 0.5,
+      "pivotY": 0
+    },
+    {
+      "name": "3",
+      "pixelsPerUnit": 1734.8312757201647,
+      "pivotX": 0.5,
+      "pivotY": 0
+    },
+    {
+      "name": "4",
+      "pixelsPerUnit": 1734.8312757201647,
+      "pivotX": 0.5,
+      "pivotY": 0
+    },
+    {
+      "name": "5",
+      "pixelsPerUnit": 1734.8312757201647,
+      "pivotX": 0.5,
+      "pivotY": 0
+    },
+    {
+      "name": "6",
+      "pixelsPerUnit": 1734.8312757201647,
+      "pivotX": 0.5,
+      "pivotY": 0
+    }
+  ]
+}
