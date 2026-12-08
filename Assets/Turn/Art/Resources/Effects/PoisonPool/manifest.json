@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "canvas": [
+    2011,
+    873
+  ],
+  "spritePivot": [
+    0.5,
+    0.5
+  ],
+  "pixelsPerUnit": 1995.0,
+  "framesPerSecond": 9,
+  "loop": true,
+  "fadeOutSeconds": 0,
+  "initialOpacity": 0.85,
+  "opaqueBackground": false,
+  "frames": [
+    {
+      "name": "poison_pool_01",
+      "source": "1.png",
+      "sourceSha256": "2839f561d52145a9929ff59e9890ca3b45916d6a76c0128ccbfdb0ca28b8663c"
+    },
+    {
+      "name": "poison_pool_02",
+      "source": "2.png",
+      "sourceSha256": "a0486550a2e59fe656fffb6542a568140f6f4f7a867c89ca847da27b47681044"
+    },
+    {
+      "name": "poison_pool_03",
+      "source": "3.png",
+      "sourceSha256": "94b2691f4173538bc58e71f9991416f2831ac7ad0712797b34510e35af8cad4b"
+    },
+    {
+      "name": "poison_pool_04",
+      "source": "4.png",
+      "sourceSha256": "6c97a124459fe79227a87e288a22e9ce5572a2f7f9dbdc37f05e0cbfc110b930"
+    },
+    {
+      "name": "poison_pool_05",
+      "source": "5.png",
+      "sourceSha256": "d5970ff4c0d13fa2873bafedbf4b9c48d9676aef8c1c67d8f55f125e846fe6e0"
+    },
+    {
+      "name": "poison_pool_06",
+      "source": "6.png",
+      "sourceSha256": "133f95405755fa63a314196f0b133f50ac1ddbfd5923fa27699e26bf72202252"
+    },
+    {
+      "name": "poison_pool_07",
+      "source": "7.png",
+      "sourceSha256": "f59836127dec920085adbd415c62db21f30f8d5c23f5eeff023782f28782f892"
+    },
+    {
+      "name": "poison_pool_08",
+      "source": "8.png",
+      "sourceSha256": "81a9f8c27351fe45acf9f9f8959f52e76c5222e41f5c9084423d403a60060197"
+    },
+    {
+      "name": "poison_pool_09",
+      "source": "9.png",
+      "sourceSha256": "7423c7c2229d2e63cf9d4639229ae8fe40b43a80fe96b04a0d3338127efdcb8d"
+    }
+  ]
+}

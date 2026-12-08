@@ -655,8 +655,14 @@ namespace Turn.Systems
                 {
                     PoisonPool pool = _pools[i];
                     if (!PoolArmed(pool)) continue; // 12/01：展开中 / 消退中不伤害
-                    float r = pool.Radius + _ctx.Player.Config.EffectiveHurtRadius; // 12/01：受击圈碰到毒潭外圈就算
-                    if (Vec2.SqrDistance(pool.Position, player.Position) <= r * r) damage = MathF.Max(damage, pool.Damage);
+                    PoisonPoolFootprint[] frames = _ctx.Config.PoisonPoolFootprints;
+                    EffectPlaybackConfig playback = _ctx.Config.Arsenal.Effects.PoisonPool;
+                    int frame = PoisonPoolFootprint.FrameIndex(pool, playback, frames != null ? frames.Length : 0);
+                    // 素材缺失时不产生不可见的圆形伤害区。
+                    if (frame < 0 || frames[frame] == null) continue;
+                    float width = PoisonPoolFootprint.WorldWidth(pool, playback);
+                    if (frames[frame].OverlapsCircle((player.Position - pool.Position) / width, _ctx.Player.Config.EffectiveHurtRadius / width))
+                        damage = MathF.Max(damage, pool.Damage);
                 }
                 if (damage > 0f) _ctx.Combat.DamagePlayer(damage * damageCurse, DamageSource.Poison);
             }

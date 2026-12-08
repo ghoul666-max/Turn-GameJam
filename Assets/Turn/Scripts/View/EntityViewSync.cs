@@ -254,7 +254,7 @@ namespace Turn.View
             {
                 sprite = WeaponArt.Bolt;
                 float baseRadius = _ctx.Config.Arsenal.Crossbow.Radius;
-                length = BoltArtLength * (baseRadius > 0.0001f ? Mathf.Clamp(e.Radius / baseRadius, 1f, 3f) : 1f);
+                length = BoltArtLength * (baseRadius > 0.0001f ? Mathf.Max(1f, e.Radius / baseRadius) : 1f);
             }
             else return false;
             if (sprite == null) return false;
@@ -279,7 +279,40 @@ namespace Turn.View
             r.sprite = sprite;
             r.sortingOrder = order;
             if (material != null) r.sharedMaterial = material;
+            if (e.Weapon == WeaponKind.Crossbow)
+                AttachCrossbowArrowFlow(view, length, order, material);
             return true;
+        }
+
+        /// <summary>每枚实际弩箭仅创建一次箭流；沿用弹体朝向、位面可见性和销毁生命周期。</summary>
+        private void AttachCrossbowArrowFlow(Projectile view, float boltLength, int order, Material material)
+        {
+            Sprite[] frames = PreparedEffectArt.Load("CrossbowBurst");
+            if (frames.Length == 0) return;
+            CrossbowConfig config = _ctx.Config.Arsenal.Crossbow;
+            float growth = boltLength / BoltArtLength;
+            float scale = Mathf.Max(.01f, config.BurstVisualWidth) * growth /
+                Mathf.Max(.01f, frames[0].bounds.size.y);
+            var flow = new GameObject("CrossbowArrowFlow");
+            flow.layer = view.gameObject.layer;
+            flow.transform.SetParent(view.transform, false);
+            flow.transform.localScale = new Vector3(scale, scale, 1f);
+            // 原始序列锚点在发射端，箭尖距锚点 1 单位；让箭尖对齐弩箭前端，尾部留在后方。
+            flow.transform.localPosition = new Vector3(boltLength * .5f - scale, 0f, 0f);
+            var renderer = flow.AddComponent<SpriteRenderer>();
+            renderer.sprite = frames[0];
+            renderer.sortingOrder = order - 1;
+            if (material != null) renderer.sharedMaterial = material;
+            float fps = Mathf.Clamp(config.BurstFramesPerSecond, 1f, 60f);
+            float fade = Mathf.Max(0f, config.BurstFadeOutSeconds);
+            var playback = new EffectPlaybackConfig
+            {
+                FramesPerSecond = fps,
+                Duration = frames.Length / fps + fade,
+                Opacity = config.BurstOpacity,
+                FadeOutSeconds = fade,
+            };
+            flow.AddComponent<PreparedEffectPlayer>().Configure(_ctx, "CrossbowBurst", frames, playback, false, false);
         }
 
         private bool ApplyBladeWaveArt(Projectile view, ProjectileEntity entity)

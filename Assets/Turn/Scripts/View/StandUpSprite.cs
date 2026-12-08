@@ -33,6 +33,9 @@ namespace Turn.View
         private SortingGroup _group;
         private bool _ownGroup;
 
+        /// <summary>运行时地图边缘：远、中层固定在背景，近层才参与实体脚底景深排序。</summary>
+        public void ConfigureDepthSort(bool participate) { depthSort = participate; }
+
         private void Awake()
         {
             if (GetComponent<Obstacle>() != null)

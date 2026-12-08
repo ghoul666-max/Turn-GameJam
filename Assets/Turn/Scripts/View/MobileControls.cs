@@ -15,7 +15,7 @@ namespace Turn.View
         [SerializeField] private bool simulateInEditor;
         [Header("1920 × 1080 reference layout, inside device safe area")]
         [SerializeField, Min(120f)] private float joystickDiameter = 280f;
-        [SerializeField, Min(80f)] private float rollDiameter = 210f;
+        [SerializeField, Min(80f)] private float rollDiameter = 260f;
         [SerializeField, Min(0f)] private float edgeMargin = 64f;
         [SerializeField, Range(0f, .95f)] private float deadzone = .15f;
         [SerializeField, Range(.2f, 1f)] private float opacity = .65f;
@@ -28,6 +28,8 @@ namespace Turn.View
         private RectTransform _stick, _knob;
         private Button _rollButton;
         private Text _rollText;
+        private Image _cooldownRing;
+        private Image _rollFace;
         private bool _visible, _ready, _focused = true, _background;
         private string[] _cooldownLabels;
         private int _lastLabel = int.MinValue;
@@ -105,6 +107,11 @@ namespace Turn.View
             if (!allowed || _rollButton == null) return;
             _ready = _ctx != null && _ctx.Roll.CanRoll;
             _rollButton.interactable = _ready;
+            if (_cooldownRing != null && _ctx != null)
+                _cooldownRing.fillAmount = _ready ? 1f : Mathf.Clamp01(1f -
+                    _ctx.Player.State.RollCooldownLeft / Mathf.Max(.01f, _ctx.Roll.EffectiveCooldown));
+            if (_rollFace != null)
+                _rollFace.color = _ready ? PaperUI.Purple : PaperUI.PurpleLight;
             int label = _ctx == null ? -2 : _ctx.Player.State.InSubspace ? -1
                 : _ready ? 0 : Mathf.Clamp(Mathf.CeilToInt(_ctx.Player.State.RollCooldownLeft), 1, _cooldownLabels.Length - 1);
             if (label == _lastLabel) return;
@@ -139,32 +146,59 @@ namespace Turn.View
             safe.offsetMin = safe.offsetMax = Vector2.zero;
             MobileSafeArea.Attach(safe);
 
-            _stick = Panel("Move Joystick", safe, new Vector2(0f, 0f), new Vector2(edgeMargin, edgeMargin), new Vector2(joystickDiameter, joystickDiameter), new Color(.10f, .14f, .23f, opacity));
+            _stick = Panel("Move Joystick", safe, new Vector2(0f, 0f), new Vector2(edgeMargin, edgeMargin), new Vector2(joystickDiameter, joystickDiameter), PaperUI.Alpha(PaperUI.Paper, opacity * .5f));
             _stick.pivot = Vector2.zero;
+            _stick.GetComponent<Image>().sprite = PaperUI.Prim("circle_fill");
+            Decoration(_stick, "纸片虚线圈", PaperUI.Prim("circle_dash"), PaperUI.Alpha(PaperUI.Ink, opacity));
             var stickPointer = _stick.gameObject.AddComponent<MobileControlPointer>();
             stickPointer.Owner = this;
             stickPointer.IsStick = true;
-            _knob = Panel("Stick Handle", _stick, new Vector2(.5f, .5f), Vector2.zero, Vector2.one * joystickDiameter * .36f, new Color(.75f, .87f, 1f, opacity));
+            _knob = Panel("Stick Handle", _stick, new Vector2(.5f, .5f), Vector2.zero, Vector2.one * joystickDiameter * .36f, PaperUI.Alpha(PaperUI.PurpleLight, opacity));
+            _knob.GetComponent<Image>().sprite = PaperUI.Prim("circle_fill");
             _knob.GetComponent<Image>().raycastTarget = false;
-            AddLabel("移动", _stick, 28);
+            Decoration(_knob, "手柄描边", PaperUI.Prim("circle_line"), PaperUI.Alpha(PaperUI.Ink, opacity));
 
-            RectTransform roll = Panel("Roll", safe, new Vector2(1f, 0f), new Vector2(-edgeMargin, edgeMargin), Vector2.one * rollDiameter, new Color(.15f, .35f, .58f, opacity));
+            RectTransform roll = Panel("Roll", safe, new Vector2(1f, 0f), new Vector2(-edgeMargin, edgeMargin), Vector2.one * rollDiameter, PaperUI.Purple);
             roll.pivot = new Vector2(1f, 0f);
+            _rollFace = roll.GetComponent<Image>();
+            _rollFace.sprite = PaperUI.Prim("circle_fill");
+            Decoration(roll, "纸片外圈", PaperUI.Prim("circle_line"), PaperUI.Paper);
+            _cooldownRing = Decoration(roll, "冷却环", PaperUI.Prim("ring"), PaperUI.Gold);
+            _cooldownRing.type = Image.Type.Filled;
+            _cooldownRing.fillMethod = Image.FillMethod.Radial360;
+            _cooldownRing.fillOrigin = (int)Image.Origin360.Top;
+            _cooldownRing.fillClockwise = true;
+            _cooldownRing.fillAmount = 0f;
+            var rollIcon = Panel("Roll Icon", roll, new Vector2(.5f, .68f), Vector2.zero,
+                Vector2.one * rollDiameter * .3f, PaperUI.Paper).GetComponent<Image>();
+            rollIcon.sprite = PaperHud.IconSprite(HudIconSet.Ink, "roll");
+            rollIcon.preserveAspect = true;
+            rollIcon.raycastTarget = false;
             _rollButton = roll.gameObject.AddComponent<Button>();
             _rollButton.targetGraphic = roll.GetComponent<Image>();
             var rollPointer = roll.gameObject.AddComponent<MobileControlPointer>();
             rollPointer.Owner = this;
             _rollText = AddLabel("翻滚", roll, 38);
+            _rollText.rectTransform.anchorMin = new Vector2(0f, .23f);
+            _rollText.rectTransform.anchorMax = new Vector2(1f, .48f);
+            _rollText.color = PaperUI.Paper;
+            Text rollHint = AddLabel("爆发 · 装填", roll, 22);
+            rollHint.rectTransform.anchorMin = new Vector2(0f, .08f);
+            rollHint.rectTransform.anchorMax = new Vector2(1f, .23f);
+            rollHint.color = PaperUI.Paper;
             _cooldownLabels = new string[601];
             _cooldownLabels[0] = "翻滚";
-            for (int i = 1; i < _cooldownLabels.Length; i++) _cooldownLabels[i] = "翻滚\n" + i + "s";
+            for (int i = 1; i < _cooldownLabels.Length; i++) _cooldownLabels[i] = i + "s";
 
-            RectTransform pause = Panel("Pause", safe, new Vector2(1f, 1f), new Vector2(-edgeMargin, -edgeMargin), new Vector2(132f, 100f), new Color(.10f, .14f, .23f, opacity));
+            RectTransform pause = Panel("Pause", safe, new Vector2(1f, 1f), new Vector2(-edgeMargin, -96f), new Vector2(112f, 96f), PaperUI.Paper);
             pause.pivot = Vector2.one;
+            pause.GetComponent<Image>().sprite = PaperUI.Prim("card_fill");
+            pause.GetComponent<Image>().type = Image.Type.Sliced;
+            Decoration(pause, "纸片描边", PaperUI.Prim("card_line"), PaperUI.Ink).type = Image.Type.Sliced;
             Button pauseButton = pause.gameObject.AddComponent<Button>();
             pauseButton.targetGraphic = pause.GetComponent<Image>();
             pauseButton.onClick.AddListener(PausePressed);
-            AddLabel("暂停", pause, 32);
+            AddLabel("Ⅱ", pause, 46);
             _visible = true;
             SetVisible(false);
         }
@@ -181,6 +215,17 @@ namespace Turn.View
             return rect;
         }
 
+        private static Image Decoration(RectTransform parent, string name, Sprite sprite, Color color)
+        {
+            Image image = Panel(name, parent, Vector2.zero, Vector2.zero, Vector2.zero, color).GetComponent<Image>();
+            RectTransform rect = image.rectTransform;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            image.sprite = sprite;
+            image.raycastTarget = false;
+            return image;
+        }
+
         private static Text AddLabel(string value, RectTransform parent, int size)
         {
             var go = new GameObject("Label", typeof(RectTransform), typeof(Text));
@@ -189,10 +234,10 @@ namespace Turn.View
             rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one;
             rect.offsetMin = rect.offsetMax = Vector2.zero;
             Text text = go.GetComponent<Text>();
-            text.font = UIFont.Chinese;
+            text.font = PaperUI.Cn;
             text.text = value;
             text.fontSize = size;
-            text.color = Color.white;
+            text.color = PaperUI.Ink;
             text.alignment = TextAnchor.MiddleCenter;
             text.raycastTarget = false;
             return text;

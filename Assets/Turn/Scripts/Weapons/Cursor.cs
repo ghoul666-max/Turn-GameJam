@@ -5,10 +5,9 @@ using Turn.Core;
 namespace Turn.Weapons
 {
     /// <summary>
-    /// 副武器 · 光标（11/25 第三批策划案）。策略精准型：两次翻滚 = 按下 / 松开光标框选。
-    ///   · 第一次翻滚：固定翻滚前站位为选区锚点；玩家当前位置为对角，实时显示轴对齐矩形。
+    /// 副武器 · 光标。开局固定出生站位为选区锚点，玩家当前位置为对角，实时显示轴对齐矩形。
     ///   · MaxLength 保留为选区对角线最长距离，CursorArea 仍增加此上限；超限裁剪当前对角而不移动锚点。
-    ///   · 之后每次翻滚（爆发前）：确认矩形内部 + 边界 Thickness 范围，
+    ///   · 每次翻滚（包括第一次，爆发前）：确认矩形内部 + 边界 Thickness 范围，
     ///     范围内敌人受到降维打击并定身（PinnedLeft，表现层压扁贴地）；然后以当前站位为新起点无缝开始下一轮绘制。
     /// </summary>
     public sealed class CursorSubWeapon : SubWeaponBehavior
@@ -19,7 +18,18 @@ namespace Turn.Weapons
         private Vec2 _anchor;
         private Vec2 _opposite;
 
-        public CursorSubWeapon(WeaponKit kit) : base(kit) { }
+        public CursorSubWeapon(WeaponKit kit) : base(kit)
+        {
+            // Factory 创建副武器时 Player.Setup 尚未执行，在开局事件里读取最终出生位置。
+            kit.Ctx.Events.Subscribe<RunStartedEvent>(OnRunStarted);
+            // 支持在已建立的战局中创建行为，不必再等待一次翻滚或 Tick。
+            if (kit.Ctx.Session != null) StartDrawing(Kit.PlayerPosition);
+        }
+
+        private void OnRunStarted(RunStartedEvent evt)
+        {
+            StartDrawing(Kit.PlayerPosition);
+        }
 
         private CursorConfig Cfg { get { return Kit.Arsenal.Cursor; } }
 

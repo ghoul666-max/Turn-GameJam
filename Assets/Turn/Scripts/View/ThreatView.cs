@@ -34,8 +34,8 @@ namespace Turn.View
         public bool laserTelegraph = true;
         [Tooltip("疾冲兽蓄力时画出冲锋路径（宽度 = 身体判定宽度，撞墙处截断）")]
         public bool chargeTelegraph = true;
-        [Tooltip("毒潭外圈 = 判定边缘；展开中 / 消退中（不伤害）画虚线")]
-        public bool poolOutline = true;
+        // 保留旧存档字段兼容；毒潭按素材轮廓判定，始终不画圆圈。
+        [HideInInspector] public bool poolOutline = false;
 
         [Header("反馈")]
         [Tooltip("敌弹打中玩家时在接触点炸开；回到常态清弹时每颗弹原地消散")]
@@ -53,7 +53,6 @@ namespace Turn.View
     ///   · 狙击械蓄力：激光判定带（半宽 = HordeConfig.LaserHalfWidth，和模拟层同一个函数），蓄力越久越实，发射前闪一下；
     ///     接管 EntityViewSync 原来那条 0.18 宽的细预警线（它比判定窄）；
     ///   · 疾冲兽蓄力：冲锋路径矩形（半宽 = 身体半径，长度到撞墙 / 边界或最远冲锋距离为止）；
-    ///   · 毒潭外圈：半径 = 毒潭半径；伤害阶段实线，展开 / 消退阶段虚线（HordeConfig.PoolArmed）；
     ///   · 敌弹命中：接触点墨色炸开（被无敌 / 护盾挡下是白色）；回到常态清弹：每颗弹原地消散 + 清弹范围一圈；
     ///   · 判定显示（F2 / F1 面板开关，不保存）：玩家受击圈（绿）、怪物碰撞圈（橙）、敌弹判定圈（红）。
     /// 敌弹本体的表现在 <see cref="EnemyBulletView"/>。参数优先级：F1 面板实时预览 → 存档 → 默认值。
@@ -62,7 +61,6 @@ namespace Turn.View
     public sealed class ThreatView : MonoBehaviour
     {
         private const int CircleSegments = 40;
-        private const int DashCount = 12;
         private const int TelegraphOrder = -8;
         private const int MarkerOrder = 26;
         private const int DebugOrder = 45;
@@ -70,7 +68,6 @@ namespace Turn.View
 
         private static readonly Color Ink = new Color(0.23f, 0.16f, 0.13f, 1f);
         private static readonly Color Danger = new Color(1f, 0.18f, 0.35f, 1f);
-        private static readonly Color PoolEdge = new Color(0.16f, 0.42f, 0.08f, 1f);
 
         // ---------------- 全局：参数 / 共用资源 ----------------
 
@@ -169,13 +166,6 @@ namespace Turn.View
             public LineRenderer EdgeB;
         }
 
-        private sealed class PoolRing
-        {
-            public GameObject Root;
-            public LineRenderer Solid;
-            public readonly LineRenderer[] Dashes = new LineRenderer[DashCount];
-        }
-
         private sealed class Burst
         {
             public LineRenderer Line;
@@ -189,7 +179,6 @@ namespace Turn.View
         private LineRenderer _hurtRing;
         private SpriteRenderer _hurtDot;
         private readonly List<Band> _bands = new List<Band>();
-        private readonly List<PoolRing> _poolRings = new List<PoolRing>();
         private readonly List<LineRenderer> _debug = new List<LineRenderer>();
         private readonly List<Burst> _bursts = new List<Burst>();
         private readonly Stack<LineRenderer> _freeBurstLines = new Stack<LineRenderer>();
@@ -236,7 +225,6 @@ namespace Turn.View
             if (_hurtRing != null) _hurtRing.enabled = false;
             if (_hurtDot != null) _hurtDot.enabled = false;
             for (int i = 0; i < _bands.Count; i++) _bands[i].Root.SetActive(false);
-            for (int i = 0; i < _poolRings.Count; i++) _poolRings[i].Root.SetActive(false);
             for (int i = 0; i < _debug.Count; i++) _debug[i].enabled = false;
         }
 
@@ -267,7 +255,6 @@ namespace Turn.View
             }
             SyncHurtMarker(s);
             SyncTelegraphs(s);
-            SyncPools(s);
             SyncDebug();
             TickBursts();
         }
@@ -388,61 +375,6 @@ namespace Turn.View
             SetColor(b.Fill, fill);
             SetColor(b.EdgeA, edge);
             SetColor(b.EdgeB, edge);
-        }
-
-        // ---------------- 毒潭外圈 ----------------
-
-        private void SyncPools(ThreatViewSettings s)
-        {
-            IReadOnlyList<PoisonPool> pools = _ctx.Monsters.Pools;
-            int count = s.poolOutline ? pools.Count : 0;
-            while (_poolRings.Count < count) _poolRings.Add(NewPoolRing());
-            HordeConfig horde = _ctx.Config.Horde;
-            for (int i = 0; i < _poolRings.Count; i++)
-            {
-                PoolRing ring = _poolRings[i];
-                if (i >= count)
-                {
-                    ring.Root.SetActive(false);
-                    continue;
-                }
-                ring.Root.SetActive(true);
-                PoisonPool pool = pools[i];
-                Vector3 c = ViewMath.ToWorld(pool.Position);
-                bool armed = horde.PoolArmed(pool);
-                ring.Solid.enabled = armed;
-                if (armed)
-                {
-                    Circle(ring.Solid, c, pool.Radius);
-                    SetColor(ring.Solid, PoolEdge);
-                }
-                Color dash = new Color(PoolEdge.r, PoolEdge.g, PoolEdge.b, 0.6f);
-                for (int d = 0; d < DashCount; d++)
-                {
-                    LineRenderer l = ring.Dashes[d];
-                    l.enabled = !armed;
-                    if (armed) continue;
-                    float a0 = (d + 0.15f) * Mathf.PI * 2f / DashCount;
-                    float a1 = (d + 0.65f) * Mathf.PI * 2f / DashCount;
-                    l.positionCount = 4;
-                    for (int k = 0; k < 4; k++)
-                    {
-                        float a = Mathf.Lerp(a0, a1, k / 3f);
-                        l.SetPosition(k, c + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * pool.Radius);
-                    }
-                    SetColor(l, dash);
-                }
-            }
-        }
-
-        private PoolRing NewPoolRing()
-        {
-            var r = new PoolRing();
-            r.Root = new GameObject("PoolOutline");
-            r.Root.transform.SetParent(_root, false);
-            r.Solid = NewLine("Solid", 0.06f, TelegraphOrder, true, r.Root.transform);
-            for (int d = 0; d < DashCount; d++) r.Dashes[d] = NewLine("Dash" + d, 0.05f, TelegraphOrder, false, r.Root.transform);
-            return r;
         }
 
         // ---------------- 判定显示（调试） ----------------

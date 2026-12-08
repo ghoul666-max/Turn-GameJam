@@ -99,6 +99,8 @@ namespace Turn.View
 
         // ---------------- 绑定 ----------------
         private ITurnContext _ctx;
+        private EdgeIndicatorHud _edgeIndicators;
+        private readonly Vector3[] _indicatorCorners = new Vector3[4];
         private HudUI _classic;
         private Transform _player;
         private Camera _camera;
@@ -255,13 +257,43 @@ namespace Turn.View
             _rejectTimer = 0f;
             if (_ctx != null) _ctx.Events.Subscribe<RollRejectedEvent>(OnRollRejected);
             Rebuild();
+            _edgeIndicators = GetComponent<EdgeIndicatorHud>();
+            if (_edgeIndicators == null) _edgeIndicators = gameObject.AddComponent<EdgeIndicatorHud>();
+            _edgeIndicators.Bind(ctx, cam, this);
         }
 
         public void Unbind()
         {
+            if (_edgeIndicators != null) _edgeIndicators.Unbind();
             if (_ctx == null) return;
             _ctx.Events.Unsubscribe<RollRejectedEvent>(OnRollRejected);
             _ctx = null;
+        }
+
+        /// <summary>边缘指引只读当前布局的可见面板占位，支持 A/B/C 布局和祭坛任务动态显示。</summary>
+        public void CollectIndicatorObstacles(List<Rect> output, RectTransform canvas)
+        {
+            if (_root == null || !_root.gameObject.activeInHierarchy) return;
+            for (int i = 0; i < _root.childCount; i++)
+                AddIndicatorObstacle(_root.GetChild(i) as RectTransform, output, canvas);
+            if (_altarTaskRoot != null) AddIndicatorObstacle(_altarTaskRoot.transform as RectTransform, output, canvas);
+        }
+
+        private void AddIndicatorObstacle(RectTransform panel, List<Rect> output, RectTransform canvas)
+        {
+            if (panel == null || !panel.gameObject.activeInHierarchy) return;
+            panel.GetWorldCorners(_indicatorCorners);
+            Vector2 min = canvas.InverseTransformPoint(_indicatorCorners[0]);
+            Vector2 max = min;
+            for (int i = 1; i < 4; i++)
+            {
+                Vector2 p = canvas.InverseTransformPoint(_indicatorCorners[i]);
+                min = Vector2.Min(min, p); max = Vector2.Max(max, p);
+            }
+            Rect rect = Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+            if (rect.width < 1f || rect.height < 1f ||
+                (rect.width > canvas.rect.width * .9f && rect.height > canvas.rect.height * .9f)) return;
+            output.Add(rect);
         }
 
         private void OnRollRejected(RollRejectedEvent evt)
@@ -282,7 +314,9 @@ namespace Turn.View
             ClearRefs();
             DestroyRing();
 
-            _layout = HudPrefs.Layout;
+            // 手机只覆盖本组件的布局选择，不写入 HudPrefs，电脑端仍使用原有偏好。
+            bool mobile = MobilePlatform.IsTouchUI;
+            _layout = mobile ? HudLayout.CornerA : HudPrefs.Layout;
             _icons = HudPrefs.Icons;
             bool classic = _layout == HudLayout.Classic;
             if (_classic != null) _classic.SetClassicWidgetsVisible(classic);
@@ -292,6 +326,13 @@ namespace Turn.View
             _root.anchorMax = Vector2.one;
             _root.offsetMin = Vector2.zero;
             _root.offsetMax = Vector2.zero;
+            if (mobile)
+            {
+                MobileSafeArea.Attach(_root);
+                BuildMobile();
+                if (_ctx != null) Refresh(0f);
+                return;
+            }
             if (classic)
             {
                 _root.gameObject.SetActive(false);
@@ -342,6 +383,41 @@ namespace Turn.View
         }
 
         // ---------------- A 版：四角分散 ----------------
+
+        /// <summary>手机横屏专用纸片布局；中央与底部只留给战斗和双指操作。</summary>
+        private void BuildMobile()
+        {
+            XpStrip(88f, 32f, 28f);
+            RectTransform badge = Group("等级", 16f, 0f, 160f, 120f, 0f, 1f);
+            LvBadge(badge, 55f, 42f, 38f, 16, 34);
+
+            RectTransform hp = Group("生命", 32f, 96f, 430f, 72f, 0f, 1f);
+            HpPulse(hp, 430f, 72f);
+            Image edge;
+            Card(hp, "底卡", 0f, 0f, 430f, 72f, Paper, true, out edge);
+            _hpEdge = edge;
+            _hpIcon = Icon(hp, "心", "hp", 40f, 36f, 58f);
+            _hpBar = MakeBar(hp, "生命条", 76f, 25f, 220f, 24f, Red);
+            _hpNum = Txt(hp, "生命数值", "", 30, Ink, true, TextAnchor.MiddleRight, 292f, 12f, 122f, 48f);
+            InvTag(hp, 76f, -14f);
+            // 扑克牌状态纵向放置，避免伸进计时器和战斗中心。
+            PokerStatus(hp, 0f, 246f);
+            StageCardA();
+            WeaponCardA(32f, 906f);
+            RectTransform weapon = _wName.transform.parent as RectTransform;
+            weapon.anchorMin = weapon.anchorMax = new Vector2(0f, 1f);
+            weapon.anchoredPosition = new Vector2(32f, -186f);
+            // 沿用任务内容刷新，只移动手机上的任务卡到右上侧。
+            RectTransform task = _altarTaskRoot.transform as RectTransform;
+            task.anchorMin = task.anchorMax = new Vector2(1f, 1f);
+            task.anchoredPosition = new Vector2(-462f, -224f);
+            SubTagA(484f, 990f);
+            RectTransform sub = _subRoot.transform as RectTransform;
+            sub.anchorMin = sub.anchorMax = new Vector2(0f, 1f);
+            sub.anchoredPosition = new Vector2(482f, -186f);
+            if (_nextRoot != null) _nextRoot.SetActive(false);
+            // 翻滚图章交给 MobileControls 的真实可点击按钮，不再生成电脑端底部图章。
+        }
 
         private void BuildA()
         {
@@ -973,7 +1049,7 @@ namespace Turn.View
 
             // 计时
             ISessionSystem session = _ctx.Session;
-            bool endless = _ctx.Config.Level.Endless;
+            bool endless = session.IsEndless;
             if (_time != null) _time.text = Clock(endless ? session.Time : session.LevelTimeLeft);
             if (_stage != null)
             {
@@ -981,8 +1057,10 @@ namespace Turn.View
                 _stage.text = _layout == HudLayout.FollowC ? "第 " + session.Wave + " 波"
                     : level + (_layout == HudLayout.SplitB ? " · " : "  ·  ") + "第 " + session.Wave + " 波";
             }
+            if (MobilePlatform.IsTouchUI && _stage != null) _stage.text = "第 " + session.Wave + " 波";
             bool hasNext = session.WaveTimeLeft > 0f;
-            if (_nextRoot != null && _nextRoot.activeSelf != hasNext) _nextRoot.SetActive(hasNext);
+            if (_nextRoot != null && _nextRoot.activeSelf != (hasNext && !MobilePlatform.IsTouchUI))
+                _nextRoot.SetActive(hasNext && !MobilePlatform.IsTouchUI);
             if (_next != null && hasNext) _next.text = (_layout == HudLayout.FollowC ? "下 " : "下一波 ") + Clock(session.WaveTimeLeft, true);
 
             RefreshWeapon();
@@ -1081,7 +1159,7 @@ namespace Turn.View
             }
             if (_ammo != null)
             {
-                _ammo.text = _ammoShowCap ? ammo + Suffix(" / " + cap, 16) : ammo.ToString();
+                _ammo.text = _ammoShowCap ? ammo + Suffix(" / " + cap, MobilePlatform.IsTouchUI ? 26 : 16) : ammo.ToString();
                 _ammo.color = empty ? Red : Ink;
             }
             if (_emptyStamp != null && _emptyStamp.activeSelf != empty) _emptyStamp.SetActive(empty);

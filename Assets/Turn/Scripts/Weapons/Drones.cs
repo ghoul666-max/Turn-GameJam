@@ -83,6 +83,7 @@ namespace Turn.Weapons
                 Vec2 dir = WeaponKit.Direction(_satellites[i], target.Position);
                 Kit.Ctx.Projectiles.SpawnSubWeapon(SubWeaponKind.Drones, _satellites[i], dir * MathF.Max(0.5f, Cfg.BulletSpeed),
                     Cfg.BulletRadius, damage, Cfg.Range + 1f);
+                Kit.Ctx.Events.Publish(new SubWeaponShotFiredEvent { Weapon = SubWeaponKind.Drones, Index = i, Direction = dir });
                 // 错开开火时间，避免所有炮同一帧齐射
                 _timers[i] = interval * (0.9f + 0.2f * (float)Kit.Ctx.Random.NextDouble());
             }

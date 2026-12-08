@@ -33,6 +33,10 @@ namespace Turn.View
         [SerializeField] private string kicker = "一本会翻面的绘本";
         [Tooltip("标题页左下角的调试按键提示（打包给玩家时可以清空）。")]
         [SerializeField] private string debugHint = "调试：F1 数值面板 · F2 遮挡物 · F4 无敌 · F5 加速 · F6 切武器";
+        [Tooltip("显示标题页底部调试文字；默认隐藏，不影响调试快捷键")]
+        [SerializeField] private bool showDebugHints;
+        [Tooltip("显示界面设置按钮并开放 H 入口；隐藏时保留已选 HUD 布局")]
+        [SerializeField] private bool showHudSettingsEntry;
         [Tooltip("音乐署名：Incompetech 的曲子是 CC BY 4.0，必须署名（见 docs/AUDIO-HANDOFF.md）。标题页底部和胜利结算都会显示。")]
         [SerializeField] private string credits = "Music by Kevin MacLeod (incompetech.com), licensed under CC BY 4.0.";
 
@@ -71,6 +75,7 @@ namespace Turn.View
         private const float ResultWidth = 1000f;
         private const float ResultHeight = 660f;
         private bool _resultVictory;
+        private bool _resultCanContinueEndless;
         private Coroutine _opening;
 
         private Action _onStart;
@@ -80,12 +85,17 @@ namespace Turn.View
         private Action _onRestartLevel;
         private Action _onRestartFromFirst;
         private Action _onTitle;
+        private Action _onContinueEndless;
 
         // 音量设置
         private GameObject _volume;
+        private RectTransform _volumeCard;
         private readonly Slider[] _volumeSliders = new Slider[TurnVolume.ChannelCount];
         private readonly Text[] _volumeValues = new Text[TurnVolume.ChannelCount];
         private readonly Image[] _volumeRows = new Image[TurnVolume.ChannelCount];
+        private readonly Image[] _volumeRowLines = new Image[TurnVolume.ChannelCount];
+        private Text _volumeStatus;
+        private Image _volumeStatusPaper, _mutePaper;
         private Text _muteLabel;
         private int _volumeRow;
         private bool _volumeRefreshing;
@@ -97,10 +107,14 @@ namespace Turn.View
 
         // 窗口设置（11/27）
         private GameObject _display;
+        private RectTransform _displayCard;
         private readonly Image[] _displayOptions = new Image[TurnDisplay.ModeCount];
         private readonly Image[] _displayCursors = new Image[TurnDisplay.ModeCount];
         private readonly Text[] _displayNames = new Text[TurnDisplay.ModeCount];
         private readonly Text[] _displayDescs = new Text[TurnDisplay.ModeCount];
+        private readonly Text[] _displayStatus = new Text[TurnDisplay.ModeCount];
+        private readonly Image[] _displayStatusPaper = new Image[TurnDisplay.ModeCount];
+        private Text _displaySummary;
         private int _displayRow;
         private TurnDisplay.Mode _displayCurrent;
 
@@ -124,6 +138,7 @@ namespace Turn.View
 
         // 退出确认（11/27）
         private GameObject _quit;
+        private RectTransform _quitCard;
 
         /// <summary>退出确认框是否打开（打开时 GameManager 只把 Space / Enter / Esc 交给它）。</summary>
         public bool IsQuitOpen { get { return _quit != null && _quit.activeSelf; } }
@@ -231,7 +246,7 @@ namespace Turn.View
         /// onCardChosen：在选择页点了第 index 张卡（GameManager 决定翻到下一页还是 FinishSelect）。
         /// </summary>
         public void Setup(Action onStart, Action onResume, Action onRestartLevel, Action onRestartFromFirst, Action onTitle,
-            Action onOpenSelect = null, Action<int> onCardChosen = null)
+            Action onOpenSelect = null, Action<int> onCardChosen = null, Action onContinueEndless = null)
         {
             gameTitle = LoreCopy.GameTitle;
             subtitle = LoreCopy.Subtitle;
@@ -242,6 +257,7 @@ namespace Turn.View
             _onRestartLevel = onRestartLevel;
             _onRestartFromFirst = onRestartFromFirst;
             _onTitle = onTitle;
+            _onContinueEndless = onContinueEndless;
             EnsureUI();
         }
 
@@ -526,6 +542,7 @@ namespace Turn.View
             _volume.transform.SetAsLastSibling();
             RefreshVolume();
             HighlightVolumeRow(0);
+            FitPaperDialog(_volumeCard, _volume);
         }
 
         public void HideVolume()
@@ -558,7 +575,10 @@ namespace Turn.View
             _volumeRow = row;
             for (int i = 0; i < _volumeRows.Length; i++)
                 if (_volumeRows[i] != null)
-                    _volumeRows[i].color = i == row ? new Color(ButtonColor.r, ButtonColor.g, ButtonColor.b, 0.14f) : new Color(0f, 0f, 0f, 0f);
+                {
+                    _volumeRows[i].color = i == row ? Color.Lerp(PaperUI.Paper2, PaperUI.PurpleLight, .4f) : PaperUI.Paper2;
+                    _volumeRowLines[i].color = i == row ? PaperUI.Purple : PaperUI.Ink2;
+                }
         }
 
         /// <summary>按存档刷新滑条 / 百分比 / 静音按钮（刷新期间不触发滑条回调）。</summary>
@@ -573,10 +593,18 @@ namespace Turn.View
                 if (_volumeValues[i] != null)
                 {
                     _volumeValues[i].text = Mathf.RoundToInt(v * 100f) + "%";
-                    _volumeValues[i].color = muted ? new Color(InkColor.r, InkColor.g, InkColor.b, 0.4f) : InkColor;
+                    _volumeValues[i].color = muted ? PaperUI.Ink2 : PaperUI.Purple;
+                }
+                if (_volumeSliders[i] != null)
+                {
+                    _volumeSliders[i].fillRect.GetComponent<Image>().color = muted ? PaperUI.Kraft : PaperUI.Purple;
+                    _volumeSliders[i].handleRect.GetComponent<Image>().color = muted ? PaperUI.Paper2 : PaperUI.Gold;
                 }
             }
-            if (_muteLabel != null) _muteLabel.text = muted ? "静音：开" : "静音：关";
+            if (_muteLabel != null) _muteLabel.text = muted ? "取消静音" : "开启静音";
+            if (_mutePaper != null) _mutePaper.color = muted ? PaperUI.PurpleLight : PaperUI.Paper2;
+            if (_volumeStatus != null) _volumeStatus.text = muted ? "静音已开启" : "声音已开启";
+            if (_volumeStatusPaper != null) _volumeStatusPaper.color = muted ? PaperUI.PurpleLight : PaperUI.Paper2;
             _volumeRefreshing = false;
         }
 
@@ -621,6 +649,7 @@ namespace Turn.View
             _displayCurrent = TurnDisplay.Current;
             _displayRow = (int)_displayCurrent;
             RefreshDisplay();
+            FitPaperDialog(_displayCard, _display);
         }
 
         public void HideDisplay()
@@ -659,24 +688,31 @@ namespace Turn.View
                 bool current = i == (int)_displayCurrent;
                 var mode = (TurnDisplay.Mode)i;
                 if (_displayOptions[i] != null)
-                    _displayOptions[i].color = current ? ButtonColor : new Color(InkColor.r, InkColor.g, InkColor.b, 0.08f);
+                    _displayOptions[i].color = current ? Color.Lerp(PaperUI.Paper2, PaperUI.Gold, .28f)
+                        : i == _displayRow ? Color.Lerp(PaperUI.Paper2, PaperUI.PurpleLight, .3f) : PaperUI.Paper2;
                 if (_displayNames[i] != null)
                 {
-                    _displayNames[i].text = TurnDisplay.DisplayName(mode) + (current ? "（当前）" : "");
-                    _displayNames[i].color = current ? ButtonTextColor : InkColor;
+                    _displayNames[i].text = TurnDisplay.DisplayName(mode);
+                    _displayNames[i].color = PaperUI.Ink;
                 }
                 if (_displayDescs[i] != null)
-                    _displayDescs[i].color = current ? new Color(ButtonTextColor.r, ButtonTextColor.g, ButtonTextColor.b, 0.85f)
-                                                     : new Color(InkColor.r, InkColor.g, InkColor.b, 0.7f);
+                    _displayDescs[i].color = PaperUI.Ink2;
                 if (_displayCursors[i] != null)
-                    _displayCursors[i].color = i == _displayRow ? new Color(ButtonColor.r, ButtonColor.g, ButtonColor.b, 0.35f) : new Color(0f, 0f, 0f, 0f);
+                    _displayCursors[i].color = i == _displayRow ? PaperUI.Purple : Color.clear;
+                if (_displayStatus[i] != null)
+                {
+                    _displayStatus[i].text = current ? "当前使用" : i == _displayRow ? "等待确认" : "点击应用";
+                    _displayStatusPaper[i].color = current ? PaperUI.Gold : i == _displayRow ? PaperUI.PurpleLight : PaperUI.Paper;
+                }
             }
+            if (_displaySummary != null) _displaySummary.text = "当前模式：" + TurnDisplay.DisplayName(_displayCurrent);
         }
 
         // ---------------- 界面设置（11/28） ----------------
 
         public void ShowHudSettings()
         {
+            if (!showHudSettingsEntry) return;
             EnsureUI();
             _hudPanel.SetActive(true);
             _hudPanel.transform.SetAsLastSibling();
@@ -764,6 +800,7 @@ namespace Turn.View
             EnsureUI();
             _quit.SetActive(true);
             _quit.transform.SetAsLastSibling();
+            FitPaperDialog(_quitCard, _quit);
         }
 
         public void HideQuit()
@@ -926,10 +963,10 @@ namespace Turn.View
             FitResultCard();
         }
 
-        public void ShowResult(bool victory, string title, ResultSummary summary)
+        public void ShowResult(bool victory, string title, ResultSummary summary, bool canContinueEndless = false)
         {
             EnsureUI();
-            SetResultHeader(victory, title);
+            SetResultHeader(victory, title, canContinueEndless);
             _resultBody.text = summary.Context;
             PaperUI.Local(_resultBody.rectTransform, 180f, 130f, 764f, 46f);
             _resultBody.alignment = TextAnchor.MiddleLeft;
@@ -952,11 +989,12 @@ namespace Turn.View
             FitResultCard();
         }
 
-        private void SetResultHeader(bool victory, string title)
+        private void SetResultHeader(bool victory, string title, bool canContinueEndless = false)
         {
             _resultVictory = victory;
+            _resultCanContinueEndless = victory && canContinueEndless && _onContinueEndless != null;
             _resultTitle.text = title;
-            _resultPrimaryLabel.text = victory ? "从第一关开始" : "再来一局";
+            _resultPrimaryLabel.text = _resultCanContinueEndless ? "继续无尽模式" : victory ? "从第一关开始" : "再来一局";
             _resultStamp.text = victory ? "通关纪念" : "本局结算";
             _resultSeal.color = victory ? PaperUI.Gold : PaperUI.RedLight;
             _resultSealIcon.sprite = PaperHud.IconSprite(HudPrefs.Icons, victory ? "lv" : "hp");
@@ -970,7 +1008,8 @@ namespace Turn.View
                 PaperUI.Local(_resultStatLabels[i].rectTransform, icon.enabled ? 58f : 12f, 15f, icon.enabled ? 140f : 186f, 32f);
                 _resultStatLabels[i].alignment = icon.enabled ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter;
             }
-            _resultHint.text = victory ? "也可按 Enter 从第一关开始" : "也可按 Enter 再来一局";
+            _resultHint.text = _resultCanContinueEndless ? "Enter / R 继续无尽 · 保留当前装备与强化 · T 回到标题"
+                : victory ? "也可按 Enter 从第一关开始" : "也可按 Enter 再来一局";
         }
 
         private void LateUpdate()
@@ -978,6 +1017,9 @@ namespace Turn.View
             if (_result != null && _result.activeSelf) FitResultCard();
             if (_pause != null && _pause.activeSelf) FitPaperDialog(_pauseCard, _pause);
             if (IsBuildListOpen) FitPaperDialog(_buildCard, _buildPanel);
+            if (IsVolumeOpen) FitPaperDialog(_volumeCard, _volume);
+            if (IsDisplayOpen) FitPaperDialog(_displayCard, _display);
+            if (IsQuitOpen) FitPaperDialog(_quitCard, _quit);
         }
 
         private static void FitPaperDialog(RectTransform card, GameObject overlay)
@@ -999,6 +1041,7 @@ namespace Turn.View
         public void HideResult()
         {
             if (_result != null) _result.SetActive(false);
+            _resultCanContinueEndless = false;
         }
 
         /// <summary>结算界面「换武器重开」：打开武器选择页（不经过封面）。</summary>
@@ -1007,9 +1050,11 @@ namespace Turn.View
             if (_onOpenSelect != null) _onOpenSelect();
         }
 
-        private void OnResultPrimary()
+        public void OnResultPrimary()
         {
-            if (_resultVictory) Call(_onRestartFromFirst);
+            if (_result == null || !_result.activeSelf) return;
+            if (_resultCanContinueEndless) Call(_onContinueEndless);
+            else if (_resultVictory) Call(_onRestartFromFirst);
             else Call(_onRestartLevel);
         }
 
@@ -1047,95 +1092,100 @@ namespace Turn.View
 
         private void BuildVolume(Transform parent)
         {
-            RectTransform card = BuildCard(parent, "Volume", out _volume);
-            Text title = MakeText("Title", card, "音量设置", 60, FontStyle.Bold);
-            Stretch(title.rectTransform, new Vector2(0f, 0.82f), new Vector2(1f, 0.97f), Vector2.zero);
-
-            float[] rows = { 0.67f, 0.52f, 0.37f };
+            _volumeCard = PaperDialog(parent, "Volume", 1000f, 760f, out _volume);
+            RectTransform card = _volumeCard;
+            SettingsHeader(card, "音量设置", "分别调整音乐与音效，设置会自动保存", true);
+            Image statusLine;
+            RectTransform status = PaperUI.Card(card, "声音状态", 790f, 40f, 154f, 34f,
+                PaperUI.Paper2, PaperUI.Ink, false, out _volumeStatusPaper, out statusLine);
+            _volumeStatus = PaperUI.Txt(status, "状态", "", 18, PaperUI.Ink, false,
+                TextAnchor.MiddleCenter, 0f, 0f, 154f, 34f);
             for (int i = 0; i < TurnVolume.ChannelCount; i++)
             {
                 int index = i;
-                float y = rows[i];
-                Image row = MakeImage("Row" + i, card, new Color(0f, 0f, 0f, 0f), false);
-                Stretch(row.rectTransform, new Vector2(0.03f, y - 0.06f), new Vector2(0.97f, y + 0.06f), Vector2.zero);
-                _volumeRows[i] = row;
-
-                Text label = MakeText("Label", card, TurnVolume.DisplayName((TurnVolume.Channel)i), 34, FontStyle.Bold);
-                label.alignment = TextAnchor.MiddleLeft;
-                Stretch(label.rectTransform, new Vector2(0.07f, y - 0.05f), new Vector2(0.27f, y + 0.05f), Vector2.zero);
-
-                Slider slider = MakeSlider("Slider" + i, card, new Vector2(0.28f, y - 0.022f), new Vector2(0.8f, y + 0.022f));
+                RectTransform row = PaperUI.Card(card, "Row" + i, 56f, 212f + i * 112f, 888f, 92f,
+                    PaperUI.Paper2, PaperUI.Ink2, false, out _volumeRows[i], out _volumeRowLines[i]);
+                PaperUI.Click(_volumeRows[i], () => HighlightVolumeRow(index));
+                PaperUI.Txt(row, "Label", TurnVolume.DisplayName((TurnVolume.Channel)i), 29, PaperUI.Ink, false,
+                    TextAnchor.MiddleLeft, 24f, 18f, 160f, 56f);
+                Slider slider = MakeSlider("Slider" + i, row, 204f, 16f, 510f);
                 slider.onValueChanged.AddListener(v => OnVolumeSlider(index, v));
                 _volumeSliders[i] = slider;
-
-                Text value = MakeText("Value", card, "", 32, FontStyle.Normal);
-                value.alignment = TextAnchor.MiddleRight;
-                Stretch(value.rectTransform, new Vector2(0.82f, y - 0.05f), new Vector2(0.94f, y + 0.05f), Vector2.zero);
-                _volumeValues[i] = value;
+                _volumeValues[i] = PaperUI.Txt(row, "Value", "", 36, PaperUI.Purple, true,
+                    TextAnchor.MiddleRight, 740f, 16f, 124f, 60f);
             }
-
-            Button mute = MakeButton("Mute", card, "静音：关", new Vector2(0.2f, 0.17f), new Vector2(230f, 68f), ToggleMute);
-            _muteLabel = mute.GetComponentInChildren<Text>();
-            MakeButton("Reset", card, "恢复默认", new Vector2(0.5f, 0.17f), new Vector2(230f, 68f), ResetVolume);
-            MakeButton("Back", card, "返回（Esc）", new Vector2(0.8f, 0.17f), new Vector2(230f, 68f), HideVolume);
-
-            Text hint = MakeText("Hint", card, "↑↓ 选择 · ←→ 调节（每次 5%） · 拖动滑条也可以 · Esc 返回 · 设置自动保存", 22, FontStyle.Normal);
-            hint.color = new Color(InkColor.r, InkColor.g, InkColor.b, 0.6f);
-            Stretch(hint.rectTransform, new Vector2(0f, 0.02f), new Vector2(1f, 0.08f), Vector2.zero);
+            PaperUI.Txt(card, "调节说明", "支持鼠标拖动 · 方向键每次调节 5%", 20, PaperUI.Ink2, false,
+                TextAnchor.MiddleCenter, 56f, 548f, 888f, 28f);
+            PauseButton(card, "Mute", "开启静音", null, 56f, 594f, 288f, 78f, PaperUI.Paper2, ToggleMute);
+            _muteLabel = card.Find("Mute/Label").GetComponent<Text>();
+            _mutePaper = card.Find("Mute/纸面").GetComponent<Image>();
+            PauseButton(card, "Reset", "恢复默认", null, 356f, 594f, 288f, 78f, PaperUI.Paper2, ResetVolume);
+            PauseButton(card, "Back", "返回", "Esc", 656f, 594f, 288f, 78f, PaperUI.Gold, HideVolume);
+            PaperUI.HintRow(card, "Hint", 500f, 702f, 34f, 18,
+                new[] { "[↑]", "[↓]", " 选择 · ", "[←]", "[→]", " 调节 · ", "[Esc]", " 返回" }, false);
             _volume.SetActive(false);
         }
 
         private void BuildDisplay(Transform parent)
         {
-            RectTransform card = BuildCard(parent, "Display", out _display);
-            Text title = MakeText("Title", card, "窗口设置", 60, FontStyle.Bold);
-            Stretch(title.rectTransform, new Vector2(0f, 0.82f), new Vector2(1f, 0.97f), Vector2.zero);
-
-            float[] rows = { 0.67f, 0.5f, 0.33f };
+            _displayCard = PaperDialog(parent, "Display", 1000f, 760f, out _display);
+            RectTransform card = _displayCard;
+            SettingsHeader(card, "窗口设置", "选择适合你的显示方式，点击选项即可应用", false);
             for (int i = 0; i < TurnDisplay.ModeCount; i++)
             {
                 int index = i;
-                float y = rows[i];
+                float y = 212f + i * 112f;
                 var mode = (TurnDisplay.Mode)i;
-
-                // 键盘光标：选项外面一圈半透明底
-                Image cursor = MakeImage("Cursor" + i, card, new Color(0f, 0f, 0f, 0f), false);
-                Stretch(cursor.rectTransform, new Vector2(0.06f, y - 0.075f), new Vector2(0.94f, y + 0.075f), Vector2.zero);
-                _displayCursors[i] = cursor;
-
-                Image option = MakeImage("Option" + i, card, ButtonColor, true);
-                Stretch(option.rectTransform, new Vector2(0.08f, y - 0.06f), new Vector2(0.92f, y + 0.06f), Vector2.zero);
-                var button = option.gameObject.AddComponent<Button>();
-                ColorBlock colors = button.colors;
-                colors.highlightedColor = new Color(1.25f, 1.2f, 1.15f, 1f);
-                colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
-                button.colors = colors;
-                Navigation nav = button.navigation;
-                nav.mode = Navigation.Mode.None; // 方向键由 GameManager 统一处理
-                button.navigation = nav;
-                button.onClick.AddListener(() => ChooseDisplay(index));
-                _displayOptions[i] = option;
-
-                Text name = MakeText("Name", option.rectTransform, TurnDisplay.DisplayName(mode), 34, FontStyle.Bold);
-                name.alignment = TextAnchor.MiddleLeft;
-                Stretch(name.rectTransform, new Vector2(0.04f, 0f), new Vector2(0.45f, 1f), Vector2.zero);
-                _displayNames[i] = name;
-
-                Text desc = MakeText("Desc", option.rectTransform, TurnDisplay.Describe(mode), 22, FontStyle.Normal);
-                desc.alignment = TextAnchor.MiddleRight;
-                Stretch(desc.rectTransform, new Vector2(0.4f, 0f), new Vector2(0.96f, 1f), Vector2.zero);
-                _displayDescs[i] = desc;
+                _displayCursors[i] = PaperUI.Img(card, "Cursor" + i, PaperUI.Prim("card_line"), Color.clear,
+                    51f, y - 5f, 898f, 102f, Image.Type.Sliced);
+                Image paper, line;
+                RectTransform option = PaperUI.Card(card, "Option" + i, 56f, y, 888f, 92f,
+                    PaperUI.Paper2, PaperUI.Ink2, false, out paper, out line);
+                _displayOptions[i] = paper;
+                PaperUI.Click(paper, () => ChooseDisplay(index));
+                PaperUI.Circle(option, "模式编号", 42f, 46f, 46f, PaperUI.PurpleLight, PaperUI.Ink2);
+                PaperUI.Txt(option, "编号", (i + 1).ToString("00"), 20, PaperUI.Ink, true,
+                    TextAnchor.MiddleCenter, 19f, 23f, 46f, 46f);
+                _displayNames[i] = PaperUI.Txt(option, "Name", TurnDisplay.DisplayName(mode), 30, PaperUI.Ink, false,
+                    TextAnchor.MiddleLeft, 88f, 8f, 600f, 40f);
+                _displayDescs[i] = PaperUI.Para(option, "Desc", TurnDisplay.Describe(mode), 21, 17, PaperUI.Ink2,
+                    TextAnchor.MiddleLeft, 88f, 49f, 600f, 32f);
+                RectTransform badge = PaperUI.Card(option, "状态", 718f, 29f, 146f, 34f,
+                    PaperUI.Paper, PaperUI.Ink2, false, out _displayStatusPaper[i], out line);
+                _displayStatus[i] = PaperUI.Txt(badge, "Label", "", 18, PaperUI.Ink, false,
+                    TextAnchor.MiddleCenter, 0f, 0f, 146f, 34f);
             }
-
-            MakeButton("Back", card, "返回（Esc）", new Vector2(0.5f, 0.15f), new Vector2(260f, 68f), HideDisplay);
-
-            string hintText = Application.isEditor
-                ? "↑↓ 选择 · Space / Enter 确认 · Esc 返回 · 编辑器里只记录选择，打包后才会切换"
-                : "↑↓ 选择 · Space / Enter 确认 · Esc 返回 · 设置自动保存 · Alt + Enter 切换全屏";
-            Text hint = MakeText("Hint", card, hintText, 22, FontStyle.Normal);
-            hint.color = new Color(InkColor.r, InkColor.g, InkColor.b, 0.6f);
-            Stretch(hint.rectTransform, new Vector2(0f, 0.02f), new Vector2(1f, 0.08f), Vector2.zero);
+            _displaySummary = PaperUI.Txt(card, "当前模式", "", 23, PaperUI.Ink, false,
+                TextAnchor.MiddleLeft, 58f, 588f, 570f, 36f);
+            PaperUI.Para(card, "应用说明", Application.isEditor ? "编辑器内仅保存选择，打包运行后切换" : "设置自动保存，下次启动继续沿用", 18, 16,
+                PaperUI.Ink2, TextAnchor.MiddleLeft, 58f, 631f, 570f, 32f);
+            PauseButton(card, "Back", "返回", "Esc", 656f, 594f, 288f, 78f, PaperUI.Gold, HideDisplay);
+            PaperUI.HintRow(card, "Hint", 500f, 702f, 34f, 18,
+                new[] { "[↑]", "[↓]", " 选择 · ", "[Space]", " / ", "[Enter]", " 应用 · ", "[Esc]", " 返回" }, false);
             _display.SetActive(false);
+        }
+
+        private static void SettingsHeader(RectTransform card, string title, string subtitle, bool audio)
+        {
+            RectTransform badge = PaperUI.Circle(card, "设置圆章", 106f, 104f, 112f, PaperUI.PurpleLight, PaperUI.Ink);
+            if (audio)
+            {
+                PaperUI.Img(badge, "音轨左", PaperUI.Prim("pill_fill"), PaperUI.Purple, 31f, 43f, 12f, 26f);
+                PaperUI.Img(badge, "音轨中", PaperUI.Prim("pill_fill"), PaperUI.Purple, 50f, 29f, 12f, 54f);
+                PaperUI.Img(badge, "音轨右", PaperUI.Prim("pill_fill"), PaperUI.Purple, 69f, 37f, 12f, 38f);
+            }
+            else
+            {
+                PaperUI.Card(badge, "显示窗口", 25f, 32f, 62f, 46f, PaperUI.Paper2, PaperUI.Ink, false);
+                PaperUI.Img(badge, "标题栏", PaperUI.Prim("pill_fill"), PaperUI.Purple, 31f, 39f, 50f, 7f);
+            }
+            PaperUI.Txt(card, "分类", audio ? "声音偏好" : "显示模式", 18, PaperUI.Ink2, false,
+                TextAnchor.MiddleLeft, 182f, 31f, 570f, 28f);
+            PaperUI.Txt(card, "Title", title, 60, PaperUI.Ink, false,
+                TextAnchor.MiddleLeft, 176f, 58f, 768f, 76f);
+            PaperUI.Para(card, "Subtitle", subtitle, 24, 18, PaperUI.Ink2,
+                TextAnchor.MiddleLeft, 180f, 136f, 764f, 40f);
+            PaperUI.Img(card, "分隔线", PaperUI.Prim("pill_fill"), PaperUI.Track, 56f, 195f, 888f, 3f);
         }
 
         /// <summary>界面设置：上排 4 种 HUD 布局（带预览图），下排 3 种图标风格（带图标示例）。</summary>
@@ -1235,41 +1285,57 @@ namespace Turn.View
 
         private void BuildQuit(Transform parent)
         {
-            RectTransform card = BuildCard(parent, "Quit", out _quit);
-            card.sizeDelta = new Vector2(720f, 340f);
-            Text title = MakeText("Title", card, "退出游戏", 60, FontStyle.Bold);
-            Stretch(title.rectTransform, new Vector2(0f, 0.68f), new Vector2(1f, 0.94f), Vector2.zero);
-            Text body = MakeText("Body", card, "设置都已保存，确定要退出吗？", 30, FontStyle.Normal);
-            Stretch(body.rectTransform, new Vector2(0.05f, 0.44f), new Vector2(0.95f, 0.66f), Vector2.zero);
-            MakeButton("Confirm", card, "退出（Enter）", new Vector2(0.3f, 0.22f), new Vector2(260f, 72f), ConfirmQuit);
-            MakeButton("Cancel", card, "取消（Esc）", new Vector2(0.7f, 0.22f), new Vector2(260f, 72f), HideQuit);
+            _quitCard = PaperDialog(parent, "Quit", 860f, 520f, out _quit);
+            RectTransform card = _quitCard;
+            RectTransform seal = PaperUI.Circle(card, "退出圆章", 102f, 104f, 104f, PaperUI.RedLight, PaperUI.Ink);
+            // 同现有设置圆章共用基础美术，绘制电源符号。
+            PaperUI.Img(seal, "电源圆环", PaperUI.Prim("circle_line"), PaperUI.Ink, 26f, 29f, 52f, 52f);
+            PaperUI.Img(seal, "圆环开口", null, PaperUI.RedLight, 40f, 23f, 24f, 25f);
+            PaperUI.Img(seal, "电源竖线", PaperUI.Prim("pill_fill"), PaperUI.Red, 47f, 20f, 10f, 34f);
+            PaperUI.Txt(card, "标签", "合上这一页", 18, PaperUI.Ink2, false,
+                TextAnchor.MiddleLeft, 174f, 32f, 630f, 28f);
+            PaperUI.Txt(card, "Title", "退出游戏", 60, PaperUI.Ink, false,
+                TextAnchor.MiddleLeft, 170f, 59f, 634f, 76f);
+            PaperUI.Para(card, "Body", "确定要退出游戏吗？", 25, 20, PaperUI.Ink2,
+                TextAnchor.MiddleLeft, 174f, 138f, 630f, 40f);
+            PaperUI.Img(card, "分隔线", PaperUI.Prim("pill_fill"), PaperUI.Track, 52f, 194f, 756f, 3f);
+            RectTransform note = PaperUI.Card(card, "设置提示", 52f, 220f, 756f, 90f,
+                PaperUI.Paper2, PaperUI.Track, false);
+            PaperUI.Txt(note, "提示标题", "偏好设置已保存", 26, PaperUI.Ink, false,
+                TextAnchor.MiddleLeft, 24f, 10f, 708f, 32f);
+            PaperUI.Para(note, "提示内容", "音量、窗口和界面设置，下次打开时仍会沿用。", 22, 18, PaperUI.Ink2,
+                TextAnchor.MiddleLeft, 24f, 46f, 708f, 32f);
+            PauseButton(card, "Cancel", "取消退出", "Esc", 52f, 350f, 366f, 78f, PaperUI.Gold, HideQuit);
+            PauseButton(card, "Confirm", "退出游戏", "Enter", 438f, 350f, 370f, 78f, PaperUI.Paper2, ConfirmQuit);
+            card.Find("Confirm/Label").GetComponent<Text>().color = PaperUI.Red;
+            PaperUI.Txt(card, "快捷键提示", "Esc 取消 · Enter / Space 确认退出", 19, PaperUI.Ink2, false,
+                TextAnchor.MiddleCenter, 52f, 455f, 756f, 30f);
             _quit.SetActive(false);
         }
 
         /// <summary>纯色的横向滑条（底槽 + 填充 + 把手），0–1。</summary>
-        private static Slider MakeSlider(string name, Transform parent, Vector2 min, Vector2 max)
+        private static Slider MakeSlider(string name, Transform parent, float x, float y, float width)
         {
-            Image track = MakeImage(name, parent, new Color(InkColor.r, InkColor.g, InkColor.b, 0.18f), true);
-            Stretch(track.rectTransform, min, max, Vector2.zero);
-
-            var fillArea = new GameObject("Fill Area", typeof(RectTransform));
-            fillArea.transform.SetParent(track.rectTransform, false);
-            Stretch((RectTransform)fillArea.transform, Vector2.zero, Vector2.one, Vector2.zero);
-            Image fill = MakeImage("Fill", fillArea.transform, ButtonColor, false);
-            fill.rectTransform.anchorMin = Vector2.zero;
-            fill.rectTransform.anchorMax = new Vector2(0f, 1f);
-            fill.rectTransform.offsetMin = Vector2.zero;
-            fill.rectTransform.offsetMax = Vector2.zero;
-
-            var handleArea = new GameObject("Handle Slide Area", typeof(RectTransform));
-            handleArea.transform.SetParent(track.rectTransform, false);
-            Stretch((RectTransform)handleArea.transform, Vector2.zero, Vector2.one, Vector2.zero);
-            Image handle = MakeImage("Handle", handleArea.transform, new Color(0.5f, 0.32f, 0.2f, 1f), true);
+            // 点击区域高于轨道，鼠标点击和触屏拖动都容易命中。
+            Image track = PaperUI.Img(parent, name, null, Color.clear, x, y, width, 60f);
+            track.raycastTarget = true;
+            PaperUI.Img(track.transform, "轨道", PaperUI.Prim("pill_fill"), PaperUI.Track, 14f, 22f, width - 28f, 16f, Image.Type.Sliced);
+            RectTransform fillArea = PaperUI.Node("Fill Area", track.transform);
+            PaperUI.Local(fillArea, 14f, 22f, width - 28f, 16f);
+            Image fill = PaperUI.Img(fillArea, "Fill", PaperUI.Prim("pill_fill"), PaperUI.Purple, 0f, 0f, width - 28f, 16f, Image.Type.Sliced);
+            Stretch(fill.rectTransform, Vector2.zero, Vector2.one, Vector2.zero);
+            PaperUI.Img(track.transform, "轨道描边", PaperUI.Prim("pill_line"), PaperUI.Ink2, 14f, 22f, width - 28f, 16f, Image.Type.Sliced);
+            RectTransform handleArea = PaperUI.Node("Handle Slide Area", track.transform);
+            PaperUI.Local(handleArea, 14f, 0f, width - 28f, 60f);
+            Image handle = PaperUI.Img(handleArea, "Handle", PaperUI.Prim("circle_fill"), PaperUI.Gold, 0f, 0f, 34f, 34f);
+            handle.raycastTarget = true;
+            // Slider 按轨道高度拉伸拖动柄，减去多余高度后保持 34×34 的圆形。
             handle.rectTransform.anchorMin = new Vector2(0f, 0f);
             handle.rectTransform.anchorMax = new Vector2(0f, 1f);
-            handle.rectTransform.sizeDelta = new Vector2(26f, 26f); // 比底槽高出一截，好抓
+            handle.rectTransform.sizeDelta = new Vector2(34f, -26f);
+            handle.rectTransform.pivot = new Vector2(.5f, .5f);
             handle.rectTransform.anchoredPosition = Vector2.zero;
-
+            PaperUI.Img(handle.transform, "描边", PaperUI.Prim("circle_line"), PaperUI.Ink, 0f, 0f, 34f, 34f);
             var slider = track.gameObject.AddComponent<Slider>();
             slider.fillRect = fill.rectTransform;
             slider.handleRect = handle.rectTransform;
@@ -1346,20 +1412,24 @@ namespace Turn.View
             PaperUI.Click(startPaper, StartFromTitle);
 
             // 设置一排
-            string[] labels = { "音量", "窗口", "界面", "退出" };
-            string[] keys = { "V", "O", "H", "Esc" };
-            Action[] actions = { ShowVolume, ShowDisplay, ShowHudSettings, ShowQuit };
+            string[] labels = showHudSettingsEntry ? new[] { "音量", "窗口", "界面", "退出" } : new[] { "音量", "窗口", "退出" };
+            string[] keys = showHudSettingsEntry ? new[] { "V", "O", "H", "Esc" } : new[] { "V", "O", "Esc" };
+            Action[] actions = showHudSettingsEntry ? new Action[] { ShowVolume, ShowDisplay, ShowHudSettings, ShowQuit }
+                : new Action[] { ShowVolume, ShowDisplay, ShowQuit };
+            float buttonStep = showHudSettingsEntry ? 196f : 262f;
+            float buttonWidth = buttonStep - 18f;
             for (int i = 0; i < labels.Length; i++)
             {
-                float x = 28f + i * 196f;
+                float x = 28f + i * buttonStep;
                 Image paper, line;
-                RectTransform b = PaperUI.Card(left, labels[i] + "设置", x, 588f, 178f, 62f, PaperUI.Paper2, PaperUI.Ink, true, out paper, out line);
+                RectTransform b = PaperUI.Card(left, labels[i] + "设置", x, 588f, buttonWidth, 62f, PaperUI.Paper2, PaperUI.Ink, true, out paper, out line);
                 PaperUI.Txt(b, "字", labels[i], 28, PaperUI.Ink, false, TextAnchor.MiddleLeft, 22f, 0f, 120f, 62f);
                 bool wide = keys[i].Length > 1;
-                PaperUI.Keycap(b, keys[i], wide ? 112f : 128f, 15f, 32f, true, wide ? 52f : 36f);
+                PaperUI.Keycap(b, keys[i], buttonWidth - (wide ? 66f : 50f), 15f, 32f, true, wide ? 52f : 36f);
                 PaperUI.Click(paper, actions[i]);
             }
-            PaperUI.Txt(left, "调试提示", debugHint, 17, PaperUI.Ink2, false, TextAnchor.MiddleLeft, 28f, 746f, 800f, 24f);
+            if (showDebugHints)
+                PaperUI.Txt(left, "调试提示", debugHint, 17, PaperUI.Ink2, false, TextAnchor.MiddleLeft, 28f, 746f, 800f, 24f);
 
             // 右下角：音乐署名
             RectTransform credit = PaperUI.Group(_title, "音乐署名", 1100f, 966f, 720f, 30f, 1f, 0f);
@@ -1421,9 +1491,17 @@ namespace Turn.View
             PauseButton(card, "Builds", "查看强化", "B", 56f, 332f, 280f, 82f, PaperUI.PurpleLight, ShowBuildList);
             PauseButton(card, "Volume", "音量设置", "V", 360f, 332f, 280f, 82f, PaperUI.Paper2, ShowVolume);
             PauseButton(card, "Display", "窗口设置", "O", 664f, 332f, 280f, 82f, PaperUI.Paper2, ShowDisplay);
-            PauseButton(card, "Hud", "界面设置", "H", 56f, 440f, 280f, 82f, PaperUI.Paper2, ShowHudSettings);
-            PauseButton(card, "Restart", "重打本关", "R", 360f, 440f, 280f, 82f, PaperUI.Paper2, () => Call(_onRestartLevel));
-            PauseButton(card, "Title", "回到标题", "T", 664f, 440f, 280f, 82f, PaperUI.Paper2, () => Call(_onTitle));
+            if (showHudSettingsEntry)
+            {
+                PauseButton(card, "Hud", "界面设置", "H", 56f, 440f, 280f, 82f, PaperUI.Paper2, ShowHudSettings);
+                PauseButton(card, "Restart", "重打本关", "R", 360f, 440f, 280f, 82f, PaperUI.Paper2, () => Call(_onRestartLevel));
+                PauseButton(card, "Title", "回到标题", "T", 664f, 440f, 280f, 82f, PaperUI.Paper2, () => Call(_onTitle));
+            }
+            else
+            {
+                PauseButton(card, "Restart", "重打本关", "R", 56f, 440f, 432f, 82f, PaperUI.Paper2, () => Call(_onRestartLevel));
+                PauseButton(card, "Title", "回到标题", "T", 512f, 440f, 432f, 82f, PaperUI.Paper2, () => Call(_onTitle));
+            }
             PaperUI.HintRow(card, "快捷键提示", 500f, 568f, 44f, 20,
                 new[] { "[Esc]", " / ", "[P]", " 继续游戏 · ", "[B]", " 查看强化" }, false);
             BuildBuildList(_pause.transform);
@@ -1448,10 +1526,11 @@ namespace Turn.View
             Image paper, line;
             RectTransform card = PaperUI.Card(parent, name, x, y, width, height, fill, PaperUI.Ink, true, out paper, out line);
             PaperUI.Click(paper, action);
-            float keyWidth = key.Length > 1 ? 56f : 34f;
+            bool hasKey = !string.IsNullOrEmpty(key);
+            float keyWidth = hasKey ? (key.Length > 1 ? 56f : 34f) : 0f;
             PaperUI.Para(card, "Label", label, width > 500f ? 36 : 29, 22, PaperUI.Ink,
-                TextAnchor.MiddleCenter, 14f, 8f, width - keyWidth - 50f, height - 16f);
-            PaperUI.Keycap(card, key, width - keyWidth - 16f, (height - 34f) * .5f, 34f, true, keyWidth);
+                TextAnchor.MiddleCenter, 14f, 8f, hasKey ? width - keyWidth - 50f : width - 28f, height - 16f);
+            if (hasKey) PaperUI.Keycap(card, key, width - keyWidth - 16f, (height - 34f) * .5f, 34f, true, keyWidth);
         }
 
         private void BuildResult(Transform parent)

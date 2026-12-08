@@ -8,6 +8,7 @@ namespace Turn.View
     public sealed partial class CombatFxView
     {
         private readonly List<PreparedEffectPlayer> _prepared = new List<PreparedEffectPlayer>();
+        private readonly List<SpriteRenderer> _sharkTrailMarks = new List<SpriteRenderer>();
         private PreparedEffectPlayer _sharkDashFx;
         private PreparedEffectPlayer _fullscreenFx;
         private CombatEffectsConfig Effects { get { return _ctx.Config.Arsenal.Effects; } }
@@ -123,6 +124,7 @@ namespace Turn.View
 
         private void ClearPreparedEffects()
         {
+            SetCount(_sharkTrailMarks, 0, null, 0);
             foreach (var player in _prepared) if (player != null) player.Stop();
             _prepared.Clear(); _sharkDashFx = null;
             if (_fullscreenFx != null) _fullscreenFx.Stop();

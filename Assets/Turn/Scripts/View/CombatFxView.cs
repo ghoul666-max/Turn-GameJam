@@ -76,17 +76,11 @@ namespace Turn.View
         private int _sparks;
         private int _blasts;
         private const int MaxBlasts = 60;
-        private Sprite[] _crossbowBurstFrames;
 
         public void Bind(ITurnContext ctx, Material material)
         {
             Unbind();
             _ctx = ctx;
-            if (_crossbowBurstFrames == null)
-            {
-                _crossbowBurstFrames = Resources.LoadAll<Sprite>("Effects/CrossbowBurst");
-                System.Array.Sort(_crossbowBurstFrames, (a, b) => System.StringComparer.Ordinal.Compare(a.name, b.name));
-            }
             _material = material;
             if (_material == null)
             {
@@ -110,10 +104,10 @@ namespace Turn.View
             ctx.Events.Subscribe<PalmStrikeEvent>(OnPalmStrike);
             ctx.Events.Subscribe<PalmSkyFellEvent>(OnPalmSky);
             ctx.Events.Subscribe<GravityPulledEvent>(OnGravityPull);
-            ctx.Events.Subscribe<CrossbowLureEvent>(OnCrossbowLure);
             ctx.Events.Subscribe<GravityBlastEvent>(OnGravityBlast);
             ctx.Events.Subscribe<AnchorSlashedEvent>(OnAnchorSlash);
             ctx.Events.Subscribe<DronesChangedEvent>(OnDronesChanged);
+            ctx.Events.Subscribe<SubWeaponShotFiredEvent>(OnSubWeaponShot);
             ctx.Events.Subscribe<CardPlayedEvent>(OnCardPlayed);
             ctx.Events.Subscribe<SpadeBombEvent>(OnSpadeBomb);
             ctx.Events.Subscribe<HeartBlastEvent>(OnHeartBlast);
@@ -136,6 +130,7 @@ namespace Turn.View
         public void Unbind()
         {
             ClearPreparedEffects();
+            ClearRecoil();
             if (_ctx != null)
             {
                 _ctx.Events.Unsubscribe<BladeWaveFiredEvent>(OnBladeWave);
@@ -150,10 +145,10 @@ namespace Turn.View
                 _ctx.Events.Unsubscribe<PalmStrikeEvent>(OnPalmStrike);
                 _ctx.Events.Unsubscribe<PalmSkyFellEvent>(OnPalmSky);
                 _ctx.Events.Unsubscribe<GravityPulledEvent>(OnGravityPull);
-                _ctx.Events.Unsubscribe<CrossbowLureEvent>(OnCrossbowLure);
                 _ctx.Events.Unsubscribe<GravityBlastEvent>(OnGravityBlast);
                 _ctx.Events.Unsubscribe<AnchorSlashedEvent>(OnAnchorSlash);
                 _ctx.Events.Unsubscribe<DronesChangedEvent>(OnDronesChanged);
+                _ctx.Events.Unsubscribe<SubWeaponShotFiredEvent>(OnSubWeaponShot);
                 _ctx.Events.Unsubscribe<CardPlayedEvent>(OnCardPlayed);
                 _ctx.Events.Unsubscribe<SpadeBombEvent>(OnSpadeBomb);
                 _ctx.Events.Unsubscribe<HeartBlastEvent>(OnHeartBlast);
@@ -214,6 +209,7 @@ namespace Turn.View
         {
             if (_ctx != null)
             {
+                AdvanceRecoilClock();
                 SyncPuddles();
                 SyncPools();
                 SyncChests();
@@ -228,14 +224,18 @@ namespace Turn.View
         private void SyncPuddles()
         {
             IReadOnlyList<WaterMark> list = _ctx.Weapons.Puddles;
-            SetCount(_puddles, list.Count, "Puddle", ViewMath.ShadowOrder - 2);
-            Color c = ViewMath.WeaponColor(WeaponKind.WaterGun);
-            c.a = 0.32f;
+            Sprite[] frames = PreparedEffectArt.Load("WaterRing");
+            Sprite art = frames.Length > 0 ? frames[0] : Circle();
+            SetCount(_puddles, list.Count, "Puddle", ViewMath.ShadowOrder - 2, art);
+            Color c = Color.white;
+            c.a = Mathf.Clamp01(Effects.WaterPuddleOpacity);
             for (int i = 0; i < list.Count; i++)
             {
                 SpriteRenderer r = _puddles[i];
+                r.sprite = art;
                 r.transform.position = ViewMath.ToWorld(list[i].Position);
-                r.transform.localScale = Vector3.one * (list[i].Radius * 2f);
+                float scale = list[i].Radius * 2f / Mathf.Max(.01f, art.bounds.size.x);
+                r.transform.localScale = new Vector3(scale, scale, 1f);
                 r.color = c;
             }
         }
@@ -243,15 +243,27 @@ namespace Turn.View
         private void SyncPools()
         {
             IReadOnlyList<PoisonPool> list = _ctx.Monsters.Pools;
-            SetCount(_pools, list.Count, "PoisonPool", ViewMath.ShadowOrder - 3);
+            EffectPlaybackConfig config = Effects.PoisonPool;
+            Sprite[] frames = PreparedEffectArt.Load("PoisonPool");
+            if (frames.Length == 0) { SetCount(_pools, 0, null, 0); return; }
+            SetCount(_pools, list.Count, "PoisonPool", ViewMath.ShadowOrder - 3,
+                frames[0]);
             for (int i = 0; i < list.Count; i++)
             {
                 PoisonPool pool = list[i];
                 SpriteRenderer r = _pools[i];
+                r.enabled = config.Enabled;
+                // 模拟年龄随暂停、亚空间一起冻结，不依赖渲染器列表下标或现实时间。
+                Sprite art = frames[PoisonPoolFootprint.FrameIndex(pool, config, frames.Length)];
+                r.sprite = art;
                 r.transform.position = ViewMath.ToWorld(pool.Position);
-                r.transform.localScale = Vector3.one * (pool.Radius * 2f);
-                float life = pool.Duration > 0f ? Mathf.Clamp01(pool.TimeLeft / pool.Duration) : 0f;
-                r.color = new Color(0.35f, 0.9f, 0.2f, 0.18f + 0.3f * life);
+                float scale = PoisonPoolFootprint.WorldWidth(pool, config) /
+                    Mathf.Max(.01f, art.bounds.size.x);
+                r.transform.localScale = new Vector3(scale, scale, 1f);
+                float fadeTime = _ctx.Config.Horde.PoolFadeTime;
+                float alpha = Mathf.Clamp01(config.Opacity) *
+                    (fadeTime > 0f ? Mathf.Clamp01(pool.TimeLeft / fadeTime) : 1f);
+                r.color = new Color(1f, 1f, 1f, alpha);
             }
         }
 
@@ -464,6 +476,7 @@ namespace Turn.View
             for (int i = 0; i < sats.Count; i++)
             {
                 _drones[i].transform.position = ViewMath.ToWorld(sats[i] + follow);
+                ApplyDroneRecoil(_drones[i], i);
                 _drones[i].transform.localScale = Vector3.one * 0.28f;
                 _drones[i].color = dc;
                 _drones[i].sortingOrder = followerOrder;
@@ -493,14 +506,17 @@ namespace Turn.View
         private void SyncFields()
         {
             IReadOnlyList<WeaponField> fields = _ctx.Weapons.Fields;
-            int stars = 0, rifts = 0, trails = 0, locks = 0, orbiting = 0, groundSpears = 0;
+            int stars = 0, rifts = 0, trails = 0, locks = 0, orbiting = 0, groundSpears = 0, sharkTrails = 0;
             Sprite starArt = WeaponArt.Shuriken;
             Sprite spearArt = WeaponArt.Spear;
+            Sprite[] sharkFrames = PreparedEffectArt.Load("SharkArm", true);
+            Sprite sharkMarkArt = sharkFrames.Length > 0 ? sharkFrames[0] : null;
             float guard = 0f;
             for (int i = 0; i < fields.Count; i++)
             {
                 WeaponFieldKind k = fields[i].Kind;
                 if (k == WeaponFieldKind.Rift) rifts++;
+                else if (k == WeaponFieldKind.SwordTrail && sharkMarkArt != null) sharkTrails++;
                 else if (k == WeaponFieldKind.GroundSpear && spearArt != null) groundSpears++;
                 else if (k == WeaponFieldKind.SwordTrail || k == WeaponFieldKind.GroundSpear) trails++;
                 else
@@ -519,7 +535,8 @@ namespace Turn.View
             int li = 0;
             SetCount(_rifts, rifts, "Rift", ViewMath.ShadowOrder - 2, Eye());
             SetLineCount(_trails, trails);
-            int si = 0, ri = 0, ti = 0, gi = 0;
+            SetCount(_sharkTrailMarks, sharkTrails, "SharkTrailMark", ViewMath.ShadowOrder - 1, sharkMarkArt);
+            int si = 0, ri = 0, ti = 0, gi = 0, shi = 0;
             Color sc = ViewMath.WeaponColor(WeaponKind.Shuriken);
             Color rc = new Color(0.45f, 0.95f, 0.55f, 1f);
             Color tc = ViewMath.WeaponColor(WeaponKind.Sword);
@@ -548,6 +565,19 @@ namespace Turn.View
                     r.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(-d.y, -d.x) * Mathf.Rad2Deg);
                     r.transform.localScale = new Vector3(GroundSpearLength, GroundSpearLength, 1f);
                     r.color = Color.white;
+                }
+                else if (f.Kind == WeaponFieldKind.SwordTrail && sharkMarkArt != null)
+                {
+                    SpriteRenderer r = _sharkTrailMarks[shi++];
+                    Vec2 direction = f.End - f.Position;
+                    float length = direction.Magnitude;
+                    r.enabled = length > .0001f;
+                    r.sprite = sharkMarkArt;
+                    r.transform.position = ViewMath.ToWorld((f.Position + f.End) * .5f);
+                    r.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.Y, direction.X) * Mathf.Rad2Deg + 180f);
+                    r.transform.localScale = new Vector3(length / sharkMarkArt.bounds.size.x,
+                        f.Radius * 2f / sharkMarkArt.bounds.size.y, 1f);
+                    r.color = new Color(1f, 1f, 1f, Mathf.Clamp01(Effects.SharkTrailOpacity));
                 }
                 else if (f.Kind == WeaponFieldKind.SwordTrail || f.Kind == WeaponFieldKind.GroundSpear)
                 {
@@ -956,23 +986,39 @@ namespace Turn.View
 
         private void OnBladeSlashed(BladeSlashedEvent evt)
         {
-            PlayBladeFullscreen();
             BoundsRect rect = _ctx.Bounds.Rect;
+            Sprite[] slashFrames = PreparedEffectArt.Load("BladeSlash");
+            if (slashFrames.Length > 0)
+            {
+                Sprite art = slashFrames[0];
+                SpriteRenderer slash = NewSprite("BladeSlashArt", art, ViewMath.VfxOrder + 2);
+                slash.transform.position = new Vector3(rect.Center.X, evt.CenterY, 0f);
+                // Importer 用 border 保存主体外的上下透明留白/光晕；Simple 模式不做九宫格拉伸。
+                float coreHeight = Mathf.Max(1f, art.rect.height - art.border.y - art.border.w) / art.pixelsPerUnit;
+                slash.transform.localScale = new Vector3(
+                    (rect.Size.X + 4f) / Mathf.Max(.01f, art.bounds.size.x),
+                    evt.HalfHeight * 2f / coreHeight, 1f);
+                SubspaceView.KeepColor(slash.gameObject);
+                EffectPlaybackConfig config = Effects.BladeFullscreen;
+                Color color = new Color(1f, 1f, 1f, Mathf.Clamp01(config.Opacity));
+                slash.color = color;
+                AddFx(slash.gameObject, slash, null, config.Duration, true, color, 1f, 1f);
+                return;
+            }
             SpriteRenderer r = NewSprite("BladeSlash", Square(), ViewMath.VfxOrder + 2);
             r.transform.position = new Vector3(rect.Center.X, evt.CenterY, 0f);
             r.transform.localScale = new Vector3(rect.Size.X + 4f, evt.HalfHeight * 2f, 1f);
             SubspaceView.KeepColor(r.gameObject);
-            Color c = Color.white;
-            c.a = Mathf.Clamp01(Effects.BladeSlashWorldOpacity);
+            Color c = new Color(1f, 0.95f, 0.95f, 0.95f);
             r.color = c;
-            AddFx(r.gameObject, r, null, Mathf.Max(.01f, Effects.BladeFullscreen.Duration), true, c, 1f, 1f).PauseWithGameplay = true;
+            AddFx(r.gameObject, r, null, 0.7f, true, c, 1f, 1f);
 
-            // 保留较淡的水平线提示真实判定带；全屏斩线只负责演出。
-            LineRenderer line = NewLine("BladeSlashEdge", 0.12f, c, true);
+            // 恢复白模斩击带及中央细线；不播放全屏素材演出。
+            LineRenderer line = NewLine("BladeSlashEdge", 0.12f, ViewMath.WeaponColor(WeaponKind.Blade), true);
             line.positionCount = 2;
             line.SetPosition(0, new Vector3(rect.Min.X - 2f, evt.CenterY, 0f));
             line.SetPosition(1, new Vector3(rect.Max.X + 2f, evt.CenterY, 0f));
-            AddFx(line.gameObject, null, line, Mathf.Max(.01f, Effects.BladeFullscreen.Duration), true, c, 1f, 1f).PauseWithGameplay = true;
+            AddFx(line.gameObject, null, line, 0.9f, true, ViewMath.WeaponColor(WeaponKind.Blade), 1f, 1f);
         }
 
         private void OnBurstRing(BurstRingEvent evt)
@@ -1030,49 +1076,6 @@ namespace Turn.View
             fx.Age = -evt.Delay; // 第二段延迟落下
         }
 
-
-        /// <summary>弩：沿事件给出的翻滚反方向铺开金色箭流，固定在爆发位置，现实时间单次播放。</summary>
-        private void OnCrossbowLure(CrossbowLureEvent evt)
-        {
-            if (evt.Length <= 0f || evt.Direction.SqrMagnitude <= 0f) return;
-            if (_crossbowBurstFrames != null && _crossbowBurstFrames.Length > 0)
-            {
-                CrossbowConfig config = _ctx.Config.Arsenal.Crossbow;
-                float fps = Mathf.Max(1f, config.BurstFramesPerSecond);
-                float duration = _crossbowBurstFrames.Length / fps;
-                Sprite first = _crossbowBurstFrames[0];
-                SpriteRenderer r = NewSprite("CrossbowBurst", first, ViewMath.MonsterOrder - 1);
-                r.transform.position = ViewMath.ToWorld(evt.Origin);
-                r.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(evt.Direction.Y, evt.Direction.X) * Mathf.Rad2Deg);
-                // 导入时 PPU = 发射端到箭尖的像素距离，pivot 位于发射端；X 缩放即实际拉扯长度。
-                r.transform.localScale = new Vector3(evt.Length, Mathf.Max(0.05f, config.BurstVisualWidth) / first.bounds.size.y, 1f);
-                Color color = new Color(1f, 1f, 1f, Mathf.Clamp01(config.BurstOpacity));
-                r.color = color;
-                SubspaceView.KeepColor(r.gameObject);
-                Fx fx = AddFx(r.gameObject, r, null, duration, true, color, 1f, 1f);
-                fx.Frames = _crossbowBurstFrames;
-                fx.FramesPerSecond = fps;
-                fx.FadeOutSeconds = Mathf.Clamp(config.BurstFadeOutSeconds, 0f, duration);
-                return;
-            }
-            // 缺少美术时保留旧引导线，避免事件完全没有反馈。
-            Color c = ViewMath.WeaponColor(WeaponKind.Crossbow);
-            float length = Mathf.Max(1f, evt.Length);
-            Vector3 from = ViewMath.ToWorld(evt.Origin);
-            Vector3 to = ViewMath.ToWorld(evt.Origin + evt.Direction * length);
-
-            LineRenderer band = NewLine("CrossbowLure", 1.6f, new Color(c.r, c.g, c.b, 0.35f), true);
-            band.positionCount = 2;
-            band.SetPosition(0, from);
-            band.SetPosition(1, to);
-            AddFx(band.gameObject, null, band, 0.45f, true, new Color(c.r, c.g, c.b, 0.35f), 1f, 1f);
-
-            LineRenderer core = NewLine("CrossbowLureCore", 0.12f, new Color(1f, 1f, 0.9f, 0.95f), true);
-            core.positionCount = 2;
-            core.SetPosition(0, from);
-            core.SetPosition(1, to);
-            AddFx(core.gameObject, null, core, 0.6f, true, new Color(1f, 1f, 0.9f, 0.95f), 1f, 1f);
-        }
 
         private void OnGravityPull(GravityPulledEvent evt)
         {

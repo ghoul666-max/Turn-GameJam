@@ -98,6 +98,8 @@ namespace Turn.View
         public PlayerArtSettings playerArt = new PlayerArtSettings();
         /// <summary>敌弹视觉判定（12/01，只影响画面）。旧存档没有这一组时 version = 0，开局 / 面板换成默认值。</summary>
         public ThreatViewSettings threatView = new ThreatViewSettings();
+        /// <summary>屏幕边缘纸片徽章；仅表现层读取，旧存档使用默认值。</summary>
+        public EdgeIndicatorSettings edgeIndicators = new EdgeIndicatorSettings();
 
         /// <summary>当前战斗分组的数据版本（2 = 新策划案）。</summary>
         public const int CombatVersion = 2;
@@ -118,6 +120,8 @@ namespace Turn.View
                 d.mapLayout = Copy(map.LayoutSettings);
             }
             if (GameManager.Instance != null) d.altar = Copy(GameManager.Instance.AltarSettings);
+            if (GameManager.Instance != null && GameManager.Instance.TryGetComponent<EdgeIndicatorHud>(out var indicators))
+                d.edgeIndicators = indicators.Settings.Clone();
             if (camera != null && camera.Settings != null) d.camera = camera.Settings.Clone();
             if (player != null && player.Art != null) d.playerArt = player.Art.Clone();
             if (player != null)

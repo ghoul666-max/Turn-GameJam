@@ -62,6 +62,12 @@ namespace Turn.Core
         float LevelTimeLeft { get; }
         /// <summary>失败或胜利：本局结束，等待重开。（LevelCleared 不算结束：表现层翻页后开下一关）</summary>
         bool IsOver { get; }
+        /// <summary>当前按无尽规则推进（初始配置或通关后选择继续）；表现层只读。</summary>
+        bool IsEndless { get; }
+        /// <summary>击败三号 Boss 后的胜利页可继续同一局，仅可选择一次。</summary>
+        bool CanContinueEndless { get; }
+        /// <summary>保留全部系统状态继续无尽；有待选奖励时优先恢复选择流程。</summary>
+        bool TryContinueEndless();
         void Start();
         /// <summary>推进一个固定步长。非 Playing 阶段什么都不做。</summary>
         void Tick(float dt);

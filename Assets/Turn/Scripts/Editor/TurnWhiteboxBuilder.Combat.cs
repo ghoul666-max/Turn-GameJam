@@ -98,8 +98,11 @@ namespace Turn.EditorTools
             root.tag = TagOrb;
             var orb = root.AddComponent<ExperienceOrb>();
             Transform visual = Child("Visual", root.transform, Vector3.zero, Vector3.one);
-            MakeSprite("Gem", visual, S("diamond"), new Color(0.4f, 1f, 0.7f, 1f), ViewMath.OrbOrder,
-                Vector3.zero, new Vector3(0.32f, 0.32f, 1f));
+            Sprite art = ExperienceOrb.LoadArt();
+            Sprite sprite = art != null ? art : S("diamond");
+            float scale = 0.32f / Mathf.Max(0.001f, sprite.bounds.size.x);
+            MakeSprite("Gem", visual, sprite, art != null ? Color.white : new Color(0.4f, 1f, 0.7f, 1f), ViewMath.OrbOrder,
+                Vector3.zero, new Vector3(scale, scale, 1f));
             Set(orb, "visual", visual);
             return root;
         }

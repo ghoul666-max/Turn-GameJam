@@ -120,7 +120,10 @@ internal static class Program
 
     private static void RotterLeavesPool()
     {
-        var ctx = World();
+        // 纯模拟测试显式提供轮廓；实际游戏由 ConfigReader 从 Sprite 读取。
+        var ctx = World(c => c.PoisonPoolFootprints = new[] { new PoisonPoolFootprint(new[] {
+            new[] { new Vec2(-.5f, -.2f), new Vec2(.5f, -.2f), new Vec2(.5f, .2f), new Vec2(-.5f, .2f) }
+        }) });
         MonsterEntity r = Spawn(ctx, new Vec2(.5f, 0f), MonsterKind.Rotter);
         ctx.Combat.DamageMonster(r, 1000f, DamageSource.Weapon);
         Check(ctx.Monsters.Pools.Count == 1, "rotter leaves a poison pool");

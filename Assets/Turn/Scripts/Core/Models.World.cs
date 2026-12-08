@@ -135,12 +135,12 @@ namespace Turn.Core
     }
 
     /// <summary>
-    /// 关卡流程。新策划案：无尽生存（Endless），波次无限推进，没有通关终点。
+    /// 关卡流程。Endless 下波次无限推进；首次击败三号 Boss 祝贺通关，可保留进度继续无尽。
     /// 旧流程（一关 = 一组位面，存活够时间翻页，最后一组过关 = 胜利）保留，Endless = false 时生效。
     /// </summary>
     public sealed class LevelConfig
     {
-        /// <summary>无尽模式：永不过关。</summary>
+        /// <summary>不按存活时间过关；三号 Boss 击杀仍会触发一次通关选择。</summary>
         public bool Endless = true;
         /// <summary>每一波的时长（游戏秒）。策划书没给，暂定 30。≤ 0 = 永远第 1 波。</summary>
         public float WaveSeconds = 30f;

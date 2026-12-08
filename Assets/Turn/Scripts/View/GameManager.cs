@@ -152,7 +152,7 @@ namespace Turn.View
             // 战斗特效（水渍 / 毒潭 / 宝箱 / 爆发）：没有手动挂就自动挂一个
             _combatFx = GetComponent<CombatFxView>();
             if (_combatFx == null) _combatFx = gameObject.AddComponent<CombatFxView>();
-            // 12/01 敌弹视觉判定：受击圈、激光 / 冲锋预警带、毒潭外圈、命中反馈、判定显示（程序A）
+            // 敌弹视觉判定：受击圈、激光 / 冲锋预警带、命中反馈、判定显示；毒潭轮廓由素材提供。
             _threatView = GetComponent<ThreatView>();
             if (_threatView == null) _threatView = gameObject.AddComponent<ThreatView>();
 
@@ -164,7 +164,7 @@ namespace Turn.View
             _flow = GetComponent<FlowUI>();
             if (_flow == null) _flow = gameObject.AddComponent<FlowUI>();
             _flow.Setup(OnTitleOpened, ResumeFromPause, RestartLevel, RestartFromFirstLevel, ReturnToTitle,
-                weaponSelect ? OpenWeaponSelect : (Action)null, OnSelectCard);
+                weaponSelect ? OpenWeaponSelect : (Action)null, OnSelectCard, ContinueEndless);
             if (hud != null) hud.UseBuiltInPanels = false;
             MobilePlatform.EnsureEventSystem();
             _mobile = GetComponent<MobileControls>();
@@ -553,8 +553,8 @@ namespace Turn.View
                     card.Stats = new[] { Stat(Num(a.Cursor.Damage), "降维打击") };
                     card.Lines = new[]
                     {
-                        Line("常态", "没有常态效果", false),
-                        Line("翻滚", "首次翻滚定下选区一角，走位拉出矩形；后续翻滚将框内及边缘敌人压扁贴地，造成伤害并短暂定身，再开始下一轮绘制", true),
+                        Line("常态", "开局以出生站位定下选区一角，走位拉出矩形", false),
+                        Line("翻滚", "每次翻滚将框内及边缘敌人压扁贴地，造成伤害并短暂定身，再以翻滚前站位开始下一轮绘制", true),
                     };
                     break;
                 default:
@@ -739,19 +739,41 @@ namespace Turn.View
             if (_flow != null) _flow.ShowTitle();
         }
 
+        private void ContinueEndless()
+        {
+            if (_ctx == null || !_ctx.Session.TryContinueEndless()) return;
+            // 不重建上下文：血量、装备、强化、掉落、计时和刷怪进度全部延续。
+            _resultShown = false;
+            _paused = false;
+            _accumulator = 0f;
+            if (_flow != null)
+            {
+                _flow.SetPause(false);
+                _flow.HideResult();
+            }
+            if (hud != null)
+            {
+                hud.SetResultText("");
+                hud.SetPaused(false);
+            }
+        }
+
         private void ShowResult(bool victory)
         {
             _resultShown = true;
-            if (victory) AddTotals();
+            bool bossVictory = victory && _ctx.Session.CanContinueEndless;
+            float totalTime = _totalTime + _ctx.Session.Time;
+            int totalKills = _totalKills + _ctx.Progression.Kills;
+            int totalRolls = _totalRolls + _ctx.Roll.RollCount;
             string body;
             if (victory)
             {
-                body = "三组位面全部通过\n\n全程 " + FormatTime(_totalTime) + " · 击杀 " + _totalKills + " · 翻滚 " + _totalRolls + " 次";
+                body = (bossVictory ? "恭喜通关！三号 Boss 已击败" : "三组位面全部通过") + "\n\n全程 " + FormatTime(totalTime) + " · 击杀 " + totalKills + " · 翻滚 " + totalRolls + " 次";
                 if (_flow != null && !string.IsNullOrEmpty(_flow.Credits)) body += "\n\n<size=22>" + _flow.Credits + "</size>";
             }
             else
             {
-                string where = _ctx.Config.Level.Endless
+                string where = _ctx.Session.IsEndless
                     ? "第 " + _ctx.Session.Wave + " 波 · " + LoadoutName()
                     : "第 " + ((int)_levelPair + 1) + " 关 · " + PlaneIds.DisplayName(_levelPair);
                 body = where + "\n\n存活 " + FormatTime(_ctx.Session.Time) +
@@ -759,19 +781,20 @@ namespace Turn.View
             }
             if (_flow != null)
             {
-                string context = victory ? "三组位面全部通过"
-                    : _ctx.Config.Level.Endless ? "无尽模式 · 第 " + _ctx.Session.Wave + " 波"
+                string context = bossVictory ? "三号 Boss 已击败 · 旅程仍可继续"
+                    : victory ? "三组位面全部通过"
+                    : _ctx.Session.IsEndless ? "无尽模式 · 第 " + _ctx.Session.Wave + " 波"
                     : "第 " + ((int)_levelPair + 1) + " 关 · " + PlaneIds.DisplayName(_levelPair);
-                _flow.ShowResult(victory, victory ? "胜利！" : "倒下了……", new FlowUI.ResultSummary
+                _flow.ShowResult(victory, victory ? "恭喜通关！" : "倒下了……", new FlowUI.ResultSummary
                 {
                     Context = context,
                     Loadout = LoadoutName(),
                     Weapon = _ctx.Loadout.Equipped,
-                    Seconds = victory ? _totalTime : _ctx.Session.Time,
+                    Seconds = victory ? totalTime : _ctx.Session.Time,
                     Level = _ctx.Progression.Level,
-                    Kills = victory ? _totalKills : _ctx.Progression.Kills,
-                    Rolls = victory ? _totalRolls : _ctx.Roll.RollCount,
-                });
+                    Kills = victory ? totalKills : _ctx.Progression.Kills,
+                    Rolls = victory ? totalRolls : _ctx.Roll.RollCount,
+                }, bossVictory);
             }
             else if (hud != null) hud.SetResultText(body);
         }
@@ -870,6 +893,7 @@ namespace Turn.View
                 config.Environment.StartPlane = PlaneIds.First(_levelPair);
             }
             _resultShown = false;
+            TurnConfigReader.ReadPoisonPoolFootprints(config);
             _ctx = TurnFactory.Create(config, seed);
             if (_nextLevelAltars != null)
             {
@@ -886,6 +910,19 @@ namespace Turn.View
             if (_subspaceView != null) _subspaceView.Bind(_ctx, cameraFollow != null ? cameraFollow.GetComponent<Camera>() : Camera.main);
             if (_environmentView != null) _environmentView.Bind(_ctx, worldBounds != null ? worldBounds.DebugLineMaterial : null);
             if (_combatFx != null) _combatFx.Bind(_ctx, worldBounds != null ? worldBounds.DebugLineMaterial : null);
+            CameraFollow shakeCamera = cameraFollow != null ? cameraFollow : (Camera.main != null ? Camera.main.GetComponent<CameraFollow>() : null);
+            if (mapManager != null)
+            {
+                MapBorderView border = mapManager.GetComponent<MapBorderView>();
+                if (border == null) border = mapManager.gameObject.AddComponent<MapBorderView>();
+                border.Bind(_ctx, mapManager, shakeCamera, mapManager.ActiveLayout?.Border);
+            }
+            if (shakeCamera != null)
+            {
+                CameraShakeView shake = shakeCamera.GetComponent<CameraShakeView>();
+                if (shake == null) shake = shakeCamera.gameObject.AddComponent<CameraShakeView>();
+                shake.Bind(_ctx, shakeCamera);
+            }
             if (_threatView != null)
             {
                 // 敌弹视觉判定参数：面板启用且存档里有这一组时用存档，否则用默认值
@@ -1165,12 +1202,14 @@ namespace Turn.View
             {
                 bool victory = session.Phase == RunPhase.Victory;
                 if (!_resultShown) ShowResult(victory);
-                // 胜利：R / Enter 从第一关重新开始；失败：重打本关；T 回到标题
+                // 三号 Boss 通关：R / Enter 继续无尽；其它结算保留原重开操作。
                 if (TurnInput.TitlePressed) ReturnToTitle();
                 else if (weaponSelect && TurnInput.SwitchWeaponPressed && _flow != null) _flow.OpenSelectFromResult();
                 else if (TurnInput.RestartPressed)
                 {
-                    if (victory) RestartFromFirstLevel();
+                    if (_flow != null) _flow.OnResultPrimary();
+                    else if (session.CanContinueEndless) ContinueEndless();
+                    else if (victory) RestartFromFirstLevel();
                     else RestartLevel();
                 }
                 return;

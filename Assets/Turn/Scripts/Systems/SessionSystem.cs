@@ -10,18 +10,22 @@ namespace Turn.Systems
     /// 亚空间（这一步开始时 PlayerState.InSubspace）：游戏时间 = 现实时间 × RollConfig.SubspaceTimeScale；
     /// 刷怪 / 环境 / 怪物 / 鲨鱼 / 武器 / 子弹全部跳过（敌人停止移动和攻击，武器不再铺垫），只推进玩家、翻滚计时与经验球。
     /// 12/01：RollConfig.PlayerRealtimeInSubspace 打开时（默认），玩家和翻滚计时用现实时间（玩家速度、动作照常），经验球仍按游戏时间。
-    /// 之后依次检查：失败 → 过关（非无尽模式且存活满 LevelConfig.SurviveSeconds）→ 是否有待处理的升级（亚空间里推迟）。
+    /// 之后依次检查：失败 → 三号 Boss 通关选择 → 时间过关（非无尽模式）→ 是否有待处理的升级（亚空间里推迟）。
     /// 翻滚不在这里：它由输入层直接调用 IRollSystem.TryRoll，在一次调用里原子完成。
     /// </summary>
     public sealed class SessionSystem : ISessionSystem
     {
         private readonly ITurnContext _ctx;
         private bool _started;
+        private bool _finalBossDefeated;
+        private bool _continuedEndless;
 
         public RunPhase Phase { get; private set; }
         public float Time { get; private set; }
         public int Wave { get; private set; }
         public bool IsOver { get { return Phase == RunPhase.Defeat || Phase == RunPhase.Victory; } }
+        public bool IsEndless { get { return _ctx.Config.Level.Endless || _continuedEndless; } }
+        public bool CanContinueEndless { get { return Phase == RunPhase.Victory && _finalBossDefeated && !_continuedEndless; } }
 
         public float WaveTimeLeft
         {
@@ -38,7 +42,7 @@ namespace Turn.Systems
             get
             {
                 LevelConfig level = _ctx.Config.Level;
-                if (level.Endless) return 0f;
+                if (IsEndless) return 0f;
                 float total = level.SurviveSeconds;
                 return total > 0f && total > Time ? total - Time : 0f;
             }
@@ -48,6 +52,29 @@ namespace Turn.Systems
         {
             _ctx = ctx;
             Phase = RunPhase.Playing;
+            _ctx.Events.Subscribe<MonsterDiedEvent>(OnMonsterDied);
+        }
+
+        private void OnMonsterDied(MonsterDiedEvent evt)
+        {
+            // 回调只记录事实；等 Tick 边界统一切换阶段，不打断伤害、掉落或翻滚编排。
+            if (_started && evt.BossId == 3) _finalBossDefeated = true;
+        }
+
+        private bool FinishBossRunIfPending()
+        {
+            if (!_finalBossDefeated || _continuedEndless) return false;
+            SetPhase(_ctx.Player.State.Alive ? RunPhase.Victory : RunPhase.Defeat);
+            return true;
+        }
+
+        public bool TryContinueEndless()
+        {
+            if (!CanContinueEndless || !_ctx.Player.State.Alive) return false;
+            _continuedEndless = true;
+            SetPhase(RunPhase.Playing);
+            if (!_ctx.Player.State.InSubspace) OpenLevelUpIfPending();
+            return true;
         }
 
         public void Start()
@@ -69,6 +96,8 @@ namespace Turn.Systems
         public void Tick(float dt)
         {
             if (!_started || Phase != RunPhase.Playing) return;
+            // 翻滚爆发也可能在 Tick 之前击杀 Boss；胜利时不再多推进一帧战斗。
+            if (FinishBossRunIfPending()) return;
 
             _ctx.Altars.Tick(MathF.Max(0f, dt));
             if (_ctx.Altars.ConsumeAutoRollRequest()) _ctx.Roll.TryForcedRoll();
@@ -100,9 +129,11 @@ namespace Turn.Systems
                 return;
             }
 
+            if (FinishBossRunIfPending()) return;
+
             // 过关：非无尽模式下存活够时间（死亡优先判定）。表现层收到后翻页，开下一关的新一局。
             LevelConfig level = _ctx.Config.Level;
-            if (!level.Endless && level.SurviveSeconds > 0f && Time >= level.SurviveSeconds)
+            if (!IsEndless && level.SurviveSeconds > 0f && Time >= level.SurviveSeconds)
             {
                 ClearLevel();
                 return;
@@ -136,7 +167,7 @@ namespace Turn.Systems
         public void DebugClearLevel()
         {
             if (!_started || (Phase != RunPhase.Playing && Phase != RunPhase.LevelUp)) return;
-            if (_ctx.Config.Level.Endless) return; // 无尽模式没有过关
+            if (IsEndless) return; // 无尽模式不按时间或调试指令过关
             ClearLevel();
         }
 

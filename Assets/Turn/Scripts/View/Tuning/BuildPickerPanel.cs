@@ -16,6 +16,8 @@ namespace Turn.View
     /// </summary>
     public sealed class BuildPickerPanel : MonoBehaviour
     {
+        [Tooltip("显示屏幕角落的 F7 常驻提示；不影响快捷键功能")]
+        [SerializeField] private bool showShortcutHint;
         private Func<ITurnContext> _context;
         private Func<bool> _blocked;
         private bool _open;
@@ -83,7 +85,7 @@ namespace Turn.View
             ITurnContext ctx = _context != null ? _context() : null;
             if (!_open || ctx == null)
             {
-                GUI.Label(new Rect(w - 150f, h - 48f, 140f, 22f), "F7：强化词条", _hint);
+                if (showShortcutHint) GUI.Label(new Rect(w - 150f, h - 48f, 140f, 22f), "F7：强化词条", _hint);
                 GUI.matrix = oldMatrix;
                 return;
             }

@@ -16,12 +16,32 @@ namespace Turn.View
 
         private float _phase;
 
+        /// <summary>原始手绘经验图；资源加载不依赖地图边缘功能的开关。</summary>
+        public static Sprite LoadArt() => WorldArtResources.Load("MapBorders/Precomposed/Extras/Experience");
+
         public void Init(OrbEntity orb)
         {
             entityId = orb.Id;
             value = orb.Value;
             _phase = orb.Id * 0.7f;
+            ApplyArt();
             Sync(orb);
+        }
+
+        private void ApplyArt()
+        {
+            Sprite sprite = LoadArt();
+            if (sprite == null) return;
+            SpriteRenderer renderer = visual != null ? visual.GetComponentInChildren<SpriteRenderer>(true)
+                : GetComponentInChildren<SpriteRenderer>(true);
+            if (renderer == null || renderer.sprite == null || sprite.bounds.size.x <= 0f) return;
+            // 保留旧经验球的显示直径，避免 416 像素原图按旧宝石缩放后变得过大。
+            Vector3 oldScale = renderer.transform.localScale;
+            float width = renderer.sprite.bounds.size.x * Mathf.Abs(oldScale.x);
+            float scale = width / sprite.bounds.size.x;
+            renderer.sprite = sprite;
+            renderer.color = Color.white;
+            renderer.transform.localScale = new Vector3(scale, scale, oldScale.z);
         }
 
         public void Sync(OrbEntity orb)

@@ -21,6 +21,8 @@ namespace Turn.View
     /// </summary>
     public sealed class TurnTuningPanel : MonoBehaviour
     {
+        [Tooltip("显示屏幕角落的 F1 常驻提示；不影响快捷键功能")]
+        [SerializeField] private bool showShortcutHint;
         [Tooltip("勾选 = 数值面板场景（一直显示，带“开始游戏”）；不勾 = 游戏内浮层（F1 开关）")]
         [SerializeField] private bool standalone;
         [SerializeField] private string gameScene = TurnTuningStore.GameSceneName;
@@ -98,6 +100,7 @@ namespace Turn.View
             if (!open) CameraFollow.Preview = null; // 关闭面板：相机回到本局开局时的参数
             if (!open) PlayerController.ArtPreview = null; // 主角外观同理
             if (!open) ThreatView.Preview = null; // 敌弹视觉判定同理（12/01）
+            if (!open) EdgeIndicatorHud.Preview = null;
             GUIUtility.keyboardControl = 0;
             if (open) Reload();
         }
@@ -192,7 +195,7 @@ namespace Turn.View
 
             if (!IsOpen)
             {
-                GUI.Label(new Rect(w - 150f, h - 26f, 140f, 22f), "F1：数值面板", _hint);
+                if (showShortcutHint) GUI.Label(new Rect(w - 150f, h - 26f, 140f, 22f), "F1：数值面板", _hint);
                 GUI.matrix = oldMatrix;
                 return;
             }
@@ -201,6 +204,7 @@ namespace Turn.View
             if (!standalone && _file.values != null) CameraFollow.Preview = _file.useTuning ? _file.values.camera : null;
             if (!standalone && _file.values != null) PlayerController.ArtPreview = _file.useTuning ? _file.values.playerArt : null;
             if (!standalone && _file.values != null) ThreatView.Preview = _file.useTuning ? _file.values.threatView : null;
+            if (!standalone && _file.values != null) EdgeIndicatorHud.Preview = _file.useTuning ? _file.values.edgeIndicators : null;
 
             float pw = Mathf.Min(680f, w - 20f);
             Rect r = new Rect((w - pw) * 0.5f, 10f, pw, h - 20f);
@@ -470,6 +474,18 @@ namespace Turn.View
 
         private void DrawFields(TurnTuningData d)
         {
+            if (Section("edgeIndicators", "屏幕边缘指引 · 空间锚 / Boss（只影响画面）"))
+            {
+                if (d.edgeIndicators == null) d.edgeIndicators = new EdgeIndicatorSettings();
+                EdgeIndicatorSettings e = d.edgeIndicators;
+                e.enabled = Toggle("启用纸片徽章指引", e.enabled);
+                e.diameter = F("edge.diameter", "圆形徽章直径", e.diameter, 40f, 120f);
+                e.margin = F("edge.margin", "与屏幕安全边缘的间距", e.margin, 8f, 80f);
+                e.spacing = F("edge.spacing", "徽章之间的间距", e.spacing, 4f, 48f);
+                e.smoothSpeed = F("edge.smooth", "沿边缘移动速度", e.smoothSpeed, 1f, 30f);
+                e.fadeSpeed = F("edge.fade", "显示 / 隐藏速度", e.fadeSpeed, 1f, 20f);
+                GUILayout.Label("只指引最新空间锚和存活 Boss；进入画面后淡出，自动避让现有 HUD。", _hint);
+            }
             if (Section("camera", "相机 / 2.5D 视角（只影响画面；面板打开时实时预览，保存后下一局沿用）"))
             {
                 // 旧存档没有这一组（version = 0）：换成默认值 = 原来的正俯视
@@ -482,7 +498,7 @@ namespace Turn.View
                 c.fieldOfView = F("cam.fov", "透视：竖直视角（度）", c.fieldOfView, 10f, 90f);
                 c.distance = F("cam.dist", "透视：相机距离（越大越远）", c.distance, 3f, 80f);
                 c.lookAhead = F("cam.ahead", "注视点往前（地图上方）偏移", c.lookAhead, -5f, 5f);
-                c.edgePadding = F("cam.edgePadding", "地图外黑边宽度（世界单位；0关闭）", c.edgePadding, 0f, 12f);
+                c.edgePadding = F("cam.edgePadding", "地图外装饰带宽度（关闭装饰时为黑边；0关闭）", c.edgePadding, 0f, 12f);
                 c.standUp = Toggle("倾斜时玩家 / 怪物立起来面向镜头", c.standUp);
                 c.standLift = F("cam.lift", "立起物体离地高度", c.standLift, -1f, 2f);
                 c.depthSort = Toggle("倾斜时按前后遮挡（画面靠下的挡住靠上的）", c.depthSort);
@@ -521,7 +537,7 @@ namespace Turn.View
                 t.showHurtMarker = Toggle("玩家脚下受击圈（大小 = 受击半径，见「主角」分组）", t.showHurtMarker);
                 t.laserTelegraph = Toggle("狙击械蓄力时画出激光判定带", t.laserTelegraph);
                 t.chargeTelegraph = Toggle("疾冲兽蓄力时画出冲锋路径", t.chargeTelegraph);
-                t.poolOutline = Toggle("毒潭外圈（伤害中实线，展开 / 消退中虚线）", t.poolOutline);
+                GUILayout.Label("毒潭按素材轮廓判定，不显示圆圈。", _hint);
                 t.hitBurst = Toggle("敌弹命中 / 回到常态清弹的反馈特效", t.hitBurst);
             }
             if (Section("playerArt", "主角外观（手绘帧，只影响画面；面板打开时实时预览）"))
@@ -598,6 +614,57 @@ namespace Turn.View
                 layout.StandingMaxWidth = F("map.standMax", "立体碰撞装饰最大宽", layout.StandingMaxWidth, 0.2f, 12f);
                 layout.DetailMinWidth = F("map.detailMin", "附带细节最小宽", layout.DetailMinWidth, 0.1f, 5f);
                 layout.DetailMaxWidth = F("map.detailMax", "附带细节最大宽", layout.DetailMaxWidth, 0.1f, 5f);
+            }
+            if (Section("mapBorder", "地图边缘 · 原图拼接（保存并重开生效）"))
+            {
+                if (d.mapLayout == null) d.mapLayout = new MapLayoutConfig();
+                if (d.mapLayout.Border == null || d.mapLayout.Border.Version < 3) d.mapLayout.Border = MapBorderConfig.Snapshot(d.mapLayout.Border);
+                MapBorderConfig b = d.mapLayout.Border;
+                b.Enabled = Toggle("启用世界1蘑菇 / 世界2树干边缘（关闭恢复黑边）", b.Enabled);
+                GUILayout.Label("装饰带宽度沿用相机分组；只改变画面，不改变碰撞、边界或刷怪。", _hint);
+                b.UseStripArt = Toggle("使用横边 / 竖边 / 转角原图拼接（关=旧三层立牌）", b.UseStripArt);
+                if (b.UseStripArt)
+                {
+                    b.StripDepth = F("border.stripDepth", "边缘最小厚度（自动放大覆盖镜头）", b.StripDepth, .2f, 16f);
+                    b.BoundaryGap = F("border.gap", "与活动边界的外侧间距", b.BoundaryGap, 0f, 2f);
+                    GUILayout.Label("原图等比放大覆盖镜头；用同世界地面贴图补缝，不改变碰撞或活动范围。", _hint);
+                }
+                else
+                {
+                    b.HeightScale = F("border.height", "整体高度倍率", b.HeightScale, .1f, 4f);
+                    b.Overlap = F("border.overlap", "相邻素材最小重叠比例", b.Overlap, .05f, .85f);
+                    b.SizeVariation = F("border.variation", "尺寸随机幅度", b.SizeVariation, 0f, .4f);
+                    b.DepthVariation = F("border.depthVariation", "远中层脚底错位（世界单位）", b.DepthVariation, 0f, 2f);
+                    b.NearDepthVariation = F("border.nearDepthVariation", "近层脚底错位（世界单位）", b.NearDepthVariation, 0f, .5f);
+                    b.BottomHeightScale = F("border.bottom", "下边高度倍率（减少前景遮挡）", b.BottomHeightScale, .1f, 1f);
+                    b.BoundaryGap = F("border.gap", "脚底与真实边界的最小外侧间距", b.BoundaryGap, 0f, 2f);
+                    b.MaximumPieceWidth = F("border.maxPieceWidth", "单片最大宽度（不再自动放大补缝）", b.MaximumPieceWidth, 1f, 20f);
+                    GUILayout.Label("边缘不随玩家碰撞或遮挡变透明。", _hint);
+                    b.SideHeightScale = F("border.sideHeight", "侧边高度倍率", b.SideHeightScale, .3f, 1f);
+                    b.CornerReserve = F("border.cornerReserve", "四角独立簇预留长度", b.CornerReserve, .5f, 5f);
+                    b.ShadowOpacity = F("border.shadowAlpha", "根部接触阴影不透明度", b.ShadowOpacity, 0f, 1f);
+                    b.ShadowDepth = F("border.shadowDepth", "根部阴影深度", b.ShadowDepth, .01f, 2f);
+                    b.MaxPiecesPerSide = I("border.cap", "每层每边最大素材数", b.MaxPiecesPerSide, 4, 512);
+                    b.Seed = I("border.seed", "装饰布局种子（独立于战斗）", b.Seed, 0, int.MaxValue);
+                    b.Normalize();
+                    string[] names = { "远层", "中层", "近层" };
+                    for (int i = 0; i < 3; i++)
+                    {
+                        MapBorderLayerConfig layer = b.Layer(i);
+                        GUILayout.Label(names[i], _label);
+                        layer.Height = F("border.layer" + i + ".height", "单片高度（世界单位）", layer.Height, .2f, 20f);
+                        layer.Distance = F("border.layer" + i + ".distance", "脚底外移（世界单位）", layer.Distance, 0f, 16f);
+                        layer.Brightness = F("border.layer" + i + ".brightness", "原图明度倍率", layer.Brightness, 0f, 1f);
+                    }
+                }
+                b.Normalize();
+                GUILayout.Label("空隙衬底颜色（RGB 0～1）", _label);
+                b.World1Red = F("border.w1r", "世界1 红", b.World1Red, 0f, 1f);
+                b.World1Green = F("border.w1g", "世界1 绿", b.World1Green, 0f, 1f);
+                b.World1Blue = F("border.w1b", "世界1 蓝", b.World1Blue, 0f, 1f);
+                b.World2Red = F("border.w2r", "世界2 红", b.World2Red, 0f, 1f);
+                b.World2Green = F("border.w2g", "世界2 绿", b.World2Green, 0f, 1f);
+                b.World2Blue = F("border.w2b", "世界2 蓝", b.World2Blue, 0f, 1f);
             }
             if (Section("player", "主角"))
             {
@@ -734,6 +801,18 @@ namespace Turn.View
             }
         }
 
+        private void DrawShakeProfile(string key, string label, ScreenShakeProfile profile)
+        {
+            if (!Section(key, label)) return;
+            profile.Enabled = Toggle("启用这类反馈", profile.Enabled);
+            profile.StrengthPercent = F(key + ".strength", "屏幕短边位移（%）", profile.StrengthPercent, 0f, 2f);
+            profile.Duration = F(key + ".duration", "持续时间（现实秒）", profile.Duration, .01f, 1f);
+            profile.Frequency = F(key + ".frequency", "震动频率（次/秒）", profile.Frequency, 1f, 60f);
+            profile.Cooldown = F(key + ".cooldown", "同类反馈合并间隔（秒）", profile.Cooldown, 0f, 1f);
+            profile.Priority = I(key + ".priority", "优先级（越大越优先）", profile.Priority, 0, 100);
+            profile.Directional = Toggle("沿攻击/受击方向震动", profile.Directional);
+        }
+
         private void DrawCombat(TurnTuningData d)
         {
             if (d.arsenal == null) d.arsenal = new ArsenalConfig();
@@ -741,16 +820,47 @@ namespace Turn.View
             if (d.horde == null) d.horde = new HordeConfig();
             if (d.builds == null) d.builds = new BuildConfig();
             ArsenalConfig a = d.arsenal;
+            if (Section("screenShake", "画面震动（方案B）"))
+            {
+                ScreenShakeConfig shake = a.Effects.Shake;
+                shake.Enabled = Toggle("启用画面震动与浮游炮后坐", shake.Enabled);
+                shake.Intensity = F("shake.intensity", "总强度（0=关闭）", shake.Intensity, 0f, 2f);
+                shake.MaxStrengthPercent = F("shake.cap", "总位移上限（屏幕短边%）", shake.MaxStrengthPercent, 0f, 2f);
+                shake.DecayPower = F("shake.decay", "衰减速度", shake.DecayPower, .1f, 4f);
+                shake.DirectionalJitter = F("shake.jitter", "方向冲击的侧向抖动", shake.DirectionalJitter, 0f, 1f);
+                shake.SecondaryFrequencyRatio = F("shake.ratio", "次轴频率比", shake.SecondaryFrequencyRatio, .1f, 2f);
+                shake.MaxQueued = I("shake.queue", "延迟影刺反馈队列上限", shake.MaxQueued, 1, 128);
+                shake.DroneRecoilEnabled = Toggle("浮游炮射击自身小幅后坐", shake.DroneRecoilEnabled);
+                shake.DroneRecoilDistance = F("shake.droneDistance", "浮游炮后坐距离", shake.DroneRecoilDistance, 0f, .2f);
+                shake.DroneRecoilSeconds = F("shake.droneTime", "浮游炮后坐时间（现实秒）", shake.DroneRecoilSeconds, .01f, .2f);
+                GUILayout.Label("保存并重开后生效。下面两个按钮可直接预览当前面板数值，游戏仍保持暂停。");
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("预览受击震动") && !CameraShakeView.Preview(shake, ScreenShakeKind.PlayerHit)) SetStatus("进入游戏后可预览震动；请确认总开关和强度已开启");
+                if (GUILayout.Button("预览陌刀爆发") && !CameraShakeView.Preview(shake, ScreenShakeKind.BladeBurst)) SetStatus("进入游戏后可预览震动；请确认总开关和强度已开启");
+                GUILayout.EndHorizontal();
+                DrawShakeProfile("shake.hit", "玩家受击", shake.PlayerHit);
+                DrawShakeProfile("shake.water", "水枪爆发", shake.WaterBurst);
+                DrawShakeProfile("shake.blade", "陌刀爆发", shake.BladeBurst);
+                DrawShakeProfile("shake.crossbow", "弩爆发", shake.CrossbowBurst);
+                DrawShakeProfile("shake.sharkDash", "鲨臂突进", shake.SharkDash);
+                DrawShakeProfile("shake.sharkShadow", "鲨臂影刺", shake.SharkShadow);
+                DrawShakeProfile("shake.drone", "浮游炮分裂", shake.DroneSplit);
+                DrawShakeProfile("shake.boss", "Boss死亡", shake.BossDeath);
+            }
             if (Section("preparedEffects", "序列帧特效（仅表现）"))
             {
                 CombatEffectsConfig effects = a.Effects;
                 GUILayout.Label("保存并重开后生效；不改变命中范围、伤害和翻滚时序。弩参数仍在“弩”分组。");
                 DrawEffectPlayback("fx.water", "水枪爆发水环", effects.WaterBurst, true);
+                DrawEffectPlayback("fx.poisonPool", "毒潭存续循环", effects.PoisonPool, false);
+                GUILayout.Label("毒潭缩放、播放帧率会同步影响素材与伤害轮廓。", _hint);
+                effects.WaterPuddleOpacity = F("fx.waterMarkOpacity", "水渍第一帧不透明度", effects.WaterPuddleOpacity, 0f, 1f);
                 DrawEffectPlayback("fx.blade", "陌刀飞行月牙", effects.BladeWave, false);
                 GUILayout.Label("月牙随弹体消失；鲨臂常态随实际突进结束，不额外延长攻击。");
                 DrawEffectPlayback("fx.sharkDash", "鲨臂常态突进", effects.SharkDash, false);
                 DrawEffectPlayback("fx.sharkShadow", "鲨臂爆发影刺", effects.SharkShadow, true);
                 effects.SharkLength = F("fx.sharkLength", "鲨形气流基础长度", effects.SharkLength, .1f, 10f);
+                effects.SharkTrailOpacity = F("fx.sharkMarkOpacity", "鲨臂痕迹第一帧不透明度", effects.SharkTrailOpacity, 0f, 1f);
                 DrawEffectPlayback("fx.fullscreen", "陌刀爆发全屏演出", effects.BladeFullscreen, true, false);
                 effects.FullscreenUseFlash = Toggle("全屏使用闪白版（关闭＝透明斩线）", effects.FullscreenUseFlash);
                 effects.FullscreenFlashOpacity = F("fx.flashOpacity", "闪白版额外不透明度", effects.FullscreenFlashOpacity, 0f, 1f);
@@ -826,11 +936,11 @@ namespace Turn.View
                 c.PullRange = F("bw.pullRange", "翻滚拉扯范围（身后半径）", c.PullRange, 0f, 30f);
                 c.PullDistance = F("bw.pullDist", "每只怪横向最多拉动", c.PullDistance, 0f, 15f);
                 c.PreferAngle = F("bw.prefer", "引导索敌夹角（度）", c.PreferAngle, 1f, 89f);
-                GUILayout.Label("爆发金色箭流（仅表现）：长度跟随拉扯范围，8 帧播放一次，按现实时间播放");
-                c.BurstFramesPerSecond = F("bw.burstFps", "爆发动画帧率", c.BurstFramesPerSecond, 1f, 60f);
-                c.BurstVisualWidth = F("bw.burstWidth", "爆发箭流宽度", c.BurstVisualWidth, 0.05f, 5f);
-                c.BurstOpacity = F("bw.burstOpacity", "爆发箭流透明度", c.BurstOpacity, 0f, 1f);
-                c.BurstFadeOutSeconds = F("bw.burstFade", "爆发末尾淡出（现实秒）", c.BurstFadeOutSeconds, 0f, 1f);
+                GUILayout.Label("射击金色箭流：每枚弩箭播放一次，随弹体飞行，长宽同步弩箭成长；翻滚不播放");
+                c.BurstFramesPerSecond = F("bw.burstFps", "射击箭流帧率", c.BurstFramesPerSecond, 1f, 60f);
+                c.BurstVisualWidth = F("bw.burstWidth", "射击箭流基础宽度", c.BurstVisualWidth, 0.05f, 5f);
+                c.BurstOpacity = F("bw.burstOpacity", "射击箭流透明度", c.BurstOpacity, 0f, 1f);
+                c.BurstFadeOutSeconds = F("bw.burstFade", "射击箭流末尾淡出（游戏秒）", c.BurstFadeOutSeconds, 0f, 1f);
                 c.Knockback = F("bw.knock", "击退距离", c.Knockback, 0f, 15f);
                 c.Radius = F("bw.radius", "基础弩箭碰撞半径", c.Radius, .05f, 5f);
                 c.KillsPerSizeStep = I("bw.kills", "每次尺寸成长所需击杀", c.KillsPerSizeStep, 1, 100);
@@ -1063,7 +1173,7 @@ namespace Turn.View
                 h.SporeBulletSpeed = F("hd.sporeV", "弹幕孢：弹幕速度", h.SporeBulletSpeed, 0.1f, 20f);
                 h.ChargeSpeed = F("hd.chargeV", "疾冲兽：冲锋速度", h.ChargeSpeed, 0.5f, 30f);
                 h.ChargeMaxDistance = F("hd.chargeD", "疾冲兽：冲锋最远距离", h.ChargeMaxDistance, 0.5f, 40f);
-                h.PoolRadius = F("hd.poolR", "毒腐体：毒潭半径", h.PoolRadius, 0.1f, 10f);
+                h.PoolRadius = F("hd.poolR", "毒腐体：毒潭尺寸基准（素材宽度的一半）", h.PoolRadius, 0.1f, 10f);
                 h.PoolDuration = F("hd.poolT", "毒腐体：毒潭持续（秒）", h.PoolDuration, 0.1f, 30f);
                 h.PoolDamage = F("hd.poolDmg", "毒腐体：毒潭伤害 / 次", h.PoolDamage, 0f, 50f);
                 h.PoolInterval = F("hd.poolI", "毒腐体：毒潭结算间隔", h.PoolInterval, 0.05f, 5f);
@@ -1073,7 +1183,7 @@ namespace Turn.View
                 h.EnemyBulletArmTime = F("hd.armT", "敌弹出生保护（秒，放大出现、不伤害）", h.EnemyBulletArmTime, 0f, 1f);
                 h.ExitClearRadius = F("hd.exitClear", "回到常态时清掉玩家身边多远的敌弹（0 = 不清）", h.ExitClearRadius, 0f, 6f);
                 h.PoolArmTime = F("hd.poolArm", "毒腐体：毒潭展开多久后才伤害（秒）", h.PoolArmTime, 0f, 3f);
-                h.PoolFadeTime = F("hd.poolFade", "毒腐体：毒潭最后多久不再伤害（秒，外圈变虚线）", h.PoolFadeTime, 0f, 3f);
+                h.PoolFadeTime = F("hd.poolFade", "毒腐体：毒潭最后多久不再伤害（秒）", h.PoolFadeTime, 0f, 3f);
             }
             if (h.Kinds != null)
             {

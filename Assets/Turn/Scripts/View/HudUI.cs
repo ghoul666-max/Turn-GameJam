@@ -220,7 +220,9 @@ namespace Turn.View
             defeatPanel.SetActive(UseBuiltInPanels && (evt.Phase == RunPhase.Defeat || evt.Phase == RunPhase.Victory));
             if (evt.Phase == RunPhase.Victory && defeatText != null)
             {
-                defeatText.text = "胜利！三组位面全部通过\n\n按 R / Enter 从第一关重新开始";
+                defeatText.text = _ctx.Session.CanContinueEndless
+                    ? "恭喜通关！三号 Boss 已击败\n\n按 R / Enter 保留进度继续无尽，T 回到标题"
+                    : "胜利！三组位面全部通过\n\n按 R / Enter 从第一关重新开始";
             }
             if (evt.Phase == RunPhase.Defeat && defeatText != null)
             {
@@ -305,7 +307,7 @@ namespace Turn.View
                 else if (sub.Kind == SubWeaponKind.Hourglass) sb.Append("   敌人移速 ").Append(Mathf.RoundToInt(sub.MonsterSpeedMultiplier * 100f)).Append('%');
                 else if (sub.Kind == SubWeaponKind.Magnet || sub.Kind == SubWeaponKind.GravityWell)
                     sb.Append("   黑洞 ").Append(sub.Anchors.Count).Append(sub.Anchors.Count == 2 ? "（合并中）" : "");
-                else if (sub.Kind == SubWeaponKind.Cursor) sb.Append(sub.Trail.Count > 0 ? "   光标绘制中（下次翻滚打击）" : "   光标：下次翻滚开始绘制");
+                else if (sub.Kind == SubWeaponKind.Cursor) sb.Append(sub.Trail.Count > 0 ? "   光标绘制中（下次翻滚打击）" : "   光标：开局即开始绘制");
                 ammoText.text = MobilePlatform.IsTouchUI ? WeaponKinds.DisplayName(w.Current) + "  " + w.Ammo + "/" + w.Capacity : sb.ToString();
                 ammoText.color = ViewMath.WeaponColor(w.Current);
             }
@@ -367,7 +369,7 @@ namespace Turn.View
             if (statsText != null)
             {
                 float left = _ctx.Session.LevelTimeLeft;
-                string level = _ctx.Config.Level.Endless
+                string level = _ctx.Session.IsEndless
                     ? "无尽"
                     : "第 " + ((int)_ctx.Plane.ActivePair + 1) + " 关" + (left > 0f ? "  过关还剩 " + FormatTime(left) : "");
                 statsText.text = level + "   " + FormatTime(_ctx.Session.Time) + "   击杀 " + prog.Kills + "   怪物 " + _ctx.Monsters.AliveCount +

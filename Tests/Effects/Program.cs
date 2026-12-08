@@ -16,6 +16,13 @@ internal static class Program
         arsenal.Effects.WaterBurst.Opacity = 0;
         arsenal.Normalize();
         Check(arsenal.Effects.WaterBurst.Opacity == 0, "intentional zero opacity preserved");
+        arsenal.Effects.GroundMarksVersion = 0;
+        arsenal.Effects.WaterPuddleOpacity = 0; arsenal.Effects.SharkTrailOpacity = 0;
+        arsenal.Normalize();
+        Check(arsenal.Effects.WaterPuddleOpacity == .5f && arsenal.Effects.SharkTrailOpacity == .5f, "old serialized effects get visible half-opacity marks");
+        arsenal.Effects.WaterPuddleOpacity = 0;
+        arsenal.Normalize();
+        Check(arsenal.Effects.WaterPuddleOpacity == 0, "explicitly hidden mark preserved after migration");
 
         var baseline = World(false);
         var changedVisuals = World(true);

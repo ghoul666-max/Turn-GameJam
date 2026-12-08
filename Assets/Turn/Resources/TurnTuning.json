@@ -1,7 +1,7 @@
 {
     "version": 1,
-    "revision": 639319942311811190,
-    "baseRevision": 639319942311811190,
+    "revision": 639321403964454160,
+    "baseRevision": 639321403964454160,
     "useTuning": true,
     "values": {
         "player": {
@@ -62,7 +62,11 @@
             "StandingMinWidth": 2.0,
             "StandingMaxWidth": 4.0,
             "DetailMinWidth": 0.4000000059604645,
-            "DetailMaxWidth": 1.2000000476837158
+            "DetailMaxWidth": 1.2000000476837158,
+            "Border": {
+                "Version": 3,
+                "Enabled": false
+            }
         },
         "roll": {
             "version": 4,
@@ -601,6 +605,11 @@
                 "PullRange": 10.0,
                 "PullDistance": 4.0,
                 "PreferAngle": 35.0,
+                "BurstVisualVersion": 1,
+                "BurstFramesPerSecond": 20.0,
+                "BurstVisualWidth": 1.0499999523162842,
+                "BurstOpacity": 0.800000011920929,
+                "BurstFadeOutSeconds": 0.10000000149011612,
                 "Knockback": 2.5,
                 "WallStun": 1.0,
                 "IntentBonus": 0.05000000074505806,
@@ -641,7 +650,7 @@
             "Poker": {
                 "HandSize": 1,
                 "DrawInterval": 1.2000000476837158,
-                "HandLift": 1.8,
+                "HandLift": 1.7999999523162842,
                 "JokerChanceMultiplier": 0.5,
                 "ShieldMultiplier": 0.5,
                 "SpadeChildCount": 4,
@@ -774,6 +783,147 @@
                 "MaxDetonations": 400,
                 "MaxInfections": 150
             },
+            "Effects": {
+                "Version": 1,
+                "GroundMarksVersion": 1,
+                "Shake": {
+                    "Version": 1,
+                    "Enabled": true,
+                    "Intensity": 1.0,
+                    "MaxStrengthPercent": 0.800000011920929,
+                    "DecayPower": 2.0,
+                    "DirectionalJitter": 0.20000000298023224,
+                    "SecondaryFrequencyRatio": 0.7300000190734863,
+                    "MaxQueued": 64,
+                    "DroneRecoilEnabled": true,
+                    "DroneRecoilDistance": 0.03999999910593033,
+                    "DroneRecoilSeconds": 0.03999999910593033,
+                    "PlayerHit": {
+                        "Enabled": true,
+                        "StrengthPercent": 0.4000000059604645,
+                        "Duration": 0.14000000059604645,
+                        "Frequency": 24.0,
+                        "Priority": 100,
+                        "Cooldown": 0.07999999821186066,
+                        "Directional": true
+                    },
+                    "WaterBurst": {
+                        "Enabled": true,
+                        "StrengthPercent": 0.25,
+                        "Duration": 0.11999999731779099,
+                        "Frequency": 24.0,
+                        "Priority": 55,
+                        "Cooldown": 0.07999999821186066,
+                        "Directional": false
+                    },
+                    "BladeBurst": {
+                        "Enabled": true,
+                        "StrengthPercent": 0.6000000238418579,
+                        "Duration": 0.18000000715255737,
+                        "Frequency": 24.0,
+                        "Priority": 75,
+                        "Cooldown": 0.07999999821186066,
+                        "Directional": true
+                    },
+                    "CrossbowBurst": {
+                        "Enabled": true,
+                        "StrengthPercent": 0.4000000059604645,
+                        "Duration": 0.10000000149011612,
+                        "Frequency": 30.0,
+                        "Priority": 70,
+                        "Cooldown": 0.07999999821186066,
+                        "Directional": true
+                    },
+                    "SharkDash": {
+                        "Enabled": true,
+                        "StrengthPercent": 0.15000000596046448,
+                        "Duration": 0.05999999865889549,
+                        "Frequency": 28.0,
+                        "Priority": 25,
+                        "Cooldown": 0.07999999821186066,
+                        "Directional": true
+                    },
+                    "SharkShadow": {
+                        "Enabled": true,
+                        "StrengthPercent": 0.20000000298023224,
+                        "Duration": 0.07999999821186066,
+                        "Frequency": 30.0,
+                        "Priority": 35,
+                        "Cooldown": 0.07999999821186066,
+                        "Directional": true
+                    },
+                    "DroneSplit": {
+                        "Enabled": true,
+                        "StrengthPercent": 0.11999999731779099,
+                        "Duration": 0.07999999821186066,
+                        "Frequency": 30.0,
+                        "Priority": 15,
+                        "Cooldown": 0.10000000149011612,
+                        "Directional": false
+                    },
+                    "BossDeath": {
+                        "Enabled": true,
+                        "StrengthPercent": 0.699999988079071,
+                        "Duration": 0.25,
+                        "Frequency": 18.0,
+                        "Priority": 90,
+                        "Cooldown": 0.11999999731779099,
+                        "Directional": false
+                    }
+                },
+                "WaterBurst": {
+                    "Enabled": true,
+                    "FramesPerSecond": 12.0,
+                    "Duration": 0.550000011920929,
+                    "Opacity": 0.800000011920929,
+                    "SizeMultiplier": 1.0,
+                    "FadeOutSeconds": 0.15000000596046448,
+                    "MaxInstances": 48
+                },
+                "BladeWave": {
+                    "Enabled": true,
+                    "FramesPerSecond": 20.0,
+                    "Duration": 0.0,
+                    "Opacity": 1.0,
+                    "SizeMultiplier": 1.0,
+                    "FadeOutSeconds": 0.0,
+                    "MaxInstances": 40
+                },
+                "SharkDash": {
+                    "Enabled": true,
+                    "FramesPerSecond": 40.0,
+                    "Duration": 0.0,
+                    "Opacity": 0.8999999761581421,
+                    "SizeMultiplier": 1.0,
+                    "FadeOutSeconds": 0.0,
+                    "MaxInstances": 40
+                },
+                "SharkShadow": {
+                    "Enabled": true,
+                    "FramesPerSecond": 24.0,
+                    "Duration": 0.2800000011920929,
+                    "Opacity": 0.800000011920929,
+                    "SizeMultiplier": 1.0,
+                    "FadeOutSeconds": 0.07999999821186066,
+                    "MaxInstances": 48
+                },
+                "BladeFullscreen": {
+                    "Enabled": true,
+                    "FramesPerSecond": 20.0,
+                    "Duration": 0.3199999928474426,
+                    "Opacity": 0.8500000238418579,
+                    "SizeMultiplier": 1.0,
+                    "FadeOutSeconds": 0.11999999731779099,
+                    "MaxInstances": 1
+                },
+                "SharkLength": 2.4000000953674316,
+                "WaterPuddleOpacity": 0.5,
+                "SharkTrailOpacity": 0.5,
+                "FullscreenUseFlash": false,
+                "FullscreenFlashOpacity": 0.11999999731779099,
+                "BladeSlashWorldOpacity": 0.18000000715255737,
+                "FullscreenSortOrder": 5
+            },
             "CritMultiplier": 2.0,
             "BurstRingRadius": 3.0,
             "HurtMarkRange": 8.0
@@ -889,10 +1039,7 @@
             "BossHpMultiplier": 2.0,
             "NormalChaseSpeedMultiplier": 1.399999976158142,
             "BossXp": 20,
-            "EnemyBulletArmTime": 0.11999999731779099,
-            "ExitClearRadius": 1.5,
-            "PoolArmTime": 0.30000001192092896,
-            "PoolFadeTime": 0.5,
+            "EnemySetupVersion": 1,
             "EnemyDeathSeconds": 1.0,
             "BossDeathSeconds": 3.0,
             "EliteVisualScales": [
@@ -906,8 +1053,8 @@
             "EliteSporeBulletCount": 3,
             "EliteSporeSpreadAngle": 15.0,
             "EliteLaserRed": 1.0,
-            "EliteLaserGreen": 0.85,
-            "EliteLaserBlue": 0.1,
+            "EliteLaserGreen": 0.8500000238418579,
+            "EliteLaserBlue": 0.10000000149011612,
             "BossSpawnSeconds": [
                 180.0,
                 300.0,
@@ -915,12 +1062,15 @@
             ],
             "BossBulletCount": 6,
             "BossBulletInterval": 3.0,
-            "RageSpeedMultiplier": 1.4,
-            "RageTintStrength": 0.3,
+            "RageSpeedMultiplier": 1.399999976158142,
+            "RageTintStrength": 0.30000001192092896,
             "RageTintRed": 1.0,
-            "RageTintGreen": 0.08,
-            "RageTintBlue": 0.08,
-            "EnemySetupVersion": 1
+            "RageTintGreen": 0.07999999821186066,
+            "RageTintBlue": 0.07999999821186066,
+            "EnemyBulletArmTime": 0.11999999731779099,
+            "ExitClearRadius": 1.5,
+            "PoolArmTime": 0.30000001192092896,
+            "PoolFadeTime": 0.5
         },
         "builds": {
             "OptionCount": 3,
@@ -2030,7 +2180,7 @@
             "fieldOfView": 42.0,
             "distance": 16.0,
             "lookAhead": 0.0,
-            "edgePadding": 6.0,
+            "edgePadding": 8.0,
             "standUp": true,
             "standLift": 0.0,
             "depthSort": true,
@@ -2682,6 +2832,11 @@
                 "PullRange": 10.0,
                 "PullDistance": 4.0,
                 "PreferAngle": 35.0,
+                "BurstVisualVersion": 1,
+                "BurstFramesPerSecond": 20.0,
+                "BurstVisualWidth": 1.0499999523162842,
+                "BurstOpacity": 0.800000011920929,
+                "BurstFadeOutSeconds": 0.10000000149011612,
                 "Knockback": 2.5,
                 "WallStun": 1.0,
                 "IntentBonus": 0.05000000074505806,
@@ -2722,7 +2877,7 @@
             "Poker": {
                 "HandSize": 1,
                 "DrawInterval": 1.5,
-                "HandLift": 1.8,
+                "HandLift": 1.7999999523162842,
                 "JokerChanceMultiplier": 0.5,
                 "ShieldMultiplier": 0.5,
                 "SpadeChildCount": 4,
@@ -2855,6 +3010,147 @@
                 "MaxDetonations": 400,
                 "MaxInfections": 150
             },
+            "Effects": {
+                "Version": 1,
+                "GroundMarksVersion": 1,
+                "Shake": {
+                    "Version": 1,
+                    "Enabled": true,
+                    "Intensity": 1.0,
+                    "MaxStrengthPercent": 0.800000011920929,
+                    "DecayPower": 2.0,
+                    "DirectionalJitter": 0.20000000298023224,
+                    "SecondaryFrequencyRatio": 0.7300000190734863,
+                    "MaxQueued": 64,
+                    "DroneRecoilEnabled": true,
+                    "DroneRecoilDistance": 0.03999999910593033,
+                    "DroneRecoilSeconds": 0.03999999910593033,
+                    "PlayerHit": {
+                        "Enabled": true,
+                        "StrengthPercent": 0.4000000059604645,
+                        "Duration": 0.14000000059604645,
+                        "Frequency": 24.0,
+                        "Priority": 100,
+                        "Cooldown": 0.07999999821186066,
+                        "Directional": true
+                    },
+                    "WaterBurst": {
+                        "Enabled": true,
+                        "StrengthPercent": 0.25,
+                        "Duration": 0.11999999731779099,
+                        "Frequency": 24.0,
+                        "Priority": 55,
+                        "Cooldown": 0.07999999821186066,
+                        "Directional": false
+                    },
+                    "BladeBurst": {
+                        "Enabled": true,
+                        "StrengthPercent": 0.6000000238418579,
+                        "Duration": 0.18000000715255737,
+                        "Frequency": 24.0,
+                        "Priority": 75,
+                        "Cooldown": 0.07999999821186066,
+                        "Directional": true
+                    },
+                    "CrossbowBurst": {
+                        "Enabled": true,
+                        "StrengthPercent": 0.4000000059604645,
+                        "Duration": 0.10000000149011612,
+                        "Frequency": 30.0,
+                        "Priority": 70,
+                        "Cooldown": 0.07999999821186066,
+                        "Directional": true
+                    },
+                    "SharkDash": {
+                        "Enabled": true,
+                        "StrengthPercent": 0.15000000596046448,
+                        "Duration": 0.05999999865889549,
+                        "Frequency": 28.0,
+                        "Priority": 25,
+                        "Cooldown": 0.07999999821186066,
+                        "Directional": true
+                    },
+                    "SharkShadow": {
+                        "Enabled": true,
+                        "StrengthPercent": 0.20000000298023224,
+                        "Duration": 0.07999999821186066,
+                        "Frequency": 30.0,
+                        "Priority": 35,
+                        "Cooldown": 0.07999999821186066,
+                        "Directional": true
+                    },
+                    "DroneSplit": {
+                        "Enabled": true,
+                        "StrengthPercent": 0.11999999731779099,
+                        "Duration": 0.07999999821186066,
+                        "Frequency": 30.0,
+                        "Priority": 15,
+                        "Cooldown": 0.10000000149011612,
+                        "Directional": false
+                    },
+                    "BossDeath": {
+                        "Enabled": true,
+                        "StrengthPercent": 0.699999988079071,
+                        "Duration": 0.25,
+                        "Frequency": 18.0,
+                        "Priority": 90,
+                        "Cooldown": 0.11999999731779099,
+                        "Directional": false
+                    }
+                },
+                "WaterBurst": {
+                    "Enabled": true,
+                    "FramesPerSecond": 12.0,
+                    "Duration": 0.550000011920929,
+                    "Opacity": 0.800000011920929,
+                    "SizeMultiplier": 1.0,
+                    "FadeOutSeconds": 0.15000000596046448,
+                    "MaxInstances": 48
+                },
+                "BladeWave": {
+                    "Enabled": true,
+                    "FramesPerSecond": 20.0,
+                    "Duration": 0.0,
+                    "Opacity": 1.0,
+                    "SizeMultiplier": 1.0,
+                    "FadeOutSeconds": 0.0,
+                    "MaxInstances": 40
+                },
+                "SharkDash": {
+                    "Enabled": true,
+                    "FramesPerSecond": 40.0,
+                    "Duration": 0.0,
+                    "Opacity": 0.8999999761581421,
+                    "SizeMultiplier": 1.0,
+                    "FadeOutSeconds": 0.0,
+                    "MaxInstances": 40
+                },
+                "SharkShadow": {
+                    "Enabled": true,
+                    "FramesPerSecond": 24.0,
+                    "Duration": 0.2800000011920929,
+                    "Opacity": 0.800000011920929,
+                    "SizeMultiplier": 1.0,
+                    "FadeOutSeconds": 0.07999999821186066,
+                    "MaxInstances": 48
+                },
+                "BladeFullscreen": {
+                    "Enabled": true,
+                    "FramesPerSecond": 20.0,
+                    "Duration": 0.3199999928474426,
+                    "Opacity": 0.8500000238418579,
+                    "SizeMultiplier": 1.0,
+                    "FadeOutSeconds": 0.11999999731779099,
+                    "MaxInstances": 1
+                },
+                "SharkLength": 2.4000000953674316,
+                "WaterPuddleOpacity": 0.5,
+                "SharkTrailOpacity": 0.5,
+                "FullscreenUseFlash": false,
+                "FullscreenFlashOpacity": 0.11999999731779099,
+                "BladeSlashWorldOpacity": 0.18000000715255737,
+                "FullscreenSortOrder": 5
+            },
             "CritMultiplier": 2.0,
             "BurstRingRadius": 3.0,
             "HurtMarkRange": 8.0
@@ -2970,10 +3266,7 @@
             "BossHpMultiplier": 2.0,
             "NormalChaseSpeedMultiplier": 0.8500000238418579,
             "BossXp": 20,
-            "EnemyBulletArmTime": 0.11999999731779099,
-            "ExitClearRadius": 1.5,
-            "PoolArmTime": 0.30000001192092896,
-            "PoolFadeTime": 0.5,
+            "EnemySetupVersion": 1,
             "EnemyDeathSeconds": 1.0,
             "BossDeathSeconds": 3.0,
             "EliteVisualScales": [
@@ -2987,8 +3280,8 @@
             "EliteSporeBulletCount": 3,
             "EliteSporeSpreadAngle": 15.0,
             "EliteLaserRed": 1.0,
-            "EliteLaserGreen": 0.85,
-            "EliteLaserBlue": 0.1,
+            "EliteLaserGreen": 0.8500000238418579,
+            "EliteLaserBlue": 0.10000000149011612,
             "BossSpawnSeconds": [
                 180.0,
                 300.0,
@@ -2996,12 +3289,15 @@
             ],
             "BossBulletCount": 6,
             "BossBulletInterval": 3.0,
-            "RageSpeedMultiplier": 1.4,
-            "RageTintStrength": 0.3,
+            "RageSpeedMultiplier": 1.399999976158142,
+            "RageTintStrength": 0.30000001192092896,
             "RageTintRed": 1.0,
-            "RageTintGreen": 0.08,
-            "RageTintBlue": 0.08,
-            "EnemySetupVersion": 1
+            "RageTintGreen": 0.07999999821186066,
+            "RageTintBlue": 0.07999999821186066,
+            "EnemyBulletArmTime": 0.11999999731779099,
+            "ExitClearRadius": 1.5,
+            "PoolArmTime": 0.30000001192092896,
+            "PoolFadeTime": 0.5
         },
         "builds": {
             "OptionCount": 3,

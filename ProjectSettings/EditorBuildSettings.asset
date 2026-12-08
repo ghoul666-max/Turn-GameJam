@@ -14,5 +14,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Turn/Scenes/TurnGame.unity
     guid: 811acddfe47fb1044b408c92def6c7cd
+  - enabled: 1
+    path: Assets/Turn/Scenes/TurnTuning.unity
+    guid: c953a8147ffed794c95326cdefea3f3e
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

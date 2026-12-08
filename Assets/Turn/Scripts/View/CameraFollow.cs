@@ -184,12 +184,35 @@ namespace Turn.View
         private Color _mapBackground;
         private CameraClearFlags _mapClearFlags;
         private bool _hasMapBackground;
+        private Color? _boundaryBackdrop;
 
         /// <summary>F1 面板打开时每帧写入当前编辑中的参数（实时预览）；关闭面板时置空。</summary>
         public static CameraRigSettings Preview { get; set; }
 
         /// <summary>Inspector 上这一份（F1 面板「从 Inspector 读取」用）。</summary>
         public CameraRigSettings Settings { get { return settings; } }
+        /// <summary>CameraShakeView写入的屏幕短边比例偏移；每帧在正常跟随定位后叠加，不写入焦点。</summary>
+        public Vector2 ScreenShakeOffset { get; set; }
+        /// <summary>当前镜头外沿（含 F1 预览）；边缘装饰读取，不改变 Clamp 或活动边界。</summary>
+        public float VisualEdgePadding { get { return Mathf.Max(0f, Current.edgePadding); } }
+
+        /// <summary>边缘美术覆盖的地面外沿；小地图、宽屏和透视远端也计算在内，不改变相机或玩法边界。</summary>
+        public float BoundaryArtPadding(Rect worldBounds)
+        {
+            Footprint(Current, out float halfW, out float below, out float above);
+            float extent = Mathf.Max(VisualEdgePadding, halfW - worldBounds.width * .5f,
+                (below + above - worldBounds.height) * .5f);
+            // 留出镜头抖动和双线性过滤的余量，避免刚好落在图片最外一排像素上。
+            float overscan = Mathf.Max(halfW, below, above) * .05f;
+            return extent + overscan;
+        }
+
+        public void SetBoundaryBackdrop(Color? color)
+        {
+            _boundaryBackdrop = color;
+            if (_camera == null) _camera = GetComponent<Camera>();
+            ApplyBackground(Current);
+        }
 
         private CameraRigSettings Current
         {
@@ -230,7 +253,7 @@ namespace Turn.View
             if (_camera == null) return;
             CaptureMapBackground();
             bool blackBorder = s.edgePadding > 0f;
-            _camera.backgroundColor = blackBorder ? Color.black : _mapBackground;
+            _camera.backgroundColor = blackBorder ? (_boundaryBackdrop ?? Color.black) : _mapBackground;
             _camera.clearFlags = blackBorder ? CameraClearFlags.SolidColor : _mapClearFlags;
         }
 
@@ -292,6 +315,13 @@ namespace Turn.View
             Quaternion rot = Quaternion.Euler(-Mathf.Clamp(s.pitch, 0f, 89f), 0f, 0f);
             transform.rotation = rot;
             transform.position = _focus - rot * Vector3.forward * Mathf.Max(1f, s.distance);
+            if (_camera != null && ScreenShakeOffset != Vector2.zero)
+            {
+                float height = _camera.orthographic ? _camera.orthographicSize * 2f
+                    : 2f * Mathf.Max(1f, s.distance) * Mathf.Tan(_camera.fieldOfView * .5f * Mathf.Deg2Rad);
+                float shortSide = height * Mathf.Min(1f, _camera.aspect);
+                transform.position += rot * new Vector3(ScreenShakeOffset.x * shortSide, ScreenShakeOffset.y * shortSide, 0f);
+            }
         }
 
         /// <summary>

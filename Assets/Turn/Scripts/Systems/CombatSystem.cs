@@ -128,7 +128,7 @@ namespace Turn.Systems
                 {
                     MonsterId = monster.Id, Weapon = weapon, Source = source, Position = monster.Position,
                 });
-            _ctx.Events.Publish(new MonsterDiedEvent { MonsterId = monster.Id, Position = monster.Position, Rank = monster.Rank });
+            _ctx.Events.Publish(new MonsterDiedEvent { MonsterId = monster.Id, Position = monster.Position, Rank = monster.Rank, BossId = monster.BossId });
         }
     }
 }

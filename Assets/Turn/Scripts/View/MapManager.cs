@@ -182,6 +182,9 @@ namespace Turn.View
         [Header("整图随机障碍 / 装饰（开局读取）")]
         [SerializeField] private MapLayoutConfig layoutSettings = new MapLayoutConfig();
         public MapLayoutConfig LayoutSettings { get { return layoutSettings; } }
+        private MapLayoutConfig _preparedLayout;
+        /// <summary>本局读取后的世界布局，仅供表现层读取；不在局内修改。</summary>
+        public MapLayoutConfig ActiveLayout { get { return _preparedLayout ?? layoutSettings; } }
 
         [Header("运行时只读")]
         [SerializeField] private PlaneId activeMap;
@@ -319,6 +322,7 @@ namespace Turn.View
         public void PrepareLayout(MapLayoutConfig settings, int seed)
         {
             settings = settings ?? layoutSettings;
+            _preparedLayout = settings;
             int actualSeed = settings.Seed != 0 ? settings.Seed : seed;
             if (ThemedWorldArt.HasThemeAssets())
                 ThemedWorldArt.PrepareLayout(this, settings, actualSeed);

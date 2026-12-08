@@ -1,0 +1,42 @@
+[
+  {
+    "source": "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\地图边缘\\图层 557.png",
+    "asset": "Assets\\Turn\\Art\\Resources\\MapBorders\\Precomposed\\World1\\Horizontal.png",
+    "sha256": "70412eb61daf9a73144b6f91be44ae57e607e8de0b77e7939eab6ffe6738627e"
+  },
+  {
+    "source": "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\地图边缘\\竖.png",
+    "asset": "Assets\\Turn\\Art\\Resources\\MapBorders\\Precomposed\\World1\\Vertical.png",
+    "sha256": "516cd49cceab57a011d2ef26b11a54f7e9b27342ac6950c6b6f20c31ef3ad060"
+  },
+  {
+    "source": "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\地图边缘\\图层 546.png",
+    "asset": "Assets\\Turn\\Art\\Resources\\MapBorders\\Precomposed\\World1\\Corner.png",
+    "sha256": "31790b313ec9aebfe113b12522f37617de33affcb9ad03650694080e5185bc3e"
+  },
+  {
+    "source": "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\地图边缘\\横1。2.png",
+    "asset": "Assets\\Turn\\Art\\Resources\\MapBorders\\Precomposed\\World2\\Horizontal.png",
+    "sha256": "5f5ef7864ba2f9b40d5ba6ea7f1281121a603e96c742c2187ea999ceeb01a4cf"
+  },
+  {
+    "source": "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\地图边缘\\横2.2.png",
+    "asset": "Assets\\Turn\\Art\\Resources\\MapBorders\\Precomposed\\World2\\HorizontalB.png",
+    "sha256": "b257566eb5f16b18c0965f7b1498b545974779e6c4cf4a63a23596be5c505fdf"
+  },
+  {
+    "source": "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\地图边缘\\图层 536.png",
+    "asset": "Assets\\Turn\\Art\\Resources\\MapBorders\\Precomposed\\World2\\Vertical.png",
+    "sha256": "bcdacde41ba17575c166ad5b3b4f807564c12b1639da5dd57b41c7d943892b9b"
+  },
+  {
+    "source": "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\地图边缘\\图层 537.png",
+    "asset": "Assets\\Turn\\Art\\Resources\\MapBorders\\Precomposed\\World2\\Corner.png",
+    "sha256": "e012a63554dc9d5c73f2f7d882be39251e1680bad39d33d8c94a03bc8a71f89a"
+  },
+  {
+    "source": "D:\\using\\Tencen\\xwechat_files\\wxid_5gl2glermb7s22_ef32\\msg\\file\\2026-12\\地图边缘\\经验.png",
+    "asset": "Assets\\Turn\\Art\\Resources\\MapBorders\\Precomposed\\Extras\\Experience.png",
+    "sha256": "bebf80003ff18f258ac7279487c1fe27e5b6fadb414128490d20b17d2135304c"
+  }
+]

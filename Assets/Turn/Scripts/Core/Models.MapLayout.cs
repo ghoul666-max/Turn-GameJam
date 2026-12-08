@@ -6,6 +6,8 @@ namespace Turn.Core
     [Serializable]
     public sealed class MapLayoutConfig
     {
+        /// <summary>MapManager 开局读取，MapBorderView 生成地图外三层装饰；模拟系统不读取、不写入。</summary>
+        public MapBorderConfig Border = new MapBorderConfig();
         public bool Randomize = true;
         public int BoulderCount = 36;
         public int BoneCount = 54;

@@ -11,6 +11,9 @@ namespace Turn.Core
 
     public struct ShotFiredEvent { public WeaponKind Weapon; public Vec2 Origin; public Vec2 Direction; public int AmmoLeft; }
 
+    /// <summary>副武器已发射；浮游炮Index对应本次真实开火的环绕炮，表现层只读。</summary>
+    public struct SubWeaponShotFiredEvent { public SubWeaponKind Weapon; public int Index; public Vec2 Direction; }
+
     /// <summary>弹匣打空。只有翻滚能重新装填。</summary>
     public struct AmmoEmptiedEvent { public WeaponKind Weapon; }
 
@@ -63,7 +66,8 @@ namespace Turn.Core
 
     public struct MonsterDamagedEvent { public int MonsterId; public Vec2 Position; public float Amount; public DamageSource Source; public bool Critical; }
 
-    public struct MonsterDiedEvent { public int MonsterId; public Vec2 Position; public int Rank; }
+    /// <summary>真实击杀已结算（掉落与击杀数已更新）；BossId 为编号，普通怪物为 0。</summary>
+    public struct MonsterDiedEvent { public int MonsterId; public Vec2 Position; public int Rank; public int BossId; }
 
     /// <summary>武器（常态攻击或爆发）击杀已确认。</summary>
     public struct WeaponKillConfirmedEvent { public int MonsterId; public WeaponKind Weapon; public DamageSource Source; public Vec2 Position; }

@@ -153,13 +153,13 @@ namespace Turn.Core
         public float PreferAngle = 35f;
         /// <summary>配置迁移写，表现层只读：旧存档缺少爆发表现参数时补齐默认值。</summary>
         public int BurstVisualVersion = 1;
-        /// <summary>开局配置读取 / 数值面板写，CombatFxView 只读：爆发序列帧帧率（现实秒），不影响模拟时序。</summary>
+        /// <summary>开局配置读取 / 数值面板写，EntityViewSync 只读：射击箭流帧率（游戏秒）；保留旧字段名兼容存档。</summary>
         public float BurstFramesPerSecond = 20f;
-        /// <summary>开局配置读取 / 数值面板写，CombatFxView 只读：金色箭流宽度（世界单位），长度取本次拉扯范围。</summary>
+        /// <summary>开局配置读取 / 数值面板写，EntityViewSync 只读：射击箭流基础宽度，长宽同步弩箭成长。</summary>
         public float BurstVisualWidth = 1.05f;
-        /// <summary>开局配置读取 / 数值面板写，CombatFxView 只读：爆发素材整体透明度。</summary>
+        /// <summary>开局配置读取 / 数值面板写，EntityViewSync 只读：射击箭流整体透明度。</summary>
         public float BurstOpacity = 0.8f;
-        /// <summary>开局配置读取 / 数值面板写，CombatFxView 只读：序列末尾淡出时长（现实秒），计入动画总时长。</summary>
+        /// <summary>开局配置读取 / 数值面板写，EntityViewSync 只读：射击序列播放后的淡出时长（游戏秒）。</summary>
         public float BurstFadeOutSeconds = 0.1f;
         /// <summary>击退距离（单位）。</summary>
         public float Knockback = 2.5f;
@@ -402,8 +402,8 @@ namespace Turn.Core
     }
 
     /// <summary>
-    /// 副武器 · 光标（11/25 第三批）：翻滚 = 按下 / 松开。第一次翻滚开始绘制（身后拖出选区边界），
-    /// 之后每次翻滚：选区（轨迹围成的多边形 + 边界厚度）内敌人受到降维打击并定身，然后以当前站位重新开始绘制。数值暂定。
+    /// 副武器 · 光标：开局以出生站位为锚点开始矩形框选。
+    /// 每次翻滚：矩形内部及边界厚度内的敌人受到降维打击并定身，再以翻滚前站位开始下一轮绘制。数值暂定。
     /// </summary>
     [Serializable]
     public sealed class CursorConfig
@@ -702,7 +702,7 @@ namespace Turn.Core
         public float ExitClearRadius = 1.5f;
         /// <summary>毒潭生成后这么久才开始伤害（展开过程）。</summary>
         public float PoolArmTime = 0.3f;
-        /// <summary>毒潭最后这么久不再伤害（消退过程，外圈变虚线）。</summary>
+        /// <summary>毒潭最后这么久不再伤害（消退过程）。</summary>
         public float PoolFadeTime = 0.5f;
 
         /// <summary>激光判定半宽（精英 / Boss 按体型放大）。模拟层判定和表现层预警带共用，保证「预警 = 判定」。</summary>
@@ -711,7 +711,7 @@ namespace Turn.Core
             return Math.Max(0f, LaserWidth) * Math.Max(1f, monsterRadius / Math.Max(0.1f, Radius));
         }
 
-        /// <summary>毒潭是否在伤害阶段（展开 PoolArmTime 之后、最后 PoolFadeTime 之前）。表现层按它画实线 / 虚线外圈。</summary>
+        /// <summary>毒潭是否在伤害阶段（展开 PoolArmTime 之后、最后 PoolFadeTime 之前）。</summary>
         public bool PoolArmed(PoisonPool pool)
         {
             if (pool == null) return false;
@@ -985,6 +985,8 @@ namespace Turn.Core
     /// <summary>一局的全部配置（战斗部分）。世界部分在 Models.World.cs 的同名 partial 里。</summary>
     public sealed partial class TurnConfig
     {
+        /// <summary>TurnConfigReader 开局写入的素材轮廓；模拟与表现只读。不序列化到数值配置。</summary>
+        [NonSerialized] public PoisonPoolFootprint[] PoisonPoolFootprints;
         public WeaponConfig Weapon = new WeaponConfig();
         /// <summary>按 (int)PlaneId 下标：每个位面绑定的武器形态（没有的为 null）。</summary>
         public readonly WeaponFormConfig[] Forms = new WeaponFormConfig[PlaneIds.Count];
@@ -1201,6 +1203,74 @@ namespace Turn.Core
     {
         public Vec2 Position;
         public float Radius;
+    }
+
+    /// <summary>素材的归一化轮廓，以贴图宽度为 1；仅 TurnConfigReader 构造，模拟与表现只读。</summary>
+    public sealed class PoisonPoolFootprint
+    {
+        /// <summary>TurnConfigReader 构造写入；相互分离的边界及孔洞路径。</summary>
+        public readonly Vec2[][] Paths;
+        /// <summary>构造函数根据路径计算，只读包围盒。</summary>
+        public readonly Vec2 Min, Max;
+        private readonly bool _valid;
+
+        public PoisonPoolFootprint(Vec2[][] paths)
+        {
+            Paths = paths ?? new Vec2[0][];
+            float minX = float.PositiveInfinity, minY = float.PositiveInfinity;
+            float maxX = float.NegativeInfinity, maxY = float.NegativeInfinity;
+            for (int p = 0; p < Paths.Length; p++)
+            {
+                Vec2[] path = Paths[p];
+                if (path == null || path.Length < 3) continue;
+                _valid = true;
+                for (int i = 0; i < path.Length; i++)
+                {
+                    minX = MathF.Min(minX, path[i].X); minY = MathF.Min(minY, path[i].Y);
+                    maxX = MathF.Max(maxX, path[i].X); maxY = MathF.Max(maxY, path[i].Y);
+                }
+            }
+            Min = _valid ? new Vec2(minX, minY) : Vec2.Zero;
+            Max = _valid ? new Vec2(maxX, maxY) : Vec2.Zero;
+        }
+
+        /// <summary>玩家受击圆与真实轮廓相交；奇偶规则保留凹角、孔洞和分离区域。</summary>
+        public bool OverlapsCircle(Vec2 point, float radius)
+        {
+            if (!_valid) return false;
+            radius = MathF.Max(0f, radius);
+            if (point.X < Min.X - radius || point.X > Max.X + radius || point.Y < Min.Y - radius || point.Y > Max.Y + radius) return false;
+            float radiusSq = radius * radius;
+            bool inside = false;
+            for (int p = 0; p < Paths.Length; p++)
+            {
+                Vec2[] path = Paths[p];
+                if (path == null || path.Length < 3) continue;
+                for (int i = 0, j = path.Length - 1; i < path.Length; j = i++)
+                {
+                    Vec2 a = path[j], b = path[i];
+                    Vec2 edge = b - a;
+                    float t = edge.SqrMagnitude > .0000001f
+                        ? MathF.Max(0f, MathF.Min(1f, ((point.X - a.X) * edge.X + (point.Y - a.Y) * edge.Y) / edge.SqrMagnitude)) : 0f;
+                    if (Vec2.SqrDistance(point, a + edge * t) <= radiusSq) return true;
+                    if ((a.Y > point.Y) != (b.Y > point.Y) && point.X < (b.X - a.X) * (point.Y - a.Y) / (b.Y - a.Y) + a.X)
+                        inside = !inside;
+                }
+            }
+            return inside;
+        }
+
+        public static int FrameIndex(PoisonPool pool, EffectPlaybackConfig playback, int count)
+        {
+            if (count <= 0) return -1;
+            float age = MathF.Max(0f, pool.Duration - pool.TimeLeft);
+            return (int)MathF.Floor(age * MathF.Max(1f, MathF.Min(60f, playback.FramesPerSecond))) % count;
+        }
+
+        public static float WorldWidth(PoisonPool pool, EffectPlaybackConfig playback)
+        {
+            return MathF.Max(.0001f, pool.Radius * 2f * MathF.Max(.05f, playback.SizeMultiplier));
+        }
     }
 
     /// <summary>毒腐体死亡留下的毒潭。MonsterSystem 写全部字段。</summary>

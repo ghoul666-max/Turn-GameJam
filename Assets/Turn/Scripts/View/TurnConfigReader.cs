@@ -85,6 +85,36 @@ namespace Turn.View
             return c;
         }
 
+        private static PoisonPoolFootprint[] _poisonPoolFootprints;
+
+        /// <summary>开局读取贴图已导入的透明轮廓，只把纯坐标交给模拟层；不要求纹理开启 Read/Write。</summary>
+        public static void ReadPoisonPoolFootprints(TurnConfig config)
+        {
+            if (_poisonPoolFootprints == null)
+            {
+                Sprite[] frames = PreparedEffectArt.Load("PoisonPool");
+                _poisonPoolFootprints = new PoisonPoolFootprint[frames.Length];
+                var points = new List<Vector2>();
+                for (int f = 0; f < frames.Length; f++)
+                {
+                    Sprite sprite = frames[f];
+                    var paths = new Vec2[sprite.GetPhysicsShapeCount()][];
+                    float width = Mathf.Max(.01f, sprite.bounds.size.x);
+                    for (int p = 0; p < paths.Length; p++)
+                    {
+                        points.Clear();
+                        sprite.GetPhysicsShape(p, points);
+                        paths[p] = new Vec2[points.Count];
+                        for (int i = 0; i < points.Count; i++) paths[p][i] = new Vec2(points[i].x / width, points[i].y / width);
+                    }
+                    _poisonPoolFootprints[f] = new PoisonPoolFootprint(paths);
+                    if (paths.Length == 0) Debug.LogError("[Turn] 毒潭帧缺少素材轮廓：" + sprite.name);
+                }
+                if (frames.Length == 0) Debug.LogError("[Turn] 未找到毒潭素材，已停用不可见的毒潭伤害区域。");
+            }
+            config.PoisonPoolFootprints = _poisonPoolFootprints;
+        }
+
         /// <summary>深拷贝 Inspector 上的配置：模拟层拿到的是独立的一份，运行时不会改到组件上的数值。</summary>
         public static T Clone<T>(T source) where T : class, new()
         {
